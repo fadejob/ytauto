@@ -20,6 +20,8 @@ public sealed class LaunchSpec
     public string? StderrPath { get; init; }
     public bool HideWindow { get; init; } = true;
     public bool StartMinimized { get; init; }
+    /// <summary>GUI dasturning birinchi oynasi yashirin ochiladi (STARTUPINFO SW_HIDE). StartMinimized'dan ustun.</summary>
+    public bool StartHidden { get; init; }
     public string Tool { get; init; } = "";
 }
 
@@ -66,7 +68,8 @@ public static class ProcessLauncher
             si.StartupInfo.hStdInput = hIn.DangerousGetHandle();
             si.StartupInfo.hStdOutput = hOut.DangerousGetHandle();
             si.StartupInfo.hStdError = hErr.DangerousGetHandle();
-            if (spec.StartMinimized) { si.StartupInfo.dwFlags |= Native.STARTF_USESHOWWINDOW; si.StartupInfo.wShowWindow = Native.SW_SHOWMINNOACTIVE; }
+            if (spec.StartHidden) { si.StartupInfo.dwFlags |= Native.STARTF_USESHOWWINDOW; si.StartupInfo.wShowWindow = Native.SW_HIDE; }
+            else if (spec.StartMinimized) { si.StartupInfo.dwFlags |= Native.STARTF_USESHOWWINDOW; si.StartupInfo.wShowWindow = Native.SW_SHOWMINNOACTIVE; }
             si.lpAttributeList = attrList;
 
             uint flags = Native.CREATE_SUSPENDED | Native.CREATE_UNICODE_ENVIRONMENT | Native.EXTENDED_STARTUPINFO_PRESENT

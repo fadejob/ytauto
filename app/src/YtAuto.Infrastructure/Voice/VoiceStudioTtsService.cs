@@ -50,6 +50,10 @@ internal sealed class VoiceStudioSession : ITtsSession
     private OwnedProcess? _proc;
     private HashSet<(int, DateTime)> _preExisting = new();
     private DateTime _ourStartUtc;
+    // Worker ochgan VoiceStudio oynasi ekranga chiqmaydi: yashirin ochiladi, keyin paydo bo'lgan oynalar ham yashiriladi.
+    private readonly HashSet<IntPtr> _hiddenWindows = new();
+    private CancellationTokenSource? _hideCts;
+    private Task? _hideLoop;
     public bool StartedByUs { get; private set; }
     public string Version { get; private set; } = "unknown";
     public Dictionary<string, double> Metrics { get; } = new();
@@ -134,10 +138,11 @@ internal sealed class VoiceStudioSession : ITtsSession
         _proc = ProcessLauncher.Start(new LaunchSpec
         {
             Exe = _s.ExePath, WorkingDirectory = Path.GetDirectoryName(_s.ExePath), Tool = "voicestudio",
-            HideWindow = false, StartMinimized = true,
+            HideWindow = false, StartHidden = true,
             StdoutPath = Path.Combine(logDir, "voicestudio.stdout.txt"), StderrPath = Path.Combine(logDir, "voicestudio.stderr.txt"),
         }, _job);
         StartedByUs = true;
+        StartHideLoop(_job);
         _log.Info($"VoiceStudio worker tomonidan ishga tushirildi (pid {_proc.Pid}); API tayyorligi kutilmoqda (≤{_s.StartupTimeoutSec}s).", "Voice");
         _store?.RecordProcess(new OwnedProcessRecord { RunId = _runId, Stage = "Voice", Tool = "voicestudio", Pid = _proc.Pid, ProcessStartUtc = _proc.StartTimeUtc, ExePath = _s.ExePath });
         if (!await WaitHealthyAsync(TimeSpan.FromSeconds(_s.StartupTimeoutSec), ct).ConfigureAwait(false))
@@ -147,6 +152,38 @@ internal sealed class VoiceStudioSession : ITtsSession
         }
         Metrics["startup_sec"] = sw.Elapsed.TotalSeconds;
         _log.Info($"VoiceStudio tayyor: v{Version}, {sw.Elapsed.TotalSeconds:0}s.", "Voice");
+    }
+
+    /// <summary>
+    /// Ilova STARTUPINFO'dagi SW_HIDE'ni e'tiborsiz qoldirishi yoki keyinroq yangi oyna (splash, asosiy oyna) ochishi mumkin -
+    /// shuning uchun ish davomida job ichidagi ko'rinadigan oynalar muntazam yashiriladi. Foydalanuvchi o'zi ochgan VoiceStudio'ga tegilmaydi.
+    /// </summary>
+    private void StartHideLoop(JobObject job)
+    {
+        _hideCts = new CancellationTokenSource();
+        var ct = _hideCts.Token;
+        _hideLoop = Task.Run(async () =>
+        {
+            var reported = false;
+            while (!ct.IsCancellationRequested)
+            {
+                try
+                {
+                    lock (_hiddenWindows)
+                        if (job.HideWindows(_hiddenWindows) > 0 && !reported) { reported = true; _log.Info("VoiceStudio oynasi yashirildi (ish fonda davom etadi).", "Voice"); }
+                }
+                catch (ObjectDisposedException) { return; }
+                catch (Exception e) { _log.Debug("VoiceStudio oynasini yashirib bo'lmadi: " + e.Message); }
+                try { await Task.Delay(300, ct).ConfigureAwait(false); } catch (OperationCanceledException) { return; }
+            }
+        });
+    }
+
+    private async Task StopHideLoopAsync()
+    {
+        _hideCts?.Cancel();
+        if (_hideLoop is not null) { try { await _hideLoop.ConfigureAwait(false); } catch { } }
+        _hideCts?.Dispose(); _hideCts = null; _hideLoop = null;
     }
 
     private async Task<bool> WaitHealthyAsync(TimeSpan timeout, CancellationToken ct)
@@ -328,9 +365,11 @@ internal sealed class VoiceStudioSession : ITtsSession
     private async Task StopOursAsync(string reason)
     {
         if (_job is null) return;
+        await StopHideLoopAsync().ConfigureAwait(false);
         var before = Native.Memory().Avail / 1073741824.0;
         var acct = _job.Accounting();
-        var sent = _job.RequestCloseWindows();
+        int sent;
+        lock (_hiddenWindows) { sent = _job.RequestCloseWindows(_hiddenWindows); _hiddenWindows.Clear(); }
         var sw = Stopwatch.StartNew();
         while (sw.Elapsed < TimeSpan.FromSeconds(sent > 0 ? 20 : 2) && _job.ProcessIds().Length > 0) await Task.Delay(500).ConfigureAwait(false);
         var forced = _job.Terminate();

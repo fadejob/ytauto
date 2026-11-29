@@ -73,18 +73,40 @@ public sealed class JobObject : IDisposable
         return (peak, cpu, total);
     }
 
-    /// <summary>Job ichidagi jarayonlarning ko'rinadigan oynalariga WM_CLOSE yuboradi (normal yopish).</summary>
-    public int RequestCloseWindows()
+    /// <summary>
+    /// Job ichidagi jarayonlarning ko'rinadigan oynalariga WM_CLOSE yuboradi (normal yopish). <paramref name="hidden"/> -
+    /// <see cref="HideWindows"/> yashirgan oynalar: ular ko'rinmasa ham yopish so'rovi oladi.
+    /// </summary>
+    public int RequestCloseWindows(IEnumerable<IntPtr>? hidden = null)
     {
         var pids = new HashSet<int>(ProcessIds());
+        var extra = hidden is null ? new HashSet<IntPtr>() : new HashSet<IntPtr>(hidden);
         int sent = 0;
         Native.EnumWindows((hWnd, _) =>
         {
             Native.GetWindowThreadProcessId(hWnd, out var pid);
-            if (pids.Contains(pid) && Native.IsWindowVisible(hWnd)) { Native.PostMessageW(hWnd, Native.WM_CLOSE, IntPtr.Zero, IntPtr.Zero); sent++; }
+            if (pids.Contains(pid) && (Native.IsWindowVisible(hWnd) || extra.Contains(hWnd))) { Native.PostMessageW(hWnd, Native.WM_CLOSE, IntPtr.Zero, IntPtr.Zero); sent++; }
             return true;
         }, IntPtr.Zero);
         return sent;
+    }
+
+    /// <summary>
+    /// Job ichidagi jarayonlarning ko'rinadigan top-level oynalarini yashiradi (ekranda ham, taskbar'da ham chiqmaydi).
+    /// Yashirilgan oynalar <paramref name="hidden"/> ga qo'shiladi; qaytadi - shu chaqiruvda yashirilganlar soni.
+    /// </summary>
+    public int HideWindows(ISet<IntPtr> hidden)
+    {
+        var pids = new HashSet<int>(ProcessIds());
+        if (pids.Count == 0) return 0;
+        int n = 0;
+        Native.EnumWindows((hWnd, _) =>
+        {
+            Native.GetWindowThreadProcessId(hWnd, out var pid);
+            if (pids.Contains(pid) && Native.IsWindowVisible(hWnd)) { Native.ShowWindow(hWnd, Native.SW_HIDE); hidden.Add(hWnd); n++; }
+            return true;
+        }, IntPtr.Zero);
+        return n;
     }
 
     /// <summary>Job ichidagi barcha jarayonlarni to'xtatadi (faqat worker'ga tegishlilar).</summary>
