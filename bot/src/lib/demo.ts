@@ -126,7 +126,8 @@ export function demoApply(a: Action): ActionResult {
         return { ok: false, message: "Subtitr matni va title birga kiritilishi kerak (tayyor audio bilan majburiy). [demo]" };
       if (!items.length) return { ok: false, message: "Mavzu kiritilmagan." };
       for (const t of items) {
-        if (t.script?.trim()) continue;
+        // Haqiqiy server (topics.ts) kabi: hook ixtiyoriy - bo'sh bo'lsa Gemini o'zi yozadi, berilgan bo'lsa tekshiriladi.
+        if (t.script?.trim() || !t.hook?.trim()) continue;
         const h = checkHook(t.hook);
         if ("error" in h) return { ok: false, message: `"${t.topic}": ${h.error} [demo]` };
       }
