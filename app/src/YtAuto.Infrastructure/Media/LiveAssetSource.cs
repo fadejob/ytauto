@@ -254,11 +254,29 @@ public sealed class LiveAssetSource : IStockMediaSource, IMaxModels
     }
 
     // ------------------------------------------------------------------ umumiy yordamchilar
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, SemaphoreSlim> HostGates = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// API so'rovi. Sahnalar parallel olinganda bitta saytga bir vaqtda ko'pi bilan 2 ta so'rov boradi; 429 (limit) bo'lsa
+    /// Retry-After (ko'pi bilan 8 s) kutib 2 marta qayta uriniladi - Wikimedia parallel so'rovlarda 429 qaytarayotgan edi.
+    /// </summary>
     internal static async Task<JsonNode?> JsonAsync(HttpClient http, string url, CancellationToken ct)
     {
-        using var resp = await http.GetAsync(url, ct).ConfigureAwait(false);
-        if (!resp.IsSuccessStatusCode) throw new InvalidOperationException($"{(int)resp.StatusCode} {new Uri(url).Host}");
-        return JsonNode.Parse(await resp.Content.ReadAsStringAsync(ct).ConfigureAwait(false));
+        var host = new Uri(url).Host;
+        var gate = HostGates.GetOrAdd(host, _ => new SemaphoreSlim(2, 2));
+        for (var attempt = 0; ; attempt++)
+        {
+            await gate.WaitAsync(ct).ConfigureAwait(false);
+            try
+            {
+                using var resp = await http.GetAsync(url, ct).ConfigureAwait(false);
+                if (resp.IsSuccessStatusCode) return JsonNode.Parse(await resp.Content.ReadAsStringAsync(ct).ConfigureAwait(false));
+                if ((int)resp.StatusCode != 429 || attempt >= 2) throw new InvalidOperationException($"{(int)resp.StatusCode} {host}");
+                var wait = resp.Headers.RetryAfter?.Delta ?? TimeSpan.FromSeconds(2 << attempt);
+                await Task.Delay(wait > TimeSpan.FromSeconds(8) ? TimeSpan.FromSeconds(8) : wait, ct).ConfigureAwait(false);
+            }
+            finally { gate.Release(); }
+        }
     }
 
     internal static string Str(JsonNode? n) => n is JsonValue v && v.TryGetValue<string>(out var s) ? s : n?.ToString() ?? "";
