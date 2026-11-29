@@ -5,8 +5,9 @@ import {
   Check, ChevronDown, ChevronUp, ChevronsUpDown, ExternalLink, Eye, FileText, Link as LinkIcon, Play, Plus, RotateCcw, RotateCw, Sparkles, X,
 } from "lucide-react";
 import { api, cache, confirmBox, haptic, openExternal } from "@/lib/client";
-import type { ActionResult, ChannelContext, ChannelState, Suggestion, VideoInsight } from "@/lib/types";
-import type { Toast } from "./App";
+import type { ActionResult, ChannelContext, ChannelState, State, Suggestion, VideoInsight } from "@/lib/types";
+import type { Run, Toast } from "./App";
+import TopicSheet from "./TopicSheet";
 import { Alert, Btn, HookLine, HookSlab, Skel, SkelCard, Status, ToggleRow, useBusy } from "./ui";
 import s from "./Channel.module.css";
 
@@ -28,8 +29,12 @@ const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).jo
  * «Kanal»: bugungi g'oyalar (boshlang'ich savol - asosiy), ulangan YouTube kanalining tahlili (oxirgi 3 video: montaj, ovoz,
  * subtitr, ssenariy) va promptlarga qo'shiladigan uslub. Tahlil fonda ishlaydi - tugaguncha sahifa o'zi yangilanadi.
  */
-export default function Channel({ toast, onTopicsChanged, openSettings }: { toast: Toast; onTopicsChanged: () => void; openSettings: () => void }) {
+export default function Channel({ state, run, toast, onTopicsChanged, openSettings }: {
+  state: State | null; run: Run; toast: Toast; onTopicsChanged: () => void; openSettings: () => void;
+}) {
   const [st, setSt] = useState<ChannelState | null>(null);
+  /** «Qo'shish» bosilgan g'oya: «Yangi video» oynasi mavzu va tushuntirish bilan to'ldirilib ochiladi, qolganini foydalanuvchi tanlaydi. */
+  const [adding, setAdding] = useState<Suggestion | null>(null);
   const busy = useBusy((m) => { haptic.fail(); toast(m, true); });
 
   const load = useCallback(async () => {
@@ -161,7 +166,10 @@ export default function Channel({ toast, onTopicsChanged, openSettings }: { toas
               {fresh.map((x) => (
                 <IdeaCard key={x.id} x={x}
                   accepting={busy.is(`a${x.id}`)} dismissing={busy.is(`d${x.id}`)}
-                  onAccept={() => void act(`a${x.id}`, { action: "accept", id: x.id }, onTopicsChanged)}
+                  onAccept={() => {
+                    if (!state) { toast("Ma'lumotlar hali yuklanmoqda — bir soniyadan keyin qayta bosing.", true); return; }
+                    haptic.tap(); setAdding(x);
+                  }}
                   onDismiss={() => void act(`d${x.id}`, { action: "dismiss", id: x.id })} />
               ))}
 
@@ -206,6 +214,23 @@ export default function Channel({ toast, onTopicsChanged, openSettings }: { toas
           </div>
         ) : null}
       </div>
+
+      {adding && state ? (
+        <TopicSheet
+          sheet={{ mode: "new", prefill: { topic: adding.topic, notes: adding.notes } }}
+          catalog={state.catalog}
+          channelTitle={(state.channel?.total ?? 0) > 1 ? state.channel.title : ""}
+          customCover={!!state.channel?.customCover}
+          run={run}
+          close={() => setAdding(null)}
+          onSaved={async (results) => {
+            // Mavzu yaratildi - g'oya shu videoga bog'lanib «qo'shildi» deb belgilanadi (qayta taklif qilinmaydi).
+            const jobId = Number(/#(\d+)/.exec(results.map((r) => r.message).join(" "))?.[1]) || undefined;
+            await act(`a${adding.id}`, { action: "accept", id: adding.id, jobId: jobId ?? 0 });
+            onTopicsChanged();
+          }}
+        />
+      ) : null}
     </div>
   );
 }

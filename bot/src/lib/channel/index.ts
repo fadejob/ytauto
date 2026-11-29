@@ -69,7 +69,8 @@ export async function getChannelState(): Promise<ChannelState> {
   };
 }
 
-export type ChannelActionInput = { action: "analyze" } | { action: "toggle"; enabled: boolean } | { action: "accept"; id: number } | { action: "dismiss"; id: number };
+/** accept + jobId: mavzuni foydalanuvchi «Yangi video» oynasida o'zi tasdiqlab yaratgan - g'oya faqat shu videoga bog'lanadi. */
+export type ChannelActionInput = { action: "analyze" } | { action: "toggle"; enabled: boolean } | { action: "accept"; id: number; jobId?: number } | { action: "dismiss"; id: number };
 
 export async function channelAction(a: ChannelActionInput): Promise<ActionResult> {
   if (isDemo()) return demoChannelAction(a);
@@ -91,6 +92,12 @@ export async function channelAction(a: ChannelActionInput): Promise<ActionResult
     case "accept": {
       const s = await getSuggestion(Number(a.id));
       if (!s || s.status !== "new") return { ok: false, message: "Tavsiya topilmadi yoki allaqachon ko'rib chiqilgan." };
+      if ("jobId" in a && a.jobId !== undefined) {
+        // 0 - video yaratilgan, lekin raqami javobdan olinmadi: g'oya baribir «qo'shildi», faqat videoga bog'lanmaydi.
+        const job = Number(a.jobId);
+        await setSuggestionStatus(s.id, "accepted", job > 0 ? job : undefined);
+        return { ok: true, message: "G'oya navbatga qo'shildi." };
+      }
       // Hook tavsiya bilan keladi (eski tavsiyalarda yo'q bo'lsa - mavzuni qo'lda, o'z savolingiz bilan qo'shing).
       const r = await applyAction({ type: "create_topics", topics: [{ topic: s.topic, notes: s.notes, hook: s.hook }] });
       if (r.ok) await setSuggestionStatus(s.id, "accepted", Number(/#(\d+)/.exec(r.message)?.[1]) || undefined);

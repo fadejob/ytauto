@@ -227,7 +227,7 @@ export default function App() {
         <Topics state={state} loading={loading} refresh={refresh} changed={changed} run={run} locked={geminiOff} openVideo={(id) => { haptic.tap(); setVideoId(id); window.scrollTo({ top: 0 }); }} openSettings={openSettings} openAi={() => go("ai")} />
       )}
       {tab === "videos" && videoId !== null && <VideoDetail state={state} id={videoId} back={() => setVideoId(null)} run={run} toast={show} refresh={refresh} />}
-      {tab === "channel" && <Channel toast={show} onTopicsChanged={() => void refresh()} openSettings={() => openSettings("channels")} />}
+      {tab === "channel" && <Channel state={state} run={run} toast={show} onTopicsChanged={() => void refresh()} openSettings={() => openSettings("channels")} />}
       {tab === "ai" && !geminiOff && <Ai run={run} toast={show} />}
       {tab === "activity" && <History state={state} toast={show} />}
       {tab === "settings" && (Page ? <Page {...pageProps} /> : <Hub state={state} open={(p) => openSettings(p)} />)}

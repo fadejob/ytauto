@@ -9,7 +9,7 @@
 import { useEffect, useState } from "react";
 import { ArrowRight, Calendar, ChevronRight, CircleAlert, Clock, FileAudio, Image as ImageIcon, Info, Plus, RectangleHorizontal, RectangleVertical, SlidersHorizontal, Square, Trash2, X } from "lucide-react";
 import { api, confirmBox, haptic, openExternal, putFile } from "@/lib/client";
-import { FormatText, type Catalog, type PreparedAudio, type ScriptSource, type Topic } from "@/lib/types";
+import { FormatText, type ActionResult, type Catalog, type PreparedAudio, type ScriptSource, type Topic } from "@/lib/types";
 import type { Run } from "./App";
 import { countWords, FormatLength, manualLengthProblem, TTS_WORDS_PER_SEC } from "@/lib/video-rules";
 import { Alert, Btn, Field, Segmented, Sheet, Status, type IconT } from "./ui";
@@ -133,10 +133,16 @@ function rowProblem(r: Row, hasAudio: boolean, format: number): string | null {
 const isFilled = (r: Row) => (r.source === "gemini" ? !!r.topic.trim() : !!(r.title.trim() || r.script.trim() || r.file));
 const topicOf = (r: Row) => (r.source === "gemini" ? r.topic : r.title);
 
-type SheetMode = { mode: "new" } | { mode: "edit"; topic: Topic };
+/** prefill - AI g'oyasidan: mavzu va tushuntirish oldindan to'ldiriladi, qolganini (format, sana, shablon…) foydalanuvchi tanlaydi. */
+export type SheetMode = { mode: "new"; prefill?: { topic: string; notes: string } } | { mode: "edit"; topic: Topic };
 
-export default function TopicSheet({ sheet, catalog, channelTitle, close, run, customCover = false }: { sheet: SheetMode; catalog: Catalog; channelTitle: string; close: () => void; run: Run; customCover?: boolean }) {
+export default function TopicSheet({ sheet, catalog, channelTitle, close, run, customCover = false, onSaved }: {
+  sheet: SheetMode; catalog: Catalog; channelTitle: string; close: () => void; run: Run; customCover?: boolean;
+  /** Muvaffaqiyatli saqlangandan keyin (oyna yopilishidan oldin) - masalan, AI g'oyasini «qo'shildi» deb belgilash uchun. */
+  onSaved?: (results: ActionResult[]) => void | Promise<void>;
+}) {
   const edit = sheet.mode === "edit" ? sheet.topic : null;
+  const prefill = sheet.mode === "new" ? sheet.prefill : undefined;
   // Shablon va format: yangi mavzuda standartdan boshlanadi, tahrirda mavzuning hozirgi qiymatidan.
   const [template, setTemplate] = useState(edit ? edit.template : catalog.defaults.template);
   const [format, setFormat] = useState(edit ? edit.format : catalog.defaults.format);
@@ -151,7 +157,7 @@ export default function TopicSheet({ sheet, catalog, channelTitle, close, run, c
           source: edit.hasAudio ? "audio" : edit.manualScript ? "manual" : "gemini", title: edit.manualTitle ?? "", script: edit.manualScript ?? "", file: null,
           cover: null, coverRemoved: false,
         }]
-      : [emptyRow()],
+      : [prefill ? { ...emptyRow(), topic: prefill.topic, notes: prefill.notes } : emptyRow()],
   );
   const [active, setActive] = useState(0);
   const [saving, setSaving] = useState<string | null>(null);
@@ -215,7 +221,7 @@ export default function TopicSheet({ sheet, catalog, channelTitle, close, run, c
               ...(r.source === "gemini" ? {} : { script: r.script, title: r.title }), audioPath: audioPaths[i], coverPath: coverPaths[i],
             })),
           }]);
-      if (results.every((r) => r.ok)) { close(); return; }
+      if (results.every((r) => r.ok)) { await onSaved?.(results); close(); return; }
     } catch (e) {
       haptic.fail();
       setError(e instanceof Error ? e.message : String(e));
@@ -243,7 +249,7 @@ export default function TopicSheet({ sheet, catalog, channelTitle, close, run, c
   return (
     <Sheet
       title={edit ? "Tahrirlash" : "Yangi video"}
-      sub={`${edit ? `#${edit.id} · ` : ""}${channelTitle ? `${channelTitle} kanaliga · ` : ""}matn inglizcha`}
+      sub={`${edit ? `#${edit.id} · ` : ""}${prefill ? "AI g'oyasidan · tekshirib tasdiqlang · " : ""}${channelTitle ? `${channelTitle} kanaliga · ` : ""}matn inglizcha`}
       label={edit ? "Videoni tahrirlash" : "Yangi video"}
       onClose={async () => {
         if (isSaving) return;
