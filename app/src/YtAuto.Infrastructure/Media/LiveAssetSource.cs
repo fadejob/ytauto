@@ -44,6 +44,9 @@ public sealed class LiveAssetSource : IStockMediaSource, IMaxModels
     private readonly IReadOnlyList<ILiveProvider> _photos, _icons, _models;
     /// <summary>Bitta videoga ko'pi bilan nechta 3D model (har biri WebGL konteksti va bir necha MB).</summary>
     public int MaxModels { get; set; } = 4;
+    /// <summary>Bir vaqtda nechta sahna uchun qidiriladi (manbalarning so'rov limitiga ehtiyotkor son).</summary>
+    public int Parallelism { get; set; } = 4;
+    private static string Short(string s) => s.Length > 140 ? s[..140] + "…" : s;
 
     public LiveAssetSource(string cacheDir, HttpClient? http = null)
     {
@@ -97,48 +100,72 @@ public sealed class LiveAssetSource : IStockMediaSource, IMaxModels
         Directory.CreateDirectory(workDir);
         var result = new StockCandidates();
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var errors = new Dictionary<string, (int Count, string First)>();
+        var gate = new object();
         var models = 0;
-        foreach (var req in scenes)
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        // Sahnalar bir vaqtda bir nechtadan olinadi (56 sahna ketma-ket ~6 daqiqa edi); tartib va natija sahna ro'yxati bo'yicha.
+        var plan = scenes.Select(req =>
         {
-            ct.ThrowIfCancellationRequested();
             var type = SceneTypes.Normalize(req.SceneType);
-            var scene = new StockScene { Id = req.Id, Query = req.Query, Purpose = req.Purpose, At = req.At, SceneType = type, Elements = req.Elements };
-            result.Scenes.Add(scene);
-            var (np, ni, nm) = Mix(type, req.Elements);
-            if (models >= MaxModels) nm = 0;
+            return (Req: req, Scene: new StockScene { Id = req.Id, Query = req.Query, Purpose = req.Purpose, At = req.At, SceneType = type, Elements = req.Elements });
+        }).ToList();
+        result.Scenes.AddRange(plan.Select(p => p.Scene));
+        await Parallel.ForEachAsync(plan, new ParallelOptions { MaxDegreeOfParallelism = Parallelism, CancellationToken = ct }, async (item, token) =>
+        {
+            var (req, scene) = item;
+            var (np, ni, nm) = Mix(scene.SceneType, req.Elements);
             var dir = Path.Combine(workDir, req.Id);
             Directory.CreateDirectory(dir);
             var n = 0;
-            async Task Take(IReadOnlyList<ILiveProvider> providers, int want)
+            async Task Take(IReadOnlyList<ILiveProvider> providers, int want, bool isModel = false)
             {
                 var got = 0;
                 foreach (var p in providers)
                 {
                     if (got >= want) break;
                     IReadOnlyList<LiveHit> hits;
-                    try { hits = await p.SearchAsync(req, want - got + 2, options.Orientation, ct).ConfigureAwait(false); }
-                    catch (Exception e) when (e is not OperationCanceledException) { scene.Notes.Add($"{p.Name}: {e.Message}"); continue; }
+                    try { hits = await p.SearchAsync(req, want - got + 2, options.Orientation, token).ConfigureAwait(false); }
+                    catch (Exception e) when (e is not OperationCanceledException)
+                    {
+                        lock (gate)
+                        {
+                            scene.Notes.Add($"{p.Name}: {e.Message}");
+                            errors[p.Name] = errors.TryGetValue(p.Name, out var x) ? (x.Count + 1, x.First) : (1, e.Message);
+                        }
+                        continue;
+                    }
                     foreach (var h in hits)
                     {
                         if (got >= want) break;
-                        if (!seen.Add(h.Url)) continue;
-                        var cand = await DownloadAsync(h, dir, ++n, ct).ConfigureAwait(false);
-                        if (cand is null) { scene.Notes.Add($"{p.Name}: {h.Title} yuklanmadi"); continue; }
-                        scene.Candidates.Add(cand);
+                        lock (gate)
+                        {
+                            if (isModel && models >= MaxModels) return;
+                            if (!seen.Add(h.Url)) continue;
+                            if (isModel) models++; // joy oldindan band qilinadi: parallel sahnalar limitdan oshmasin
+                        }
+                        var cand = await DownloadAsync(h, dir, ++n, token).ConfigureAwait(false);
+                        if (cand is null)
+                        {
+                            lock (gate) { scene.Notes.Add($"{p.Name}: {h.Title} yuklanmadi"); if (isModel) models--; }
+                            continue;
+                        }
+                        lock (gate) scene.Candidates.Add(cand);
                         got++;
-                        if (h.Kind == "model") models++;
                     }
                 }
             }
-            if (nm > 0) await Take(_models, nm).ConfigureAwait(false);
+            if (nm > 0) await Take(_models, nm, isModel: true).ConfigureAwait(false);
             if (ni > 0) await Take(_icons, ni).ConfigureAwait(false);
             if (np > 0) await Take(IsSpace(req) ? _photos.OrderBy(p => p.Name == "nasa" ? 0 : 1).ToList() : _photos, np).ConfigureAwait(false);
-            if (scene.Candidates.Count == 0) scene.Notes.Add("jonli manbalarda mos rasm topilmadi");
-        }
+            if (scene.Candidates.Count == 0) lock (gate) scene.Notes.Add("jonli manbalarda mos rasm topilmadi");
+        }).ConfigureAwait(false);
         var all = result.Scenes.SelectMany(s => s.Candidates).ToList();
         log.Info($"Jonli manbalar: {result.Scenes.Count(s => s.Candidates.Count > 0)}/{result.Scenes.Count} sahnaga {all.Count} ta nomzod " +
                  $"({all.Count(x => x.Kind == "photo")} foto, {all.Count(x => x.Kind == "icon3d")} 3D ikon, {all.Count(x => x.Type == StockTypes.Model)} 3D model; " +
-                 $"{string.Join(", ", all.GroupBy(x => x.Provider).Select(g => $"{g.Key.Replace("live:", "")} {g.Count()}"))}).", "Media");
+                 $"{string.Join(", ", all.GroupBy(x => x.Provider).Select(g => $"{g.Key.Replace("live:", "")} {g.Count()}"))}), {sw.Elapsed.TotalSeconds:0}s.", "Media");
+        if (errors.Count > 0)
+            log.Warn("Jonli manbalar xatolari: " + string.Join("; ", errors.Select(e => $"{e.Key} {e.Value.Count} marta ({Short(e.Value.First)})")), "Media");
         return result;
     }
 
@@ -459,6 +486,18 @@ internal sealed class PolyHavenModels(HttpClient http) : ILiveProvider
 {
     public string Name => "polyhaven";
     private static List<(string Id, string Name, HashSet<string> Words, string Authors)>? _all;
+    /// <summary>Sahna so'rovida ko'p uchraydigan, lekin obyektni bildirmaydigan so'zlar.</summary>
+    private static readonly HashSet<string> Vague = LiveAssetSource.Words(new[]
+        { "space object model scene background structure material view scale close detail concept shape" });
+
+    /// <summary>Model nomida sahnaning aniq obyekti bor: so'rovning (umumiy bo'lmagan) so'zi yoki kalit so'z to'liq.</summary>
+    internal static bool NameMatches(string name, HashSet<string> main, StockRequest req)
+    {
+        var have = LiveAssetSource.Words(new[] { name });
+        if (have.Overlaps(main.Where(w => !Vague.Contains(w)))) return true;
+        return (req.Keywords ?? Array.Empty<string>()).Select(k => LiveAssetSource.Words(new[] { k }))
+            .Any(k => k.Count > 0 && k.Any(w => !Vague.Contains(w)) && k.IsSubsetOf(have));
+    }
     private static readonly SemaphoreSlim Gate = new(1, 1);
 
     public async Task<IReadOnlyList<LiveHit>> SearchAsync(StockRequest req, int want, string orientation, CancellationToken ct)
@@ -483,7 +522,10 @@ internal sealed class PolyHavenModels(HttpClient http) : ILiveProvider
         // Moslik: avval sahnaning asosiy so'rovi (aniq obyekt), keyin kalit so'zlar.
         var main = LiveAssetSource.Words(new[] { req.Query });
         var words = LiveAssetSource.Words(req.SearchTerms);
-        var picks = _all.Select(m => (m, Score: m.Words.Count(main.Contains) * 3 + m.Words.Count(words.Contains)))
+        // Modelning NOMI sahnaga tegishli bo'lishi shart: teglar juda umumiy ("water", "outdoor"), "ice particles" sahnasiga
+        // "Barrel" yoki "Concrete Road Barrier" kelib qolardi. Teg va kategoriyalar faqat saralash uchun.
+        var picks = _all.Where(m => NameMatches(m.Name, main, req))
+            .Select(m => (m, Score: m.Words.Count(main.Contains) * 3 + m.Words.Count(words.Contains)))
             .Where(x => x.Score >= 3).OrderByDescending(x => x.Score).Take(want).ToList();
         var list = new List<LiveHit>();
         foreach (var (m, _) in picks)
