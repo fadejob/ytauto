@@ -51,7 +51,7 @@ public class GeminiFactRulesTests
         foreach (var b in cap.Bodies)
         {
             Assert.Equal("systemInstruction", ((JsonObject)b).First().Key); // so'rov boshida
-            Assert.Equal(DefaultPrompts.FactRules, b["systemInstruction"]!["parts"]![0]!["text"]!.GetValue<string>());
+            Assert.Equal(DefaultPrompts.SystemRules, b["systemInstruction"]!["parts"]![0]!["text"]!.GetValue<string>());
             Assert.Contains("My own edited prompt", b["contents"]![0]!["parts"]![0]!["text"]!.GetValue<string>()); // foydalanuvchi prompti o'zgarmaydi
         }
         // Ikki xil mavzuda ham qoidalar aynan bir xil (kesh uchun barqaror boshlanish).
@@ -69,6 +69,26 @@ public class GeminiFactRulesTests
             "economic explanations with the necessary context", "illegal or harmful content", "Verify every factual claim before finalizing the script",
         })
             Assert.Contains(rule, DefaultPrompts.FactRules);
+    }
+
+    [Fact]
+    public void SystemRules_ContainFactAndHookRules()
+    {
+        Assert.StartsWith(DefaultPrompts.FactRules, DefaultPrompts.SystemRules);
+        Assert.EndsWith(DefaultPrompts.HookRules, DefaultPrompts.SystemRules);
+        foreach (var rule in new[] { "1-3 seconds", "3-9 words", "curious", "no greeting", "word for word" })
+            Assert.Contains(rule, DefaultPrompts.HookRules);
+    }
+
+    [Theory]
+    [InlineData("Your phone knows where you are. Here is how.", false)]
+    [InlineData("What if water could burn? It can.", false)]
+    [InlineData("Hello everyone and welcome back to the channel!", true)]
+    [InlineData("In this video we will look at GPS.", true)]
+    [InlineData("There are many interesting and surprising reasons why water boils at a lower temperature on high mountains. Let's see.", true)]
+    public void OpeningProblem_FlagsLongOrGreetingOpenings(string text, bool problem)
+    {
+        Assert.Equal(problem, HookRule.OpeningProblem(text) is not null);
     }
 
     [Fact]

@@ -76,6 +76,35 @@ public static class HookRule
         return true;
     }
 
+    /// <summary>Ochilish gapi (hook) 1-3 soniya: ~3-9 so'z; shu chegaradan oshsa Gemini qayta yozadi (TTS tezligi farqi uchun zaxira bilan).</summary>
+    public const int MaxOpeningWords = 12;
+
+    private static readonly Regex Greeting = new(@"^\W*(hi|hello|hey|welcome|greetings|in this video|today we|today i|today, we)\b", RegexOptions.IgnoreCase);
+
+    /// <summary>Matnning birinchi gapi (birinchi . ! ? gacha).</summary>
+    public static string FirstSentence(string? text)
+    {
+        var t = Normalize(text);
+        var m = Regex.Match(t, @"^.*?[.!?](?=\s|$)");
+        return m.Success ? m.Value : t;
+    }
+
+    /// <summary>
+    /// Kanal egasi hook bermaganda Gemini yozgan ochilish gapini tekshiradi: salomlashish bilan boshlanmasin va 1-3 soniyadan
+    /// (<see cref="MaxOpeningWords"/> so'z) uzun bo'lmasin. Muammo bo'lmasa null.
+    /// </summary>
+    public static string? OpeningProblem(string? text)
+    {
+        var first = FirstSentence(text);
+        if (first.Length == 0) return null;
+        if (Greeting.IsMatch(first))
+            return $"Video salomlashish/kirish bilan boshlandi (\"{first}\"). To'g'ridan-to'g'ri 1-3 soniyalik hook bilan boshlang: hayratlanarli fakt, keskin savol yoki dadil va'da.";
+        var n = Tokens(first).Count;
+        return n > MaxOpeningWords
+            ? $"Birinchi gap (hook) {n} so'z - 1-3 soniyadan uzun. Video 3-9 so'zli bitta qisqa, qiziqtiruvchi gap bilan boshlansin (hayratlanarli fakt, keskin savol yoki dadil va'da), qolgani keyingi gaplarda."
+            : null;
+    }
+
     /// <summary>Hook ovozda qachon tugaydi (subtitr vaqtlaridan): montaj ochilish sahnasini shu vaqtgacha quradi. Topilmasa null.</summary>
     public static double? EndSec(IReadOnlyList<SubtitleCue> cues, string? hook)
     {

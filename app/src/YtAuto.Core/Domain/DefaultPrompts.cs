@@ -36,6 +36,23 @@ Factual accuracy and safety rules. Follow them in every script, title, descripti
 - Verify every factual claim before finalizing the script. If a claim cannot be verified, leave it out or say clearly that it is uncertain.
 """;
 
+    /// <summary>
+    /// Ochilish (hook) qoidalari: har video 1-3 soniyalik, tomoshabinni qiziqtiradigan gap bilan boshlanadi. FactRules bilan birga doimiy
+    /// systemInstruction (<see cref="SystemRules"/>) - botda prompt o'zgartirilsa ham tushib qolmaydi va keshlanadigan boshlanishda turadi.
+    /// Kanal egasi o'z hook'ini bergan bo'lsa - aynan o'sha (ScriptValidator buni tekshiradi).
+    /// </summary>
+    public const string HookRules = """
+Opening hook rules. Every video script must start with a hook:
+- The first sentence of the spoken text is the hook. Read aloud it lasts 1-3 seconds: one short sentence of about 3-9 words.
+- It must make the viewer curious enough to keep watching: a surprising fact, a sharp question, a bold claim the video then proves, or a moment of tension.
+- Start with the hook directly: no greeting, no "welcome", no channel name, no "in this video", no "today we will".
+- The hook must be true and delivered by the rest of the video. No clickbait the video does not pay off.
+- If the channel owner gave an exact opening hook or question, use it word for word as the first sentence instead.
+""";
+
+    /// <summary>Gemini'ga har so'rovda boradigan doimiy ko'rsatma: faktlar + hook qoidalari (aynan bir xil matn - implicit kesh uchun).</summary>
+    public const string SystemRules = FactRules + "\n" + HookRules;
+
     /// <summary>Bitta videoga ssenariy bilan yoziladigan tag soni.</summary>
     public const int TagsPerVideo = 5;
 

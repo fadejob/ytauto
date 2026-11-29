@@ -115,6 +115,13 @@ public sealed partial class JobRunner
             foreach (var n in ScriptValidator.SanitizeSources(script)) c.Log.Warn(n, "Script");
             if (attempt == 3 && HookRule.Prepend(last.Script, hook)) c.Log.Warn($"Gemini ssenariyni hook bilan boshlamadi - hook matn boshiga qo'yildi: \"{hook}\".", "Script");
             problems = ScriptValidator.Validate(script, c.Job.Language, c.Job.TargetDurationSec, window, hook);
+            // Kanal egasi hook bermagan bo'lsa: Gemini'ning ochilish gapi 1-3 soniyalik hook bo'lsin. Yumshoq talab - oxirgi urinishda
+            // faqat ogohlantirish (video shu sabab to'xtamaydi).
+            if (hook.Length == 0 && HookRule.OpeningProblem(script.SubtitleText) is { } opening)
+            {
+                if (attempt < 3) problems.Add(opening);
+                else c.Log.Warn("Ochilish hook'i talabga to'liq mos emas: " + opening, "Script");
+            }
             if (problems.Count == 0) break;
             c.Log.Warn($"Ssenariy talablarga mos emas (urinish {attempt}/3): {string.Join(" | ", problems)}", "Script");
             req = new ScriptRequest

@@ -276,10 +276,10 @@ SPOKEN TEXT:
     }
 
     /// <summary>
-    /// Doimiy faktlar qoidalari (<see cref="DefaultPrompts.FactRules"/>) - systemInstruction. Har so'rovda aynan bir xil matn
-    /// va so'rovning eng boshida: prompt boshi o'zgarmaydi, Gemini uni implicit keshlay oladi.
+    /// Doimiy qoidalar (<see cref="DefaultPrompts.SystemRules"/>: faktlar va 1-3 soniyalik hook) - systemInstruction. Har so'rovda aynan
+    /// bir xil matn va so'rovning eng boshida: prompt boshi o'zgarmaydi, Gemini uni implicit keshlay oladi.
     /// </summary>
-    internal static JsonObject FactRules() => new() { ["parts"] = new JsonArray(new JsonObject { ["text"] = DefaultPrompts.FactRules }) };
+    internal static JsonObject FactRules() => new() { ["parts"] = new JsonArray(new JsonObject { ["text"] = DefaultPrompts.SystemRules }) };
 
     /// <summary>
     /// Gemma modellari systemInstruction'ni qabul qilmaydi (400): ular uchun qoidalar foydalanuvchi matnining boshiga qo'yiladi,
