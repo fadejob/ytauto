@@ -42,6 +42,7 @@ public sealed class QaReport
             sb.AppendLine($"- {i.Severity.ToString().ToUpperInvariant()} `{i.Code}`{(i.AtSec is null ? "" : $" at {i.AtSec:0.00}s")}: {i.Message}");
         sb.AppendLine();
         sb.AppendLine("After fixing, run `openfilm look` again, open the frames around the times above, update BUILD_NOTES.md and reply DONE.");
+        sb.AppendLine("The shell allows only `cd`, `ls` and `openfilm …` through the Bash tool (e.g. `cd film && openfilm look 71.7`); no pipes, PowerShell or python. Open PNGs with the Read tool.");
         return sb.ToString();
     }
 }

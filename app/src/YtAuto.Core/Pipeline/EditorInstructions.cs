@@ -154,7 +154,7 @@ internal static class EditorInstructions
         }
         if (demo is not null)
             sb.AppendLine("   Sound effects: `assets/sfx/*.wav` on a THIRD audio track, each clip at its moment, volume 0.15–0.3, never on the voice or music track.");
-        sb.AppendLine("4. No subtitles drawn in pages: at render the worker adds its own animated caption track on top (`captions.html`, from voice.vtt) - do not create, edit or remove it. Keep the lower 22% of the frame free of key text.");
+        sb.AppendLine("4. No subtitles drawn in pages: at render the worker adds its own animated caption track on top (`captions.html`, from voice.vtt) - do not create, edit or remove it. Keep the lower 22% of the frame free of text, labels, numbers, cards and image frames (only a full-bleed background may reach there): captions sit on top of it.");
         sb.AppendLine("5. Every page follows \"the picture depends only on t\". No external network resources (no CDN fonts or images); everything local" +
             (media is { Assets.Count: > 0 } || stock is { Total: > 0 } ? " (the real images and clips are already in `film/assets/media/` and `film/assets/stock/`; do not download others)."
              : demo is not null ? " (the product screenshots and recordings are already in `film/assets/demo/`; do not download or invent other product images)." : "."));
@@ -166,6 +166,8 @@ internal static class EditorInstructions
         sb.AppendLine("## Check, then finish");
         sb.AppendLine();
         sb.AppendLine("- Run `openfilm look` in `film/` and open the contact sheet PNGs it prints. Use `openfilm look <t>` for single frames around each scene start.");
+        sb.AppendLine("  The shell allows only `cd`, `ls` and `openfilm …` through the Bash tool, e.g. `cd film && openfilm look 12.5`. Pipes, PowerShell, python, cat/head/grep are blocked:");
+        sb.AppendLine("  read files and PNGs with the Read tool, search with Grep/Glob. If look says \"the same t drew two different pictures\", open both PNGs it names with Read and compare them.");
         sb.AppendLine("- Fix anything empty, cut off, overlapping or unreadable, then look again.");
         sb.AppendLine("- Write `film/BUILD_NOTES.md`: the files you made, each scene's start/end, and for any scene that is black on purpose a line `intentionally black: <page>.html`.");
         sb.AppendLine("- Reply DONE.");
