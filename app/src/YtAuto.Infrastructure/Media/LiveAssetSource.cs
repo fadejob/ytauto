@@ -102,7 +102,6 @@ public sealed class LiveAssetSource : IStockMediaSource, IMaxModels
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var errors = new Dictionary<string, (int Count, string First)>();
         var gate = new object();
-        var models = 0;
         var sw = System.Diagnostics.Stopwatch.StartNew();
         // Sahnalar bir vaqtda bir nechtadan olinadi (56 sahna ketma-ket ~6 daqiqa edi); tartib va natija sahna ro'yxati bo'yicha.
         var plan = scenes.Select(req =>
@@ -111,14 +110,24 @@ public sealed class LiveAssetSource : IStockMediaSource, IMaxModels
             return (Req: req, Scene: new StockScene { Id = req.Id, Query = req.Query, Purpose = req.Purpose, At = req.At, SceneType = type, Elements = req.Elements });
         }).ToList();
         result.Scenes.AddRange(plan.Select(p => p.Scene));
+        // 3D model joylari (video bo'yicha MaxModels) parallel ishdan OLDIN sahnalar tartibida taqsimlanadi: qaysi sahna birinchi
+        // tugashiga qarab emas - natija har safar bir xil, oldingi sahnalar ustun.
+        var modelQuota = new Dictionary<string, int>();
+        var left = MaxModels;
+        foreach (var (req, scene) in plan)
+        {
+            var take = Math.Min(Mix(scene.SceneType, req.Elements).Models, Math.Max(0, left));
+            modelQuota[req.Id] = take; left -= take;
+        }
         await Parallel.ForEachAsync(plan, new ParallelOptions { MaxDegreeOfParallelism = Parallelism, CancellationToken = ct }, async (item, token) =>
         {
             var (req, scene) = item;
-            var (np, ni, nm) = Mix(scene.SceneType, req.Elements);
+            var (np, ni, _) = Mix(scene.SceneType, req.Elements);
+            var nm = modelQuota[req.Id];
             var dir = Path.Combine(workDir, req.Id);
             Directory.CreateDirectory(dir);
             var n = 0;
-            async Task Take(IReadOnlyList<ILiveProvider> providers, int want, bool isModel = false)
+            async Task Take(IReadOnlyList<ILiveProvider> providers, int want)
             {
                 var got = 0;
                 foreach (var p in providers)
@@ -140,14 +149,12 @@ public sealed class LiveAssetSource : IStockMediaSource, IMaxModels
                         if (got >= want) break;
                         lock (gate)
                         {
-                            if (isModel && models >= MaxModels) return;
                             if (!seen.Add(h.Url)) continue;
-                            if (isModel) models++; // joy oldindan band qilinadi: parallel sahnalar limitdan oshmasin
                         }
                         var cand = await DownloadAsync(h, dir, ++n, token).ConfigureAwait(false);
                         if (cand is null)
                         {
-                            lock (gate) { scene.Notes.Add($"{p.Name}: {h.Title} yuklanmadi"); if (isModel) models--; }
+                            lock (gate) scene.Notes.Add($"{p.Name}: {h.Title} yuklanmadi");
                             continue;
                         }
                         lock (gate) scene.Candidates.Add(cand);
@@ -155,7 +162,7 @@ public sealed class LiveAssetSource : IStockMediaSource, IMaxModels
                     }
                 }
             }
-            if (nm > 0) await Take(_models, nm, isModel: true).ConfigureAwait(false);
+            if (nm > 0) await Take(_models, nm).ConfigureAwait(false);
             if (ni > 0) await Take(_icons, ni).ConfigureAwait(false);
             if (np > 0) await Take(IsSpace(req) ? _photos.OrderBy(p => p.Name == "nasa" ? 0 : 1).ToList() : _photos, np).ConfigureAwait(false);
             if (scene.Candidates.Count == 0) lock (gate) scene.Notes.Add("jonli manbalarda mos rasm topilmadi");
