@@ -14,6 +14,7 @@ internal static class Native
     public const int STARTF_USESTDHANDLES = 0x00000100;
     public const int STARTF_USESHOWWINDOW = 0x00000001;
     public const short SW_SHOWMINNOACTIVE = 7;
+    public const short SW_HIDE = 0;
     public const int PROC_THREAD_ATTRIBUTE_HANDLE_LIST = 0x00020002;
     public const uint HANDLE_FLAG_INHERIT = 0x00000001;
     public const uint WAIT_OBJECT_0 = 0;
@@ -168,6 +169,9 @@ internal static class Native
 
     [DllImport("user32.dll")]
     public static extern bool IsWindowVisible(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
 
     public static (ulong Total, ulong Avail) Memory()
     {
