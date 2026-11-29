@@ -89,6 +89,7 @@ public sealed class GeminiScriptGenerator : IScriptGenerator
 
         var body = new JsonObject
         {
+            ["systemInstruction"] = FactRules(),
             ["contents"] = new JsonArray(new JsonObject { ["role"] = "user", ["parts"] = new JsonArray(new JsonObject { ["text"] = prompt }) }),
             ["generationConfig"] = new JsonObject
             {
@@ -106,6 +107,8 @@ public sealed class GeminiScriptGenerator : IScriptGenerator
         script.GroundedSources = grounded;
         script.FactSheet = factSheet;
         var usage = json["usageMetadata"];
+        var cached = usage?["cachedContentTokenCount"]?.GetValue<int>() ?? 0;
+        if (cached > 0) log.Info($"Gemini keshi: promptning {cached} tokeni keshdan olindi (arzonroq).", "Script");
         return new ScriptResult
         {
             Script = script, RawModelOutput = raw, ModelUsed = model,
@@ -155,6 +158,7 @@ SPOKEN TEXT:
         schema["propertyOrdering"] = new JsonArray(props.Select(p => (JsonNode)JsonValue.Create(p.Key)!).ToArray());
         var body = new JsonObject
         {
+            ["systemInstruction"] = FactRules(),
             ["contents"] = new JsonArray(new JsonObject { ["role"] = "user", ["parts"] = new JsonArray(new JsonObject { ["text"] = prompt }) }),
             ["generationConfig"] = new JsonObject
             {
@@ -179,6 +183,7 @@ SPOKEN TEXT:
         var prompt = Fill(string.IsNullOrWhiteSpace(req.FactSheetPromptTemplate) ? DefaultPrompts.FactSheet : req.FactSheetPromptTemplate, req, "");
         var body = new JsonObject
         {
+            ["systemInstruction"] = FactRules(),
             ["contents"] = new JsonArray(new JsonObject { ["role"] = "user", ["parts"] = new JsonArray(new JsonObject { ["text"] = prompt }) }),
             ["tools"] = new JsonArray(new JsonObject { ["google_search"] = new JsonObject() }),
             ["generationConfig"] = new JsonObject { ["temperature"] = 0.2, ["maxOutputTokens"] = 4096 },
@@ -268,6 +273,26 @@ SPOKEN TEXT:
             .Replace("{target_words}", "as many as needed")
             .Replace("{format}", r.Format).Replace("{fact_sheet}", factSheet)
             .Replace(Core.Pipeline.ChannelPrompt.Placeholder, ""); // kontekst JobRunner'da qo'yiladi; qolib ketgan placeholder modelga bormaydi
+    }
+
+    /// <summary>
+    /// Doimiy faktlar qoidalari (<see cref="DefaultPrompts.FactRules"/>) - systemInstruction. Har so'rovda aynan bir xil matn
+    /// va so'rovning eng boshida: prompt boshi o'zgarmaydi, Gemini uni implicit keshlay oladi.
+    /// </summary>
+    internal static JsonObject FactRules() => new() { ["parts"] = new JsonArray(new JsonObject { ["text"] = DefaultPrompts.FactRules }) };
+
+    /// <summary>
+    /// Gemma modellari systemInstruction'ni qabul qilmaydi (400): ular uchun qoidalar foydalanuvchi matnining boshiga qo'yiladi,
+    /// shunda Gemma'ga o'tilganda ham qoidalar tushib qolmaydi. Boshqa modellarga so'rov o'zgarmasdan ketadi.
+    /// </summary>
+    internal static JsonObject ForModel(JsonObject body, string model)
+    {
+        if (!model.StartsWith("gemma", StringComparison.OrdinalIgnoreCase) || body["systemInstruction"] is not JsonObject sys) return body;
+        var copy = (JsonObject)body.DeepClone();
+        copy.Remove("systemInstruction");
+        var text = string.Join("\n", (sys["parts"] as JsonArray ?? new JsonArray()).Select(p => p?["text"]?.GetValue<string>() ?? ""));
+        if (copy["contents"]?[0]?["parts"] is JsonArray parts) parts.Insert(0, new JsonObject { ["text"] = text.TrimEnd() + "\n\n" });
+        return copy;
     }
 
     /// <summary>Bitta model bilan (eski chaqiruvlar va testlar uchun).</summary>
@@ -421,7 +446,7 @@ SPOKEN TEXT:
         cts.CancelAfter(timeout);
         using var msg = new HttpRequestMessage(HttpMethod.Post, $"{Base}models/{Uri.EscapeDataString(model)}:generateContent")
         {
-            Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json"),
+            Content = new StringContent(ForModel(body, model).ToJsonString(), Encoding.UTF8, "application/json"),
         };
         msg.Headers.Add("x-goog-api-key", key);
         HttpResponseMessage resp;

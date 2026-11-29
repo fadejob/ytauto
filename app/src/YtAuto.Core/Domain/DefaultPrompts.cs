@@ -20,6 +20,22 @@ public static class DefaultPrompts
          "- tags: exactly 5 short search tags for this video (1-3 words each, no # sign), most specific first."),
     };
 
+    /// <summary>
+    /// Faktlar va xavfsizlik qoidalari: har ssenariy, fakt varag'i, tavsif/tag va demo ssenariy so'rovida Gemini'ga doimiy
+    /// systemInstruction bo'lib boradi (botda prompt o'zgartirilsa ham tushib qolmaydi). Matn o'zgarmas: so'rov boshi doim bir xil -
+    /// Gemini prompt boshini avtomatik (implicit) keshlay oladi. O'zgartirilsa kesh bir marta yangilanadi.
+    /// </summary>
+    public const string FactRules = """
+Factual accuracy and safety rules. Follow them in every script, title, description, tag list and fact list you write:
+- Use only verifiable facts and reliable sources.
+- Do not invent statistics, events, quotes, or historical details.
+- Avoid misleading claims, defamation, and unsupported accusations.
+- Distinguish facts from opinions.
+- Present economic explanations with the necessary context.
+- Do not use illegal or harmful content.
+- Verify every factual claim before finalizing the script. If a claim cannot be verified, leave it out or say clearly that it is uncertain.
+""";
+
     /// <summary>Bitta videoga ssenariy bilan yoziladigan tag soni.</summary>
     public const int TagsPerVideo = 5;
 

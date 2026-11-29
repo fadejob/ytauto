@@ -164,6 +164,7 @@ DRAFT (JSON):
 
     private static JsonObject Body(JsonArray parts, JsonObject schema, double temperature, int maxTokens) => new()
     {
+        ["systemInstruction"] = GeminiScriptGenerator.FactRules(), // demo ssenariy ham faktlar qoidalari bilan
         ["contents"] = new JsonArray(new JsonObject { ["role"] = "user", ["parts"] = parts }),
         ["generationConfig"] = new JsonObject
         {
