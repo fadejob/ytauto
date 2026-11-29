@@ -15,7 +15,11 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
  * exposure, push (extra zoom over the clip: 0.15 = 15 %), duration (clip length for push).
  */
 export function model3d(container, url, opts = {}) {
-  const o = { spin: 40, tilt: 14, start: 25, zoom: 1, float: 0, exposure: 1.05, push: 0, duration: 4, ...opts };
+  // undefined / null / NaN options keep their defaults: `{ zoom: it.zoom }` with no zoom must not turn the camera into NaN.
+  const given = Object.fromEntries(Object.entries(opts).filter(([, v]) => v != null && !(typeof v === "number" && !Number.isFinite(v))));
+  const o = { spin: 40, tilt: 14, start: 25, zoom: 1, float: 0, exposure: 1.05, push: 0, duration: 4, ...given };
+  if (!(o.zoom > 0)) o.zoom = 1;
+  if (!(o.duration > 0)) o.duration = 4;
   const rect = container.getBoundingClientRect();
   const w = Math.max(2, Math.round(rect.width)), h = Math.max(2, Math.round(rect.height));
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
@@ -25,8 +29,14 @@ export function model3d(container, url, opts = {}) {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = o.exposure;
-  renderer.domElement.style.cssText = "position:absolute;inset:0;width:100%;height:100%";
-  container.appendChild(renderer.domElement);
+  // The WebGL canvas stays off the page; every frame is copied into a plain 2D canvas. A WebGL layer on the page makes
+  // the browser composite the WHOLE frame differently from draw to draw (sub-pixel text and photo noise), which
+  // `openfilm look` rightly reports as "the same t drew two different pictures".
+  const view = document.createElement("canvas");
+  view.width = w; view.height = h;
+  view.style.cssText = "position:absolute;inset:0;width:100%;height:100%";
+  const ctx = view.getContext("2d");
+  container.appendChild(view);
 
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
@@ -63,8 +73,10 @@ export function model3d(container, url, opts = {}) {
     pivot.rotation.y = THREE.MathUtils.degToRad(o.start + o.spin * t);
     pivot.position.y = o.float ? Math.sin(t * 1.4) * radius * 0.04 * o.float : 0;
     renderer.render(scene, camera);
+    ctx.clearRect(0, 0, w, h);
+    ctx.drawImage(renderer.domElement, 0, 0);
   }
-  return { get ready() { return load(); }, load, draw, renderer };
+  return { get ready() { return load(); }, load, draw, renderer, canvas: view };
 }
 
 /**

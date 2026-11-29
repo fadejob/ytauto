@@ -108,10 +108,12 @@ export function typeOn(el, text, t, at, cps = 28, { caret = true } = {}) {
   }
 }
 
-/** Number counting up to `to` between at and at+dur. */
-export function countUp(el, t, at, dur, to, { decimals = 0, prefix = "", suffix = "", from = 0 } = {}) {
+/** Number counting up to `to` between at and at+dur. `group`: thousands separators (270,000); off by default for
+ *  years (a whole number 1000-2999 counts up as "2023", not "2,023"). */
+export function countUp(el, t, at, dur, to, { decimals = 0, prefix = "", suffix = "", from = 0, group } = {}) {
+  const year = decimals === 0 && Number.isInteger(to) && to >= 1000 && to <= 2999;
   const v = lerp(from, to, prog(t, at, dur, ease.out));
-  el.textContent = prefix + v.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals }) + suffix;
+  el.textContent = prefix + v.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals, useGrouping: group ?? !year }) + suffix;
 }
 
 /** Draws an SVG path/line (arrows, outlines, labels' leader lines) from at to at+dur. */

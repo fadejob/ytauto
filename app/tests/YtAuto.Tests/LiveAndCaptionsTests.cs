@@ -217,5 +217,34 @@ public class LiveAndCaptionsTests
         var m3d = File.ReadAllText(Path.Combine(t.Path, "kit", "model3d.js"));
         Assert.Contains("preserveDrawingBuffer: true", m3d);
         Assert.Contains("URL.createObjectURL", m3d);
+        // Job 5: `{ zoom: undefined }` turned the camera into NaN (invisible model); a WebGL layer on the page and
+        // `will-change: transform` made the same t draw two different pictures.
+        Assert.Contains("v != null", m3d);
+        Assert.Contains("ctx.drawImage(renderer.domElement", m3d);
+        Assert.DoesNotContain("container.appendChild(renderer.domElement)", m3d);
+        Assert.DoesNotContain("will-change", File.ReadAllText(Path.Combine(t.Path, "kit", "kit.css")).Split("*/").Last());
+        Assert.Contains("useGrouping", File.ReadAllText(Path.Combine(t.Path, "kit", "kit.js")));
+    }
+
+    [Theory]
+    [InlineData("Moon Rock 01", "rocky material space rock", true)]
+    [InlineData("Concrete Road Barrier", "mountain sized asteroid space", false)]
+    [InlineData("Barrel 02", "water ice particles space", false)]
+    [InlineData("Barrel 02", "space", false)]
+    public void PolyHaven_ModelNameMustMatchScene(string name, string query, bool ok)
+    {
+        var req = new StockRequest("s01", query, "", 0, "hero", 1, new[] { "asteroid", "space rock" });
+        Assert.Equal(ok, PolyHavenModels.NameMatches(name, LiveAssetSource.Words(new[] { query }), req));
+    }
+
+    [Fact]
+    public async Task Live_ParallelScenes_KeepOrderAndModelCap()
+    {
+        using var t = new TempDir();
+        var reqs = Enumerable.Range(1, 12).Select(i => new StockRequest($"s{i:00}", "thing", "", i, "hero", 1)).ToArray();
+        var models = new FakeProvider("m", r => new[] { new LiveHit("m", "model", "Thing " + r.Id, $"https://example.invalid/{r.Id}.glb", "", 0, 0, true, "CC0", "", "", false, "") });
+        var src = new LiveAssetSource(new HttpClient(), Array.Empty<ILiveProvider>(), Array.Empty<ILiveProvider>(), new[] { models }) { MaxModels = 2, Parallelism = 4 };
+        var res = await src.FetchAsync(reqs, t.Path, new StockOptions(5, 3, ""), new NullLog(), CancellationToken.None);
+        Assert.Equal(reqs.Select(r => r.Id), res.Scenes.Select(s => s.Id));
     }
 }

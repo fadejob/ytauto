@@ -15,7 +15,9 @@ html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background:
 
 /* Stage and layers */
 .k-stage { position: absolute; inset: 0; overflow: hidden; background: radial-gradient(120% 90% at 50% 35%, var(--k-bg2), var(--k-bg) 70%); }
-.k-layer { position: absolute; inset: 0; will-change: transform; }
+/* No will-change: a promoted layer keeps the raster scale it was first drawn at, so the same t would look sharper or
+   softer depending on which frame came before - `openfilm look` fails such pages. */
+.k-layer { position: absolute; inset: 0; }
 .k-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 /* Blurred, darkened copy of the same photo behind it: fills any stage shape without black bars. */
 .k-photo-bg { position: absolute; inset: -6%; width: 112%; height: 112%; object-fit: cover; filter: blur(38px) brightness(.55) saturate(1.2); }
