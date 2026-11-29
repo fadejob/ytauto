@@ -54,6 +54,56 @@ public class MusicTests
         Assert.Null(new MusicSettings { Enabled = true }.PickFor(1));
     }
 
+    // ------------------------------------------------------------------ har kanalning o'z musiqasi
+    private const string Id3 = "11111111-2222-4333-8444-555555555555";
+
+    private static MusicSettings ChannelLib(string channel) => new()
+    {
+        Enabled = true, Channel = channel,
+        Tracks =
+        {
+            Track(Id1, "Shared") ,
+            new MusicTrack { Id = Id2, Title = "Tech A", License = "cc0", Url = "https://x.supabase.co/a.mp3", Channels = { "UCtech" } },
+            new MusicTrack { Id = Id3, Title = "Tech B + History", License = "cc0", Url = "https://x.supabase.co/b.mp3", Channels = { "UCtech", "UChist" } },
+        },
+    };
+
+    [Fact]
+    public void PickFor_UsesOnlyTheJobChannelsOwnTracks()
+    {
+        var m = ChannelLib("UCtech");
+        var picked = Enumerable.Range(1, 20).Select(j => m.PickFor(j)!.Title).Distinct().OrderBy(x => x).ToList();
+        Assert.Equal(new[] { "Tech A", "Tech B + History" }, picked); // umumiy trek bu kanalda ishlatilmaydi
+
+        var h = ChannelLib("UChist");
+        Assert.All(Enumerable.Range(1, 10), j => Assert.Equal("Tech B + History", h.PickFor(j)!.Title)); // bir trek ikki kanalda
+    }
+
+    [Fact]
+    public void PickFor_ChannelWithoutOwnTracks_UsesShared_NoChannelUsesAll()
+    {
+        Assert.All(Enumerable.Range(1, 10), j => Assert.Equal("Shared", ChannelLib("UCother").PickFor(j)!.Title));
+        Assert.Equal(3, ChannelLib("").Pool().Count);
+    }
+
+    [Fact]
+    public void PickFor_ExplicitTopicChoice_StillWins()
+    {
+        var m = ChannelLib("UCtech");
+        m.Topics[7] = Id2;
+        Assert.Equal("Tech A", m.PickFor(7)!.Title);
+        m.Topics[8] = "none";
+        Assert.Null(m.PickFor(8));
+    }
+
+    [Fact]
+    public void ReadMusic_ReadsTrackChannels()
+    {
+        var m = SqliteSettingsStore.ReadMusic($$"""{"enabled":true,"tracks":[{"id":"{{Id1}}","title":"T","license":"cc0","url":"https://x.supabase.co/a.mp3","channels":["UCa"," UCb ",""]}]}""");
+        Assert.Equal(new[] { "UCa", "UCb" }, Assert.Single(m.Tracks).Channels);
+        Assert.Empty(SqliteSettingsStore.ReadMusic($$"""{"enabled":true,"tracks":[{"id":"{{Id1}}","title":"T","license":"cc0","url":"https://x.supabase.co/a.mp3"}]}""").Tracks[0].Channels);
+    }
+
     [Fact]
     public void Credit_NamesTitleAuthorLicenseAndSource()
     {

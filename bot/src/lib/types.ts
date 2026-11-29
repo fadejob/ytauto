@@ -126,7 +126,7 @@ export type Catalog = {
   voiceProfiles: string[];
   templates: { name: string; kind: string }[];
   /** Fon musiqasi kutubxonasi (mavzu oynasidagi tanlov uchun). */
-  music: { enabled: boolean; tracks: { id: string; title: string; creator: string }[] };
+  music: MusicCatalog;
   /** Botdan yuklangan, lekin hali birorta kompyuterga tushib o'rnatilmagan shablonlar: tanlab bo'lmaydi, "serverga yuklanmoqda" deb ko'rinadi. */
   pendingTemplates: PendingTemplate[];
   defaults: { voiceProfile: string; template: string; format: number };
@@ -313,11 +313,20 @@ export type MusicTrack = {
   durationSec: number; genres: string[]; attribution: string; addedAt: string;
   /** previewUrl - asl manba (tinglash uchun); url - Storage'dagi nusxa (desktop yuklab oladi), urlExpiresAt - havola muddati. */
   previewUrl: string; storagePath: string; url: string; urlExpiresAt: string;
+  /** Qaysi YouTube kanallarining musiqasi (bir trek bir nechta kanalda). Bo'sh yoki yo'q - umumiy trek. */
+  channels?: string[];
 };
 /**
  * topics - har mavzuning o'z tanlovi (mavzu id → trek id yoki "none" = musiqasiz). Yo'q bo'lsa - avtomatik (yoqilgan bo'lsa
  * kutubxonadan navbat bilan). Bazaga ustun qo'shilmadi: jonli bazani migratsiyasiz ishlaydi, eski desktop'lar buzilmaydi.
  */
 export type MusicLibrary = { enabled: boolean; volume: number; tracks: MusicTrack[]; topics?: Record<string, string> };
+/** Brauzerga: kutubxona + qaysi kanal uchun ko'rsatilayotgani ("" - kanal ulanmagan). */
+export type MusicView = MusicLibrary & { channel: string; channelTitle: string };
+/**
+ * Mavzu oynasi / AI / MCP uchun: so'rov kanali ishlatadigan treklar (kanalning o'zi, bo'lmasa umumiy).
+ * own - kanalning o'z treklari bor.
+ */
+export type MusicCatalog = { enabled: boolean; own: boolean; tracks: { id: string; title: string; creator: string; durationSec: number; genres: string[] }[] };
 /** Openverse qidiruv natijasi (brauzer to'g'ridan-to'g'ri oladi). */
 export type MusicCandidate = { id: string; title: string; creator: string; license: string; licenseVersion: string; durationSec: number; genres: string[]; previewUrl: string; landingUrl: string };

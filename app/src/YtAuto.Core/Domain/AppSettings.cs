@@ -179,10 +179,24 @@ public sealed class MusicSettings
     public List<MusicTrack> Tracks { get; set; } = new();
     /// <summary>Har mavzuning o'z tanlovi (bot mavzu oynasi): vazifa id → trek id yoki "none" (musiqasiz).</summary>
     public Dictionary<long, string> Topics { get; set; } = new();
+    /// <summary>Vazifa (yoki faol) YouTube kanali: avtomatik trek shu kanal musiqalaridan olinadi. Bo'sh - kanal yo'q.</summary>
+    public string Channel { get; set; } = "";
 
     /// <summary>
-    /// Vazifa uchun trek. Mavzuga tanlangan bo'lsa - o'sha ("none" - musiqasiz; umumiy kalit o'chiq bo'lsa ham tanlangan trek qo'yiladi).
-    /// Aks holda (yoki tanlangan trek kutubxonadan o'chirilgan bo'lsa) yoqilgan bo'lsa vazifa raqami bo'yicha navbat bilan. Yo'q - null.
+    /// Kanal videolari uchun treklar: kanalning o'z treklari, bo'lmasa umumiy (hech bir kanalga qo'shilmagan) treklar.
+    /// Kanal yo'q bo'lsa - hammasi. Bot (lib/music.ts tracksFor) bilan bir xil qoida.
+    /// </summary>
+    public List<MusicTrack> Pool()
+    {
+        if (Channel.Length == 0) return Tracks;
+        var own = Tracks.Where(t => t.Channels.Contains(Channel, StringComparer.Ordinal)).ToList();
+        return own.Count > 0 ? own : Tracks.Where(t => t.Channels.Count == 0).ToList();
+    }
+
+    /// <summary>
+    /// Vazifa uchun trek. Mavzuga tanlangan bo'lsa - o'sha ("none" - musiqasiz; umumiy kalit o'chiq bo'lsa ham tanlangan trek qo'yiladi;
+    /// bot tanlovni kanal musiqalaridan tekshirgan). Aks holda (yoki tanlangan trek o'chirilgan bo'lsa) yoqilgan bo'lsa kanal musiqalaridan
+    /// (<see cref="Pool"/>) vazifa raqami bo'yicha navbat bilan. Yo'q - null.
     /// </summary>
     public MusicTrack? PickFor(long jobId)
     {
@@ -191,7 +205,8 @@ public sealed class MusicSettings
             if (string.Equals(choice, "none", StringComparison.OrdinalIgnoreCase)) return null;
             if (Tracks.FirstOrDefault(t => string.Equals(t.Id, choice, StringComparison.OrdinalIgnoreCase)) is { } chosen) return chosen;
         }
-        return !Enabled || Tracks.Count == 0 ? null : Tracks[(int)(Math.Abs(jobId) % Tracks.Count)];
+        var pool = Pool();
+        return !Enabled || pool.Count == 0 ? null : pool[(int)(Math.Abs(jobId) % pool.Count)];
     }
 }
 
@@ -199,6 +214,8 @@ public sealed class MusicTrack
 {
     /// <summary>Openverse identifikatori (GUID).</summary>
     public string Id { get; set; } = "";
+    /// <summary>Qaysi YouTube kanallarining musiqasi (bo'sh - umumiy trek).</summary>
+    public List<string> Channels { get; set; } = new();
     public string Title { get; set; } = "";
     public string Creator { get; set; } = "";
     /// <summary>"cc0" yoki "by".</summary>

@@ -1,9 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { ArrowLeft, LoaderCircle, Music as MusicIcon, Pause, Play, Search, Trash2 } from "lucide-react";
+import { ArrowLeft, LoaderCircle, Music as MusicIcon, Pause, Play, Plus, Search, Trash2 } from "lucide-react";
 import { api, cache, confirmBox, haptic, openExternal } from "@/lib/client";
-import type { MusicCandidate, MusicLibrary } from "@/lib/types";
+import type { MusicCandidate, MusicTrack, MusicView } from "@/lib/types";
 import type { Toast } from "./App";
 import { Alert, Btn, Card, Empty, Sheet, Skel, Status, Toggle, useBusy } from "./ui";
 import st from "./Music.module.css";
@@ -16,7 +16,7 @@ const MOODS: [string, string][] = [
 const PAGE = 10;
 const VOLUMES = [0.05, 0.08, 0.1, 0.12, 0.15, 0.2];
 const RECOMMENDED = 0.12;
-/** Kutubxonadagi treklar chegarasi (server ham tekshiradi). */
+/** Bitta kanaldagi (yoki umumiy ro'yxatdagi) treklar chegarasi (server ham tekshiradi). */
 const MAX_TRACKS = 30;
 
 /** Bitta umumiy pleyer (bir vaqtda bitta trek chalinadi). */
@@ -58,10 +58,12 @@ async function fetchPage(q: string, page: number): Promise<{ items: MusicCandida
 /**
  * Fon musiqasi (dizayn: Shablonlar va musiqa · Musiqa Trfuhk): umumiy yoqish/o'chirish va ovoz balandligi, kutubxona (tinglash, olib tashlash)
  * va «Openverse'dan qo'shish» sheet'i (Musiqa qo'shish baf7Co). «Qo'shish» - trek serverga yuklanadi, kompyuter videolarga fon musiqasi qo'yadi.
+ * Har kanalning o'z musiqalari: qo'shilgan trek faol kanalga yoziladi. Kanalda o'z musiqasi bo'lmasa umumiy musiqalar ishlatiladi;
+ * umumiy trekni «Shu kanalga» bilan kanalga olish mumkin. Boshqa kanallarning musiqalari bu yerda ko'rinmaydi.
  * onChanged - kutubxona o'zgardi (mavzu oynasidagi tanlov ro'yxati katalogdan olinadi).
  */
 export default function Music({ toast, onCount, onChanged, active = true }: { toast: Toast; onCount?: (n: number) => void; onChanged?: () => void; active?: boolean }) {
-  const [lib, setLib] = useState<MusicLibrary | null>(null);
+  const [lib, setLib] = useState<MusicView | null>(null);
   const [libErr, setLibErr] = useState<string | null>(null);
   const [playing, setPlaying] = useState<string | null>(null);
   /** Tanlangan, lekin hali saqlanmagan ovoz balandligi (null - saqlangani). */
@@ -70,10 +72,10 @@ export default function Music({ toast, onCount, onChanged, active = true }: { to
   const busy = useBusy((m) => { haptic.fail(); toast(m, true); });
 
   const loadLib = useCallback(() => {
-    api<MusicLibrary>("/api/music").then((l) => { setLib(l); setLibErr(null); }).catch((e) => setLibErr(e instanceof Error ? e.message : String(e)));
+    api<MusicView>("/api/music").then((l) => { setLib(l); setLibErr(null); }).catch((e) => setLibErr(e instanceof Error ? e.message : String(e)));
   }, []);
   useEffect(() => { loadLib(); }, [loadLib]);
-  useEffect(() => { if (lib) onCount?.(lib.tracks.length); }, [lib, onCount]);
+  useEffect(() => { if (lib) onCount?.(channelTracks(lib).length); }, [lib, onCount]);
   useEffect(() => () => { player?.pause(); }, []);
   // Bo'lim yashirilganda (Shablonlar segmenti) chalinayotgan trek to'xtatiladi.
   const [wasActive, setWasActive] = useState(active);
@@ -98,24 +100,33 @@ export default function Music({ toast, onCount, onChanged, active = true }: { to
   async function add(t: MusicCandidate) {
     haptic.tap();
     await busy.run("add:" + t.id, async () => {
-      const r = await api<{ library: MusicLibrary; message: string }>("/api/music", { action: "add", id: t.id });
+      const r = await api<{ library: MusicView; message: string }>("/api/music", { action: "add", id: t.id });
       setLib(r.library); haptic.ok(); toast(r.message); onChanged?.();
     });
   }
 
-  async function remove(id: string, title: string, uses: number) {
+  async function remove(id: string, title: string, uses: number, where: string) {
     const extra = uses > 0 ? `\n\n${uses} ta mavzuda shu trek tanlangan: ular uchun boshqasini tanlash kerak bo'ladi.` : "";
-    if (!(await confirmBox(`«${title}» kutubxonadan olib tashlansinmi? Keyingi videolarda ishlatilmaydi.${extra}`))) return;
+    if (!(await confirmBox(`«${title}» ${where}dan olib tashlansinmi? Keyingi videolarda ishlatilmaydi.${extra}`))) return;
     await busy.run("rm:" + id, async () => {
       if (playing === "lib:" + id) { player?.pause(); setPlaying(null); }
-      const r = await api<{ library: MusicLibrary; message: string }>("/api/music", { action: "remove", id });
+      const r = await api<{ library: MusicView; message: string }>("/api/music", { action: "remove", id });
       setLib(r.library); toast(r.message); onChanged?.();
+    });
+  }
+
+  /** Umumiy trekni faol kanalga olish (fayl qayta yuklanmaydi). */
+  async function attach(id: string) {
+    haptic.tap();
+    await busy.run("at:" + id, async () => {
+      const r = await api<{ library: MusicView; message: string }>("/api/music", { action: "attach", id });
+      setLib(r.library); haptic.ok(); toast(r.message); onChanged?.();
     });
   }
 
   async function setEnabled(enabled: boolean) {
     await busy.run("enabled", async () => {
-      const r = await api<{ library: MusicLibrary }>("/api/music", { action: "settings", enabled });
+      const r = await api<{ library: MusicView }>("/api/music", { action: "settings", enabled });
       setLib(r.library); haptic.ok(); onChanged?.();
     });
   }
@@ -123,7 +134,7 @@ export default function Music({ toast, onCount, onChanged, active = true }: { to
   async function saveVolume() {
     if (vol === null) return;
     const ok = await busy.run("volume", async () => {
-      const r = await api<{ library: MusicLibrary }>("/api/music", { action: "settings", volume: vol });
+      const r = await api<{ library: MusicView }>("/api/music", { action: "settings", volume: vol });
       setLib(r.library); haptic.ok();
     });
     if (ok !== false) setVol(null);
@@ -148,6 +159,25 @@ export default function Music({ toast, onCount, onChanged, active = true }: { to
   const topicPicks = Object.values(lib.topics ?? {});
   const uses = (id: string) => topicPicks.filter((v) => v === id).length;
   const own = topicPicks.length;
+  const mine = channelTracks(lib);
+  const shared = lib.tracks.filter((t) => !t.channels?.length);
+  const chName = lib.channelTitle ? `«${lib.channelTitle}»` : "";
+  const row = (t: MusicTrack, where: string, extra?: React.ReactNode) => {
+    const n = uses(t.id);
+    return (
+      <div key={t.id} className={st.row}>
+        <PlayBtn on={playing === "lib:" + t.id} title={t.title} onClick={() => toggle("lib:" + t.id, t.url || t.previewUrl)} />
+        <div className={st.info}>
+          <b>{t.title}</b>
+          <span className="tnum">{t.creator || "—"} · {dur(t.durationSec)} · {lic(t.license, t.licenseVersion)}{n > 0 ? ` · ${n} ta mavzuda` : ""}</span>
+        </div>
+        {extra}
+        <button type="button" className={st.rm} aria-label={`«${t.title}» ni ${where}dan olib tashlash`} disabled={busy.is("rm:" + t.id)} onClick={() => void remove(t.id, t.title, n, where)}>
+          {busy.is("rm:" + t.id) ? <LoaderCircle size={18} className="spin" /> : <Trash2 size={18} />}
+        </button>
+      </div>
+    );
+  };
 
   return (
     <div className={st.wrap}>
@@ -155,7 +185,7 @@ export default function Music({ toast, onCount, onChanged, active = true }: { to
         <div className={st.head}>
           <div className={st.headT}>
             <h2 className="h2">Videolarga fon musiqasi</h2>
-            <span className="sub">Har videoga kutubxonadan navbat bilan bittasi</span>
+            <span className="sub">Har videoga o&apos;z kanalining musiqalaridan navbat bilan bittasi</span>
           </div>
           {busy.is("enabled") ? <LoaderCircle size={18} className={`spin ${st.spin}`} aria-hidden /> : null}
           <Toggle on={lib.enabled} disabled={busy.is("enabled")} label="Videolarga fon musiqasi" onChange={(v) => void setEnabled(v)} />
@@ -181,34 +211,38 @@ export default function Music({ toast, onCount, onChanged, active = true }: { to
         ) : null}
       </Card>
 
-      <Card title="Kutubxona" action={<span className="sub tnum">{lib.tracks.length} / {MAX_TRACKS} trek</span>}>
-        {lib.tracks.length === 0 ? (
-          <Empty icon={MusicIcon} title="Kutubxona bo'sh">Openverse'dan ochiq litsenziyali musiqa qo'shing: tinglab ko'ring, yoqqanini qo'shing.</Empty>
-        ) : (
-          <div className={st.lib}>
-            {lib.tracks.map((t) => {
-              const n = uses(t.id);
-              return (
-                <div key={t.id} className={st.row}>
-                  <PlayBtn on={playing === "lib:" + t.id} title={t.title} onClick={() => toggle("lib:" + t.id, t.url || t.previewUrl)} />
-                  <div className={st.info}>
-                    <b>{t.title}</b>
-                    <span className="tnum">{t.creator || "—"} · {dur(t.durationSec)} · {lic(t.license, t.licenseVersion)}{n > 0 ? ` · ${n} ta mavzuda` : ""}</span>
-                  </div>
-                  <button type="button" className={st.rm} aria-label={`«${t.title}» ni kutubxonadan olib tashlash`} disabled={busy.is("rm:" + t.id)} onClick={() => void remove(t.id, t.title, n)}>
-                    {busy.is("rm:" + t.id) ? <LoaderCircle size={18} className="spin" /> : <Trash2 size={18} />}
-                  </button>
-                </div>
-              );
-            })}
+      {lib.channel ? (
+        <Card title={`${chName} musiqalari`} action={<span className="sub tnum">{mine.length} / {MAX_TRACKS} trek</span>}>
+          {mine.length === 0 ? (
+            <Empty icon={MusicIcon} title="Bu kanalda o'z musiqasi yo'q">
+              {shared.length ? "Hozir umumiy musiqalar ishlatiladi. " : ""}Openverse'dan qo&apos;shing{shared.length ? " yoki pastdagi umumiy trekni «Shu kanalga» bilan oling" : ""} — shundan keyin bu kanal videolari faqat o&apos;z musiqasidan oladi.
+            </Empty>
+          ) : (
+            <div className={st.lib}>{mine.map((t) => row(t, `${chName} kanali`))}</div>
+          )}
+          <Btn tone="secondary" block icon={Search} onClick={() => { haptic.tap(); setSheet(true); }}>Openverse&apos;dan qo&apos;shish</Btn>
+          <div className="hint">
+            Har videoga shu ro&apos;yxatdan navbat bilan bittasi qo&apos;yiladi. Mavzu oynasida va Claude Code (MCP) orqali har mavzuga shu kanal musiqalaridan
+            istalganini yoki «musiqasiz» tanlash mumkin{own > 0 ? ` — hozir ${own} ta mavzuda o'z tanlovi bor` : ""}. CC BY muallifi YouTube tavsifiga avtomatik yoziladi.
           </div>
-        )}
-        <Btn tone="secondary" block icon={Search} onClick={() => { haptic.tap(); setSheet(true); }}>Openverse&apos;dan qo&apos;shish</Btn>
-        <div className="hint">
-          CC BY muallifi YouTube tavsifiga avtomatik yoziladi. Mavzu oynasida har videoga alohida trek yoki «musiqasiz» tanlash mumkin
-          {own > 0 ? ` — hozir ${own} ta mavzuda o'z tanlovi bor.` : "."}
-        </div>
-      </Card>
+        </Card>
+      ) : null}
+
+      {!lib.channel || shared.length > 0 ? (
+        <Card title={lib.channel ? "Umumiy musiqalar" : "Kutubxona"} action={<span className="sub tnum">{shared.length} / {MAX_TRACKS} trek</span>}>
+          {lib.channel ? <div className="hint">O&apos;z musiqasi yo&apos;q kanallarda ishlatiladi.{mine.length ? ` ${chName} kanalida ishlatilmaydi — u o'z musiqasidan oladi.` : ""}</div> : null}
+          {shared.length === 0 ? (
+            <Empty icon={MusicIcon} title="Kutubxona bo'sh">Openverse'dan ochiq litsenziyali musiqa qo'shing: tinglab ko'ring, yoqqanini qo'shing.</Empty>
+          ) : (
+            <div className={st.lib}>
+              {shared.map((t) => row(t, "umumiy ro'yxat", lib.channel ? (
+                <Btn tone="ghost" size="sm" icon={Plus} loading={busy.is("at:" + t.id)} disabled={mine.length >= MAX_TRACKS} onClick={() => void attach(t.id)}>Shu kanalga</Btn>
+              ) : undefined))}
+            </div>
+          )}
+          {!lib.channel ? <Btn tone="secondary" block icon={Search} onClick={() => { haptic.tap(); setSheet(true); }}>Openverse&apos;dan qo&apos;shish</Btn> : null}
+        </Card>
+      ) : null}
 
       {sheet ? <MusicSearch lib={lib} playing={playing} toggle={toggle} add={add} busy={busy} onClose={closeSheet} /> : null}
     </div>
@@ -227,8 +261,13 @@ function PlayBtn({ on, title, onClick }: { on: boolean; title: string; onClick: 
  * «Musiqa qo'shish» sheet'i: Openverse ro'yxati 10 tadan («Boshqa 10 ta» - keyingi sahifa, «Ortga» - oldin yuklanganlar, ular saqlanib qoladi).
  * Oldin yuklangan sahifalar keshda: sheet qayta ochilganda ham ko'rinadi.
  */
+/** Faol kanal ishlatadigan ro'yxat: kanalning o'z treklari (kanal ulanmagan bo'lsa - umumiylar). */
+function channelTracks(lib: MusicView): MusicTrack[] {
+  return lib.channel ? lib.tracks.filter((t) => t.channels?.includes(lib.channel)) : lib.tracks.filter((t) => !t.channels?.length);
+}
+
 function MusicSearch({ lib, playing, toggle, add, busy, onClose }: {
-  lib: MusicLibrary; playing: string | null; toggle: (id: string, src: string) => void; add: (t: MusicCandidate) => Promise<void>; busy: Busy; onClose: () => void;
+  lib: MusicView; playing: string | null; toggle: (id: string, src: string) => void; add: (t: MusicCandidate) => Promise<void>; busy: Busy; onClose: () => void;
 }) {
   const [res, setRes] = useState<Pages | null>(() => cache.get<Pages>("music:pages"));
   const [draft, setDraft] = useState(() => cache.get<Pages>("music:pages")?.q ?? MOODS[0][0]);
@@ -280,13 +319,13 @@ function MusicSearch({ lib, playing, toggle, add, busy, onClose }: {
   function back() { if (res && res.at > 0) { haptic.tap(); setRes({ ...res, at: res.at - 1 }); } }
 
   const page = res?.pages[res.at] ?? [];
-  const inLib = new Set(lib.tracks.map((t) => t.id));
-  const full = lib.tracks.length >= MAX_TRACKS;
+  const inLib = new Set(channelTracks(lib).map((t) => t.id));
+  const full = channelTracks(lib).length >= MAX_TRACKS;
   const adding = page.some((t) => busy.is("add:" + t.id));
   const lastPage = !!res && res.pageCount > 0 && res.at + 1 >= res.pageCount;
 
   return (
-    <Sheet title="Musiqa qo'shish" sub="Openverse · faqat CC0 va CC BY, asosan Jamendo" onClose={onClose}>
+    <Sheet title={lib.channelTitle ? `«${lib.channelTitle}» kanaliga musiqa` : "Musiqa qo'shish"} sub="Openverse · faqat CC0 va CC BY, asosan Jamendo" onClose={onClose}>
       <div className={`chips ${st.moods}`} role="group" aria-label="Kayfiyat">
         {MOODS.map(([k, label]) => <button key={k} type="button" className={res?.q === k ? "on" : ""} aria-pressed={res?.q === k} onClick={() => search(k)}>{label}</button>)}
       </div>
@@ -299,7 +338,7 @@ function MusicSearch({ lib, playing, toggle, add, busy, onClose }: {
         <Btn type="submit" tone="secondary" loading={loading === "search"} disabled={!draft.trim() || loading !== null}>Qidirish</Btn>
       </form>
 
-      {full ? <Alert tone="note">Kutubxona to'la ({MAX_TRACKS} trek): yangisini qo'shish uchun avval birortasini olib tashlang.</Alert> : null}
+      {full ? <Alert tone="note">{lib.channelTitle ? "Bu kanal" : "Kutubxona"} to&apos;la ({MAX_TRACKS} trek): yangisini qo&apos;shish uchun avval birortasini olib tashlang.</Alert> : null}
 
       <div className={st.results} aria-busy={loading === "search" || undefined}>
         {loading === "search" && page.length === 0 ? [0, 1, 2].map((i) => (
@@ -318,7 +357,7 @@ function MusicSearch({ lib, playing, toggle, add, busy, onClose }: {
               </span>
             </div>
             {inLib.has(t.id)
-              ? <Status tone="ok">kutubxonada</Status>
+              ? <Status tone="ok">{lib.channel ? "shu kanalda" : "kutubxonada"}</Status>
               : <Btn tone="secondary" size="sm" loading={busy.is("add:" + t.id)} disabled={adding || full} onClick={() => void add(t)}>{busy.is("add:" + t.id) ? "Qo'shilmoqda" : "Qo'shish"}</Btn>}
           </div>
         ))}
