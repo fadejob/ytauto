@@ -10,7 +10,7 @@ namespace YtAuto.Worker;
 /// <summary>
 /// Lokal zanjir sinovi (alohida ma'lumotlar papkasida, foydalanuvchi navbatiga tegmaydi):
 /// tayyor ssenariy → VoiceStudio TTS → alignment → Claude montaji → OpenFilm render → QA → arxiv. Gemini va YouTube chaqirilmaydi.
-/// `--topic "..." [--notes "..."] [--template NOM]` - haqiqiy mavzu: ssenariy va vizual rejani Gemini yozadi (YouTube'ga baribir yuklanmaydi).
+/// `--topic "..." [--notes "..."] [--template NOM] [--seconds N]` - haqiqiy mavzu: ssenariy va vizual rejani Gemini yozadi (YouTube'ga baribir yuklanmaydi).
 /// Qayta ishga tushirilsa, tugallanmagan vazifani davom ettiradi (resume sinovi). `--new` - yangi vazifa.
 /// </summary>
 internal static class SelfTest
@@ -104,7 +104,9 @@ internal static class SelfTest
             }
             job = new VideoJob
             {
-                Topic = topic ?? "Self-test: night worker", Notes = Arg("--notes") ?? (topic is null ? "local chain test" : ""), Language = "en", TargetDurationSec = 0,
+                Topic = topic ?? "Self-test: night worker", Notes = Arg("--notes") ?? (topic is null ? "local chain test" : ""), Language = "en",
+                // --seconds N: qisqa sinov videosi (masalan 25 s) - butun zanjir tezroq tekshiriladi.
+                TargetDurationSec = int.TryParse(Arg("--seconds"), out var sec) && sec > 0 ? sec : 0,
                 Format = VideoFormat.Landscape16x9, VoiceProfileName = s.Defaults.VoiceProfile,
                 TemplateName = Arg("--template") ?? "",
                 PublishAtUtc = DateTimeOffset.UtcNow.AddDays(2), Status = JobStatus.Queued, CreatedAtUtc = DateTimeOffset.UtcNow,
