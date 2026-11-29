@@ -80,10 +80,16 @@ export async function topicOptions() {
     templates: cat.templates.map((t) => t.name),
     voices: cat.voiceProfiles,
     formats: FORMAT_NAMES.map((f, i) => ({ value: f, name: FormatText[i] })),
-    music: { enabled: cat.music.enabled, values: ["auto (omit)", "none", ...cat.music.tracks.map((t) => `${t.id} — ${t.title}`)] },
+    // Shu kanal musiqalari (o'zi bo'lmasa umumiy): AI har mavzu kayfiyatiga mosini id bilan tanlaydi.
+    music: {
+      enabled: cat.music.enabled,
+      source: cat.music.own ? "this channel's own music library" : "shared music library (this channel has no own tracks yet)",
+      values: ["auto (omit) = next track of this channel in turn", "none = no music", "or one track id from tracks"],
+      tracks: cat.music.tracks.map((t) => ({ id: t.id, title: t.title, artist: t.creator, genres: t.genres, duration_sec: t.durationSec })),
+    },
     defaults: { template: cat.defaults.template, voice: cat.defaults.voiceProfile, format: FORMAT_NAMES[cat.defaults.format] ?? "16:9" },
     max_topics_per_call: MCP_MAX_TOPICS,
-    note: "templates and voices are this channel's own plus shared ones (other channels' are not allowed here). Omitted fields use the defaults. publish_at is local time in time_zone, format \"YYYY-MM-DD HH:mm\"; omitted = next free slot (every 2 days at default_publish_time).",
+    note: "templates and voices are this channel's own plus shared ones (other channels' are not allowed here). music.tracks are the only track ids allowed for this channel; pick the one whose mood/genre fits each topic, different topics may use different tracks. Omitted fields use the defaults. publish_at is local time in time_zone, format \"YYYY-MM-DD HH:mm\"; omitted = next free slot (every 2 days at default_publish_time).",
   };
 }
 

@@ -24,7 +24,7 @@ Workflow:
 7. publish_video only when the user explicitly tells you to publish; it goes to the user's main YouTube channel only.
 
 Topics (the regular video queue): each topic becomes one narrated video that YtAuto makes on the user's PC and publishes on its date.
-- get_topic_options first: time zone, templates, voices, formats, music tracks and defaults.
+- get_topic_options first: time zone, templates, voices, formats, this channel's background music tracks (id, title, genres, duration) and defaults.
 - add_topics adds up to ${MCP_MAX_TOPICS} topics in one call. You supply every part of each topic yourself: topic (the subject), notes (angle, key points, facts, audience, what to avoid), and optionally publish_at, template, format, voice, music; or a finished title + script (exact narration) to skip Gemini. The call is all-or-nothing: if one topic is invalid nothing is added.
 - list_topics / update_topics / delete_topics manage the queue. Only topics whose video is not made yet can be edited or deleted. Delete only when the user asked.
 
@@ -155,7 +155,7 @@ export const TOOLS = [
           template: s("Template name from get_topic_options (omit = default)"),
           format: { type: "string", enum: ["16:9", "9:16", "1:1"], description: "16:9 regular, 9:16 Shorts, 1:1 square (omit = default)" },
           voice: s("Voice profile from get_topic_options (omit = default)"),
-          music: s("Background music: omit = automatic, \"none\" = no music, or a track id from get_topic_options"),
+          music: s("Background music: omit = automatic (this channel's tracks in turn), \"none\" = no music, or one track id from get_topic_options music.tracks (only this channel's tracks are allowed; choose the one that fits the topic's mood)"),
           title: s("Optional finished YouTube title (max 100 chars, no < >). Must be given together with script", { maxLength: 100 }),
           script: s("Optional exact narration / subtitle text. Must be given together with title; then Gemini is skipped", { maxLength: 30000 }),
         }, ["topic"]),
@@ -178,7 +178,7 @@ export const TOOLS = [
           template: s("Template name"),
           format: { type: "string", enum: ["16:9", "9:16", "1:1"] },
           voice: s("Voice profile"),
-          music: s("\"\" = automatic, \"none\" or a track id"),
+          music: s("\"\" = automatic, \"none\" or a track id from get_topic_options music.tracks"),
           title: s("Manual title (with script); send \"\" for both title and script to let Gemini write again", { maxLength: 100 }),
           script: s("Manual narration (with title)", { maxLength: 30000 }),
         }, ["id"]),

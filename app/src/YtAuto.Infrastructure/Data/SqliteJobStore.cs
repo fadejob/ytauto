@@ -745,6 +745,7 @@ public sealed class SqliteSettingsStore : ISettingsStore
             s.VoiceClone = chClone is { Active: true } ? chClone : clones.FirstOrDefault(x => x.Key == VoiceCloneKey).Clone ?? new();
             // Fon musiqasi kutubxonasi - hisob doirasida (mehmon vazifasiga mehmonning o'z musiqasi).
             s.Music = ReadMusic(_shared.GetSetting(MusicKey));
+            s.Music.Channel = s.YouTube.ChannelId; // avtomatik trek vazifa kanali musiqalaridan
             // Faqat MOSS-TTS-Nano ishlatiladi: botdagi eski (KittenTTS va h.k.) profillar MOSS ayol/erkak bilan almashtiriladi
             // va bot ro'yxati ham bir marta tozalanadi (kompyuter egasi; mehmon sozlamalariga yozilmaydi).
             if (TtsVoices.Normalize(s) && !guest)
@@ -912,6 +913,9 @@ public sealed class SqliteSettingsStore : ISettingsStore
                         Id = id, Title = Str(t, "title"), Creator = Str(t, "creator"), License = lic, LicenseVersion = Str(t, "licenseVersion"),
                         LicenseUrl = Str(t, "licenseUrl"), LandingUrl = Str(t, "landingUrl"), Url = url,
                         DurationSec = t?["durationSec"] is System.Text.Json.Nodes.JsonValue d && d.TryGetValue<int>(out var ds) ? Math.Max(0, ds) : 0,
+                        Channels = (t?["channels"] as System.Text.Json.Nodes.JsonArray)?
+                            .Select(c => c is System.Text.Json.Nodes.JsonValue cv && cv.TryGetValue<string>(out var cs) ? cs.Trim() : "")
+                            .Where(c => c.Length > 0).Distinct().ToList() ?? new(),
                     });
                 }
             if (n?["topics"] is System.Text.Json.Nodes.JsonObject topics)
