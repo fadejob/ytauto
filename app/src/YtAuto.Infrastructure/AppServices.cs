@@ -170,7 +170,7 @@ public sealed class AppServices
             Aligner = Aligner(), Editor = Claude(), Film = film, Media = media,
             // Video sifati: Gemini vision (shablon uslubi, rasm rejasi, moslik) va ochiq manbalardan real rasmlar.
             Visuals = new Gemini.GeminiVisualDirector(Gemini, () => Settings.Load().Gemini.ModelChain(GeminiModelRouter.DefaultChain)),
-            MediaLibrary = new Media.OpenMediaLibrary(keys: () => { var v = Settings.Load().Visuals; return new Media.StockPhotoKeys(v.PexelsApiKey, v.PixabayApiKey); }),
+            MediaLibrary = new Media.OpenMediaLibrary(keys: () => { var v = Settings.Load().Visuals; return new Media.StockPhotoKeys(v.PexelsApiKey, v.PixabayApiKey, v.UnsplashAccessKey); }),
             // Stok rasm va video parchalari: OpenFilm o'zi qidiradi (alohida OPENFILM_HOME'li Studio, kalitlar faqat uning muhitida).
             Stock = new OpenFilm.OpenFilmStockSearch(film, () => { var v = Settings.Load().Visuals; return new Media.StockPhotoKeys(v.PexelsApiKey, v.PixabayApiKey); },
                 Path.Combine(Paths.ToolsDir, "openfilm-stock-home")),
@@ -178,7 +178,7 @@ public sealed class AppServices
             Library = Store is PostgresJobStore lib ? new Media.LibraryStockSource(lib) : null,
             AssetCatalog = Store as PostgresJobStore,
             // Jonli ko'p manbali qidiruv: video paytida, bazasiz (Objaverse indeksi shu papkada bir marta keshlanadi).
-            Live = new Media.LiveAssetSource(Path.Combine(Paths.ToolsDir, "asset-cache")),
+            Live = new Media.LiveAssetSource(Path.Combine(Paths.ToolsDir, "asset-cache"), unsplashKey: () => Settings.Load().Visuals.UnsplashAccessKey),
             // Fon musiqasi: botda tanlangan treklar kompyuterda bir marta yuklab olinib keshlanadi.
             Music = new Media.MusicCache(Http, Path.Combine(Paths.DataRoot, "music")),
             // Demo video (Claude Code MCP): ssenariy Gemini'da 2 bosqich, materiallar Storage'dan, natija bot orqali Storage'ga.

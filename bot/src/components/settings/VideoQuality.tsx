@@ -5,12 +5,13 @@
  * Ikki karta, har biri o'z qismini o'zi saqlaydi (saveConfig): yangi video standartlari va real rasm/ikonlar.
  * Shablonga moslik va render sozlamalari botdan olib tashlandi - kompyuterdagi standart qiymatlar ishlatiladi.
  */
-import { useCallback, useState, type ReactNode } from "react";
+import { useCallback, useState, type CSSProperties, type ReactNode } from "react";
 import { AudioLines, Check, ChevronDown, ClipboardPaste, KeyRound, LayoutTemplate, Lock, Minus, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { confirmBox, haptic } from "@/lib/client";
 import { differs, useBotConfig, type ConfigDraft } from "@/lib/settings-data";
-import { FormatText, type BotConfig, type Catalog, type SubtitleConfig, type SubtitleStyle } from "@/lib/types";
+import { FormatText, type BotConfig, type Catalog, type HeadlineFontId, type SubtitleConfig, type SubtitleStyle } from "@/lib/types";
 import { FormatLength } from "@/lib/video-rules";
+import { fontFamilyOf, playfairFamily, VIDEO_FONTS } from "@/lib/video-fonts";
 import { Alert, Btn, Card, PageHead, SaveBtn, SkelCard, Status, Toggle, ToggleRow, useBusy } from "../ui";
 import type { SettingsPageProps } from "./types";
 import s from "./VideoQuality.module.css";
@@ -51,8 +52,9 @@ export default function VideoQuality({ state, toast, back, onChanged }: Settings
           <DefaultsCard {...props} catalog={state?.catalog ?? null} />
           <MediaCard {...props} />
           <SubtitleCard {...props} />
+          <HeadlineFontCard {...props} />
         </> : !error ? <>
-          <SkelCard lines={6} /><SkelCard lines={6} /><SkelCard lines={6} />
+          <SkelCard lines={6} /><SkelCard lines={6} /><SkelCard lines={6} /><SkelCard lines={4} />
         </> : null}
       </div>
     </div>
@@ -235,12 +237,13 @@ function DefaultsCard({ config, save, busy, catalog }: CardProps & { catalog: Ca
 
 type MediaDraft = {
   realMedia: boolean; maxMedia: number; stockImages: number; stockClips: number; liveAssets: boolean; max3dModels: number;
-  pexelsKeySet: boolean; pixabayKeySet: boolean; pexelsApiKey: string; pixabayApiKey: string;
+  pexelsKeySet: boolean; pixabayKeySet: boolean; unsplashKeySet: boolean; pexelsApiKey: string; pixabayApiKey: string; unsplashAccessKey: string;
 };
 const pickMedia = (c: BotConfig): MediaDraft => ({
   realMedia: c.visuals.realMedia, maxMedia: c.visuals.maxMedia, stockImages: c.visuals.stockImages, stockClips: c.visuals.stockClips,
   liveAssets: c.visuals.liveAssets, max3dModels: c.visuals.max3dModels,
-  pexelsKeySet: c.visuals.pexelsKeySet, pixabayKeySet: c.visuals.pixabayKeySet, pexelsApiKey: "", pixabayApiKey: "",
+  pexelsKeySet: c.visuals.pexelsKeySet, pixabayKeySet: c.visuals.pixabayKeySet, unsplashKeySet: c.visuals.unsplashKeySet ?? false,
+  pexelsApiKey: "", pixabayApiKey: "", unsplashAccessKey: "",
 });
 /** Server tekshiruvi bilan bir xil (lib/config.ts stockKey). */
 const KEY_RE = /^[A-Za-z0-9_-]{10,120}$/;
@@ -250,7 +253,7 @@ function MediaCard({ config, save, busy }: CardProps) {
   const { draft, setDraft, saved, dirty } = useDraft(config, pickMedia);
   const set = (p: Partial<MediaDraft>) => setDraft((d) => ({ ...d, ...p }));
   const badKey = (k: string) => !!k.trim() && !KEY_RE.test(k.trim());
-  const invalid = badKey(draft.pexelsApiKey) || badKey(draft.pixabayApiKey);
+  const invalid = badKey(draft.pexelsApiKey) || badKey(draft.pixabayApiKey) || badKey(draft.unsplashAccessKey);
 
   return (
     <Card title={TITLE} sub="Bepul, tijoratda ishlatsa bo'ladigan rasm, logo va ikonlar"
@@ -261,7 +264,7 @@ function MediaCard({ config, save, busy }: CardProps) {
 
       <hr className={s.divider} />
 
-      <ToggleRow title="Jonli manbalar va 3D" sub="Video paytida: Wikimedia, NASA fotolari, 3D ikonlar (3dicons, Icons8), aylanadigan 3D modellar (Poly Haven, Objaverse)"
+      <ToggleRow title="Jonli manbalar va 3D" sub="Video paytida: Unsplash, Wikimedia, PD12M, Met muzeyi, NASA fotolari, 3D ikonlar (3dicons, 3D emoji, Icons8), fonsiz buyumlar (S3OD), aylanadigan 3D modellar (Poly Haven, Objaverse)"
         on={draft.liveAssets} onChange={(v) => set({ liveAssets: v })} />
       <Row title="Aylanadigan 3D modellar" desc="bitta videoga, 0 – o'chiq">
         <Stepper label="3D modellar soni" value={draft.max3dModels} min={0} max={8} onChange={(v) => set({ max3dModels: v })} />
@@ -289,13 +292,15 @@ function MediaCard({ config, save, busy }: CardProps) {
           error={badKey(draft.pexelsApiKey)} onKeep={(v) => set({ pexelsKeySet: v, pexelsApiKey: "" })} onValue={(v) => set({ pexelsApiKey: v })} />
         <StockKey name="Pixabay" placeholderNew="Bepul: pixabay.com/api/docs" stored={saved.pixabayKeySet} keep={draft.pixabayKeySet} value={draft.pixabayApiKey}
           error={badKey(draft.pixabayApiKey)} onKeep={(v) => set({ pixabayKeySet: v, pixabayApiKey: "" })} onValue={(v) => set({ pixabayApiKey: v })} />
+        <StockKey name="Unsplash" placeholderNew="Bepul: unsplash.com/developers · Access Key" stored={saved.unsplashKeySet} keep={draft.unsplashKeySet} value={draft.unsplashAccessKey}
+          error={badKey(draft.unsplashAccessKey)} onKeep={(v) => set({ unsplashKeySet: v, unsplashAccessKey: "" })} onValue={(v) => set({ unsplashAccessKey: v })} />
       </div>
 
       <Foot hint="Kalit bo'lmasa — faqat ochiq manbalar" dirty={dirty} saving={busy.is(TITLE)} done={busy.done(TITLE)}
         dirtyHint={invalid ? "Kalitni tekshiring" : changed(draft, saved, {
           realMedia: "Real rasmlar", maxMedia: "Rasmlar soni", stockImages: "Rasm nomzodlari", stockClips: "Klip nomzodlari",
           liveAssets: "Jonli manbalar", max3dModels: "3D modellar",
-          pexelsKeySet: "Pexels kaliti", pexelsApiKey: "Pexels kaliti", pixabayKeySet: "Pixabay kaliti", pixabayApiKey: "Pixabay kaliti",
+          pexelsKeySet: "Pexels kaliti", pexelsApiKey: "Pexels kaliti", pixabayKeySet: "Pixabay kaliti", pixabayApiKey: "Pixabay kaliti", unsplashKeySet: "Unsplash kaliti", unsplashAccessKey: "Unsplash kaliti",
         })}
         onReset={() => setDraft(saved)}
         onSave={async () => {
@@ -305,8 +310,8 @@ function MediaCard({ config, save, busy }: CardProps) {
             visuals: {
               ...d.visuals, realMedia: draft.realMedia, maxMedia: draft.maxMedia, stockImages: draft.stockImages, stockClips: draft.stockClips,
               liveAssets: draft.liveAssets, max3dModels: draft.max3dModels,
-              pexelsKeySet: draft.pexelsKeySet, pixabayKeySet: draft.pixabayKeySet,
-              pexelsApiKey: draft.pexelsApiKey.trim(), pixabayApiKey: draft.pixabayApiKey.trim(),
+              pexelsKeySet: draft.pexelsKeySet, pixabayKeySet: draft.pixabayKeySet, unsplashKeySet: draft.unsplashKeySet,
+              pexelsApiKey: draft.pexelsApiKey.trim(), pixabayApiKey: draft.pixabayApiKey.trim(), unsplashAccessKey: draft.unsplashAccessKey.trim(),
             },
           }));
           if (r) setDraft(pickMedia(r));
@@ -322,34 +327,61 @@ const STYLES: { id: SubtitleStyle; name: string; sub: string }[] = [
   { id: "box", name: "Plashka", sub: "Qorong'i fon, so'z ajratilgan" },
   { id: "clean", name: "Ixcham", sub: "Oddiy registr, yumshoq soya" },
   { id: "karaoke", name: "Karaoke", sub: "So'zlar aytilishi bilan chiqadi" },
+  { id: "stack", name: "Ikki qavat", sub: "Pastki qator katta va rangli (Hormozi)" },
+  { id: "editorial", name: "Jurnal", sub: "Kursiv so'zlar + ulkan kalit so'z" },
+  { id: "minimal", name: "Minimal", sub: "Katta kichik harflar, kontursiz" },
+  { id: "marker", name: "Marker", sub: "So'z orqasiga marker chiziladi" },
+  { id: "neon", name: "Neon", sub: "Rangli porlash" },
 ];
+
+/** Worker bilan bir xil: shrift tanlanmasa zamonaviy uslublar Montserrat'da chiqadi. */
+const MODERN: SubtitleStyle[] = ["stack", "editorial", "minimal", "marker", "neon"];
 
 /** Subtitr ko'rinishining jonli namunasi (worker'dagi captions.html uslubining soddalashtirilgani). */
 function CaptionPreview({ v }: { v: SubtitleConfig }) {
-  const words = ["Bees", "see", "colours", "we", "can't"];
-  const on = 2;
-  const caps = v.uppercase && v.style !== "clean";
-  const size = Math.round((v.style === "clean" ? 15 : 19) * v.fontScale);
+  const st = v.style;
+  const words = ["Bees", "see", "colours", "we", "can't"].slice(0, v.maxWords > 0 ? v.maxWords : 3);
+  const on = Math.min(2, words.length - 1);
+  const key = words.reduce((b, w, i) => (w.length > words[b].length ? i : b), 0);
+  const caps = v.uppercase && st !== "clean" && st !== "editorial";
+  // Namuna kartasi tor (112px): katta kalit so'zli uslublar kichikroq boshlanadi.
+  const size = Math.round((st === "clean" ? 15 : st === "editorial" ? 12 : st === "stack" ? 14 : st === "minimal" ? 19 : 17) * v.fontScale);
   const top = `${Math.round((v.position > 0 ? v.position : 0.8) * 100)}%`;
+  const family = fontFamilyOf(v.font) ?? (v.font ? v.font : MODERN.includes(st) ? fontFamilyOf("montserrat") : undefined);
+  const stroke = st === "bold" || st === "karaoke" || st === "stack" ? "1.2px #000" : undefined;
+  const word = (w: string, i: number, extra?: CSSProperties) => {
+    const active = i === on;
+    const hidden = (st === "karaoke" || st === "minimal") && i > on;
+    const inked = st === "marker" && i <= on;
+    const text = st === "minimal" ? w.toLowerCase() : caps ? w.toUpperCase() : w;
+    return (
+      <span key={w} style={{
+        margin: "0 3px", display: "inline-block", opacity: hidden ? 0 : (st === "clean" || st === "neon") && !active ? 0.75 : 1,
+        color: st === "neon" ? "#fff" : (st === "box" || inked) ? (active || inked ? v.boxColor : v.textColor) : active && st !== "minimal" && st !== "editorial" ? v.highlightColor : v.textColor,
+        background: st === "box" && active ? v.highlightColor : inked ? `linear-gradient(${v.highlightColor},${v.highlightColor}) no-repeat 0 60%/100% 70%` : undefined,
+        borderRadius: 4, padding: (st === "box" && active) || inked ? "0 3px" : undefined,
+        WebkitTextStroke: stroke, paintOrder: "stroke fill",
+        textShadow: st === "neon" ? `0 0 2px #fff,0 0 6px ${v.highlightColor},0 0 14px ${v.highlightColor}` : inked ? "none"
+          : st === "clean" || st === "minimal" ? "0 1px 8px #000c" : "0 2px 6px #000b",
+        transform: active && !["clean", "minimal", "editorial"].includes(st) ? "scale(1.12)" : undefined,
+        ...extra,
+      }}>{text}</span>
+    );
+  };
+  const n1 = words.length - Math.max(1, Math.round(words.length * 0.4)); // worker bilan bir xil: pastki qatorda 1-2 kalit so'z
   return (
     <div className={s.capPreview} aria-hidden>
       <div className={s.capLine} style={{
-        top, fontSize: size, fontWeight: v.style === "clean" ? 700 : 900, fontFamily: v.font || undefined,
-        background: v.style === "box" ? `${v.boxColor}d9` : undefined, padding: v.style === "box" ? "3px 8px" : undefined, borderRadius: 8,
+        top, fontSize: size, fontWeight: st === "clean" ? 700 : st === "minimal" || st === "neon" ? 800 : 900, fontFamily: family,
+        background: st === "box" ? `${v.boxColor}d9` : undefined, padding: st === "box" ? "3px 8px" : undefined, borderRadius: 8,
       }}>
-        {words.slice(0, v.maxWords > 0 ? v.maxWords : 3).map((w, i) => {
-          const active = i === on;
-          const hidden = v.style === "karaoke" && i > on;
-          return (
-            <span key={w} style={{
-              margin: "0 3px", display: "inline-block", opacity: hidden ? 0 : v.style === "clean" && !active ? 0.72 : 1,
-              color: v.style === "box" && active ? v.boxColor : active ? v.highlightColor : v.textColor,
-              background: v.style === "box" && active ? v.highlightColor : undefined, borderRadius: 4, padding: v.style === "box" && active ? "0 3px" : undefined,
-              WebkitTextStroke: v.style === "bold" || v.style === "karaoke" ? "1.2px #000" : undefined, paintOrder: "stroke fill",
-              textShadow: v.style === "clean" ? "0 1px 6px #000c" : "0 2px 6px #000b", transform: active && v.style !== "clean" ? "scale(1.12)" : undefined,
-            }}>{caps ? w.toUpperCase() : w}</span>
-          );
-        })}
+        {st === "stack" ? <>
+          {n1 > 0 ? <div>{words.slice(0, n1).map((w, i) => word(w, i))}</div> : null}
+          <div style={{ fontSize: "1.32em", lineHeight: 1 }}>{words.slice(n1).map((w, i) => word(w, i + n1, { color: v.highlightColor }))}</div>
+        </> : st === "editorial" ? words.map((w, i) => i === key
+          ? word(w, i, { fontSize: "1.9em", color: v.highlightColor, lineHeight: 0.95, verticalAlign: "middle" })
+          : word(w, i, { fontFamily: playfairFamily, fontStyle: "italic", fontWeight: 500, verticalAlign: "middle" }))
+          : words.map((w, i) => word(w, i))}
       </div>
     </div>
   );
@@ -382,6 +414,11 @@ function SubtitleCard({ config, save, busy }: CardProps) {
           ))}
         </div>
       </div>
+      <div className={s.fontPick}>
+        <b className="label">Subtitr shrifti</b>
+        <FontGrid label="Subtitr shrifti" value={draft.font} onChange={(v) => set({ font: v })} disabled={!draft.designed}
+          auto={{ name: "Avtomatik", sub: "Eski uslublarda Segoe UI, yangilarida Montserrat" }} />
+      </div>
       <Row title="Shrift o'lchami" desc="50–200%">
         <Stepper label="Subtitr o'lchami" value={Math.round(draft.fontScale * 100)} min={50} max={200} step={10} suffix="%" onChange={(v) => set({ fontScale: v / 100 })} />
       </Row>
@@ -401,12 +438,51 @@ function SubtitleCard({ config, save, busy }: CardProps) {
       <Foot hint={draft.designed ? "Yangi videolardan boshlab" : "O'chiq: OpenFilm'ning oddiy subtitri"} dirty={dirty} saving={busy.is(TITLE)} done={busy.done(TITLE)}
         dirtyHint={changed(draft, saved, {
           designed: "Dizaynli subtitr", style: "Uslub", fontScale: "O'lcham", maxWords: "So'zlar soni", position: "Joylashuv",
-          uppercase: "Katta harflar", textColor: "Rang", highlightColor: "Rang", boxColor: "Rang",
+          uppercase: "Katta harflar", textColor: "Rang", highlightColor: "Rang", boxColor: "Rang", font: "Shrift",
         })}
         onReset={() => setDraft(saved)}
         onSave={async () => {
-          const r = await save(TITLE, (d) => ({ ...d, subtitles: { ...draft } }));
+          // Sarlavha shrifti o'z kartasida saqlanadi - bu yerdagi eski qiymat uni bosib ketmasin.
+          const r = await save(TITLE, (d) => ({ ...d, subtitles: { ...draft, headlineFont: (d.subtitles ?? config.subtitles).headlineFont } }));
           if (r) setDraft({ ...r.subtitles });
+        }} />
+    </Card>
+  );
+}
+
+// ------------------------------------------------------------------ 4. Ekrandagi matn shrifti
+
+/** Shrift tanlash: har variant o'z shriftida ko'rinadi (ro'yxat - lib/video-fonts.ts, worker bilan bir xil id'lar). */
+function FontGrid({ label, value, onChange, auto, disabled }: {
+  label: string; value: string; onChange: (v: string) => void; auto: { name: string; sub: string }; disabled?: boolean;
+}) {
+  const opts = [{ id: "", name: auto.name, sub: auto.sub, family: undefined as string | undefined }, ...VIDEO_FONTS];
+  return (
+    <div className={s.capStyles} role="radiogroup" aria-label={label}>
+      {opts.map((x) => (
+        <button key={x.id || "auto"} type="button" role="radio" aria-checked={value === x.id} disabled={disabled}
+          className={`${s.capStyle} ${value === x.id ? s.on : ""}`} onClick={() => onChange(x.id)}>
+          <b style={{ fontFamily: x.family, fontSize: 20, fontWeight: 800, display: "block", lineHeight: 1.15 }}>{x.name}</b>
+          <span>{x.sub}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function HeadlineFontCard({ config, save, busy }: CardProps) {
+  const TITLE = "Ekrandagi matn shrifti";
+  const { draft, setDraft, saved, dirty } = useDraft(config, (c) => c.subtitles.headlineFont ?? "");
+  return (
+    <Card title={TITLE} sub="Sahnalardagi sarlavha, kinetik matn, raqam va yorliqlar. Subtitrga ta'sir qilmaydi">
+      <FontGrid label="Ekrandagi matn shrifti" value={draft} onChange={(v) => setDraft(v as HeadlineFontId)}
+        auto={{ name: "Shablon shrifti", sub: "Shablon yoki standart (Segoe UI)" }} />
+      <Foot hint="Yangi videolardan boshlab" dirty={dirty} saving={busy.is(TITLE)} done={busy.done(TITLE)}
+        dirtyHint="Shrift"
+        onReset={() => setDraft(saved)}
+        onSave={async () => {
+          const r = await save(TITLE, (d) => ({ ...d, subtitles: { ...(d.subtitles ?? config.subtitles), headlineFont: draft } }));
+          if (r) setDraft(r.subtitles.headlineFont ?? "");
         }} />
     </Card>
   );

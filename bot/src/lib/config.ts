@@ -5,7 +5,7 @@ import { currentAccountId, isGuest, sql } from "./db";
 import { isDemo } from "./demo";
 import { DEFAULT_GEMINI_CHAIN, modelChain } from "./gemini-models";
 import { limitedModels, readUsageDocs } from "./gemini-usage";
-import type { BotConfig, BotConfigInput, GeminiKeyInfo } from "./types";
+import { HEADLINE_FONT_IDS, SUBTITLE_STYLES, type BotConfig, type BotConfigInput, type GeminiKeyInfo } from "./types";
 
 const KEY = "config";
 
@@ -23,7 +23,7 @@ type Stored = {
   openFilm?: Partial<BotConfig["openFilm"]>;
   claude?: Partial<BotConfig["claude"]>;
   voice?: { profiles?: BotConfig["voice"]["profiles"]; settings?: Partial<BotConfig["voice"]["settings"]> };
-  visuals?: Partial<Omit<BotConfig["visuals"], "pexelsKeySet" | "pixabayKeySet">> & { pexelsApiKey?: string; pixabayApiKey?: string };
+  visuals?: Partial<Omit<BotConfig["visuals"], "pexelsKeySet" | "pixabayKeySet" | "unsplashKeySet">> & { pexelsApiKey?: string; pixabayApiKey?: string; unsplashAccessKey?: string };
   subtitles?: Partial<BotConfig["subtitles"]>;
 };
 
@@ -42,13 +42,13 @@ const DEF: BotConfig = {
     notifySubscribers: true, setRecordingDate: false, locationDescription: "", defaultTags: "", defaultDescription: "", minLeadMinutes: 30,
   },
   openFilm: { renderWorkers: 1, fps: 30, loudnessLufs: -14, burnSubtitles: true, lookFullAfterRender: true, renderTimeoutMinutes: 90 },
-  visuals: { realMedia: true, maxMedia: 16, templateStyleGuide: true, templateMotion: true, styleReview: true, minStyleScore: 6.5, pexelsKeySet: false, pixabayKeySet: false,
-    openFilmStock: true, stockImages: 5, stockClips: 3, liveAssets: true, max3dModels: 4 },
+  visuals: { realMedia: true, maxMedia: 16, templateStyleGuide: true, templateMotion: true, styleReview: true, minStyleScore: 6.5, pexelsKeySet: false, pixabayKeySet: false, unsplashKeySet: false,
+    openFilmStock: true, stockImages: 5, stockClips: 3, liveAssets: true, max3dModels: 6 },
   subtitles: { designed: true, style: "bold", fontScale: 1, maxWords: 0, uppercase: true, textColor: "#FFFFFF", highlightColor: "#FFD60A",
-    boxColor: "#111111", position: 0, font: "" },
+    boxColor: "#111111", position: 0, font: "", headlineFont: "" },
 };
 
-const STYLES = ["bold", "box", "clean", "karaoke"] as const;
+const STYLES = SUBTITLE_STYLES;
 const hex = (v: unknown, d: string) => (typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v) ? v.toUpperCase() : d);
 
 let demoStored: Stored = {};
@@ -106,7 +106,7 @@ function view(s: Stored): BotConfig {
   const g = { ...(s.gemini ?? {}) };
   delete g.apiKey; delete g.apiKeys; // sirlar brauzerga qaytarilmaydi
   const { clientSecret, ...y } = s.youtube ?? {};
-  const { pexelsApiKey, pixabayApiKey, ...vis } = s.visuals ?? {}; // stok foto kalitlari ham brauzerga qaytarilmaydi
+  const { pexelsApiKey, pixabayApiKey, unsplashAccessKey, ...vis } = s.visuals ?? {}; // stok foto kalitlari ham brauzerga qaytarilmaydi
   return {
     gemini: { ...DEF.gemini, ...g, apiKeys: storedKeys(s).map(keyInfo) },
     limits: { ...DEF.limits, ...(s.limits ?? {}) },
@@ -114,7 +114,7 @@ function view(s: Stored): BotConfig {
     youtube: { ...DEF.youtube, ...y, clientSecretSet: !!clientSecret },
     openFilm: { ...DEF.openFilm, ...(s.openFilm ?? {}) },
     // Majburiy funksiyalar eski saqlangan qiymatdan qat'i nazar yoqiq ko'rinadi.
-    visuals: { ...DEF.visuals, ...vis, templateStyleGuide: true, templateMotion: true, openFilmStock: true, pexelsKeySet: !!pexelsApiKey, pixabayKeySet: !!pixabayApiKey },
+    visuals: { ...DEF.visuals, ...vis, templateStyleGuide: true, templateMotion: true, openFilmStock: true, pexelsKeySet: !!pexelsApiKey, pixabayKeySet: !!pixabayApiKey, unsplashKeySet: !!unsplashAccessKey },
     claude: { ...DEF.claude, ...(s.claude ?? {}) },
     voice: { profiles: s.voice?.profiles ?? [], settings: { ...DEF.voice.settings, ...(s.voice?.settings ?? {}) } },
     subtitles: { ...DEF.subtitles, ...(s.subtitles ?? {}) },
@@ -287,6 +287,7 @@ export async function saveConfig(input: BotConfigInput): Promise<BotConfig> {
       stockClips: Math.round(num(input.visuals.stockClips ?? DEF.visuals.stockClips, 0, 4, "Sahnaga video nomzodlari")),
       pexelsApiKey: stockKey(input.visuals.pexelsApiKey, input.visuals.pexelsKeySet, cur.visuals?.pexelsApiKey, "Pexels"),
       pixabayApiKey: stockKey(input.visuals.pixabayApiKey, input.visuals.pixabayKeySet, cur.visuals?.pixabayApiKey, "Pixabay"),
+      unsplashAccessKey: stockKey(input.visuals.unsplashAccessKey, input.visuals.unsplashKeySet, cur.visuals?.unsplashAccessKey, "Unsplash"),
       liveAssets: input.visuals.liveAssets ?? DEF.visuals.liveAssets,
       max3dModels: Math.round(num(input.visuals.max3dModels ?? DEF.visuals.max3dModels, 0, 8, "3D modellar")),
     } : cur.visuals,
@@ -299,7 +300,9 @@ export async function saveConfig(input: BotConfigInput): Promise<BotConfig> {
       textColor: hex(input.subtitles.textColor, DEF.subtitles.textColor), highlightColor: hex(input.subtitles.highlightColor, DEF.subtitles.highlightColor),
       boxColor: hex(input.subtitles.boxColor, DEF.subtitles.boxColor),
       position: Math.round(num(input.subtitles.position, 0, 0.92, "Subtitr joyi") * 100) / 100,
+      // Shrift id'si (HEADLINE_FONT_IDS) yoki eski usuldagi tizim shrifti nomi.
       font: String(input.subtitles.font ?? "").replace(/["<>;{}]/g, "").trim().slice(0, 60),
+      headlineFont: (HEADLINE_FONT_IDS as readonly string[]).includes(input.subtitles.headlineFont) ? input.subtitles.headlineFont : "",
     } : cur.subtitles,
   };
   await channelSide(cur, next);

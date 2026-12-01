@@ -17,7 +17,7 @@ public static class EditorKit
         typeof(EditorKit).Assembly.GetManifestResourceNames().Where(n => n.StartsWith(Prefix, StringComparison.Ordinal))
             .Select(n => n[Prefix.Length..].Replace('\\', '/')).OrderBy(n => n, StringComparer.Ordinal).ToList();
 
-    private static Stream Open(string rel) =>
+    internal static Stream Open(string rel) =>
         typeof(EditorKit).Assembly.GetManifestResourceStream(Prefix + rel.Replace('/', '\\'))
         ?? typeof(EditorKit).Assembly.GetManifestResourceStream(Prefix + rel)
         ?? throw new InvalidOperationException("Kit fayli exe ichida topilmadi: " + rel);
@@ -28,15 +28,21 @@ public static class EditorKit
         return r.ReadToEnd();
     }
 
-    public static void WriteTo(string filmDir)
+    /// <summary>Kitni film/kit/ ga yozadi. fonts/ dan faqat tanlangan ekran shrifti (va litsenziyasi) + kit/font.css.</summary>
+    public static void WriteTo(string filmDir, HeadlineFont? font = null)
     {
         foreach (var rel in Files)
         {
+            if (rel.StartsWith("fonts/", StringComparison.Ordinal) && (font is null || (rel != "fonts/" + font.File && rel != "fonts/" + font.License)))
+                continue;
             var path = Path.Combine(filmDir, Dir, rel.Replace('/', Path.DirectorySeparatorChar));
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             using var src = Open(rel);
             using var dst = File.Create(path);
             src.CopyTo(dst);
         }
+        var css = Path.Combine(filmDir, Dir, HeadlineFonts.CssFile);
+        if (font is not null) File.WriteAllText(css, HeadlineFonts.Css(font), new UTF8Encoding(false));
+        else if (File.Exists(css)) File.Delete(css);
     }
 }

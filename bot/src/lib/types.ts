@@ -91,24 +91,30 @@ export type BotConfig = {
    * Video sifati: bepul manbalardan real rasm/logo/ikonlar, shablon uslub qo'llanmasi va shablonga moslik tekshiruvi.
    * pexelsKeySet/pixabayKeySet - sifatli stok foto kalitlari saqlanganmi (kalitning o'zi qaytarilmaydi).
    */
-  visuals: { realMedia: boolean; maxMedia: number; templateStyleGuide: boolean; templateMotion: boolean; styleReview: boolean; minStyleScore: number; pexelsKeySet: boolean; pixabayKeySet: boolean;
+  visuals: { realMedia: boolean; maxMedia: number; templateStyleGuide: boolean; templateMotion: boolean; styleReview: boolean; minStyleScore: number; pexelsKeySet: boolean; pixabayKeySet: boolean; unsplashKeySet: boolean;
     /** OpenFilm stok qidiruvi: har sahnaga rasm/video nomzodlari, tanlovni Claude qiladi. */
     openFilmStock: boolean; stockImages: number; stockClips: number;
-    /** Video paytida jonli manbalar (bazasiz): fotolar, 3D ikonlar, aylanadigan 3D modellar; max3dModels - bitta videoga 3D modellar. */
+    /** Video paytida jonli manbalar (bazasiz): fotolar (Unsplash, Wikimedia, PD12M, Met, NASA), 3D ikonlar, fonsiz buyumlar, aylanadigan 3D modellar; max3dModels - bitta videoga 3D modellar. */
     liveAssets: boolean; max3dModels: number };
   /** Dizaynli subtitr: so'zma-so'z yonadi; uslub, o'lcham, ibora uzunligi, ranglar va joylashuv. */
   subtitles: SubtitleConfig;
 };
-export type SubtitleStyle = "bold" | "box" | "clean" | "karaoke";
+export const SUBTITLE_STYLES = ["bold", "box", "clean", "karaoke", "stack", "editorial", "minimal", "marker", "neon"] as const;
+export type SubtitleStyle = (typeof SUBTITLE_STYLES)[number];
 export type SubtitleConfig = {
   designed: boolean; style: SubtitleStyle; fontScale: number; maxWords: number; uppercase: boolean;
   textColor: string; highlightColor: string; boxColor: string; position: number; font: string;
+  /** Sahnalardagi matn (sarlavha, kinetik matn) shrifti; "" - shablon/standart. Subtitrga ta'sir qilmaydi. */
+  headlineFont: HeadlineFontId;
 };
+export const HEADLINE_FONT_IDS = ["", "fraunces", "recursive", "rubik-glitch", "shantell-sans",
+  "montserrat", "anton", "poppins", "bangers", "lilita-one", "playfair"] as const;
+export type HeadlineFontId = (typeof HEADLINE_FONT_IDS)[number];
 export type GeminiKeyInfo = { id: string; hint: string };
 /**
  * Saqlashda yuboriladi. gemini.apiKeys - qoldiriladigan kalitlar (id bo'yicha, shu tartibda), newApiKeys - qo'shiladigan yangi kalitlar.
- * clientSecret bo'sh bo'lsa mavjud sir o'zgarmaydi. visuals.pexelsApiKey/pixabayApiKey - yangi kalit; bo'sh bo'lsa
- * pexelsKeySet/pixabayKeySet true bo'lganda mavjud kalit qoladi, false bo'lsa o'chiriladi.
+ * clientSecret bo'sh bo'lsa mavjud sir o'zgarmaydi. visuals.pexelsApiKey/pixabayApiKey/unsplashAccessKey - yangi kalit; bo'sh bo'lsa
+ * pexelsKeySet/pixabayKeySet/unsplashKeySet true bo'lganda mavjud kalit qoladi, false bo'lsa o'chiriladi.
  */
 export type BotConfigInput = {
   gemini: BotConfig["gemini"] & { newApiKeys?: string[] };
@@ -118,7 +124,7 @@ export type BotConfigInput = {
   openFilm: BotConfig["openFilm"];
   claude: BotConfig["claude"];
   voice: BotConfig["voice"];
-  visuals: BotConfig["visuals"] & { pexelsApiKey?: string; pixabayApiKey?: string };
+  visuals: BotConfig["visuals"] & { pexelsApiKey?: string; pixabayApiKey?: string; unsplashAccessKey?: string };
   subtitles?: BotConfig["subtitles"];
 };
 

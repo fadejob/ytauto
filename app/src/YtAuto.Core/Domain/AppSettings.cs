@@ -251,6 +251,8 @@ public sealed class VisualSettings
     [JsonIgnore] public string PexelsApiKey { get; set; } = "";
     /// <summary>Pixabay API kaliti (bepul, bot: config.visuals). Saqlanmaydi/snapshotga tushmaydi (JsonIgnore).</summary>
     [JsonIgnore] public string PixabayApiKey { get; set; } = "";
+    /// <summary>Unsplash Access Key (bepul, bot: config.visuals; Secret key kerak emas). Saqlanmaydi/snapshotga tushmaydi (JsonIgnore).</summary>
+    [JsonIgnore] public string UnsplashAccessKey { get; set; } = "";
     /// <summary>Bitta videoga ko'pi bilan nechta rasm/ikon.</summary>
     public int MaxMedia { get; set; } = 16;
     /// <summary>
@@ -268,12 +270,12 @@ public sealed class VisualSettings
     /// </summary>
     public bool AssetLibrary { get; set; } = true;
     /// <summary>
-    /// Video paytida jonli ko'p manbali qidiruv (oldindan to'ldirilgan baza shart emas): Wikimedia/NASA fotolari, 3D ikonlar
-    /// (3dicons, Icons8 3D Fluency) va sahnada aylanadigan haqiqiy 3D modellar (Poly Haven, Objaverse).
+    /// Video paytida jonli ko'p manbali qidiruv (oldindan to'ldirilgan baza shart emas): Unsplash/Wikimedia/PD12M/Met/NASA fotolari,
+    /// 3D ikonlar (3dicons, 3D emoji, Icons8 3D Fluency), fonsiz buyumlar (s3od) va sahnada aylanadigan 3D modellar (Poly Haven, Objaverse).
     /// </summary>
     public bool LiveAssets { get; set; } = true;
     /// <summary>Bitta videoga ko'pi bilan nechta aylanadigan 3D model (0 - 3D model ishlatilmaydi).</summary>
-    public int Max3dModels { get; set; } = 4;
+    public int Max3dModels { get; set; } = 6;
     /// <summary>
     /// Shablon kadrlaridan Gemini dizayn qo'llanmasi (STYLE_GUIDE.md) yaratiladi va Claude'ga beriladi. Majburiy: botda ko'rsatilmaydi va
     /// bot qiymati e'tiborga olinmaydi (TemplateMotionGuide va OpenFilmStock ham) - faqat ichki sinovlar o'chirishi mumkin.
@@ -293,11 +295,13 @@ public sealed class VisualSettings
 /// </summary>
 public sealed class SubtitleSettings
 {
-    public static readonly string[] Styles = { "bold", "box", "clean", "karaoke" };
+    public static readonly string[] Styles = { "bold", "box", "clean", "karaoke", "stack", "editorial", "minimal", "marker", "neon" };
     /// <summary>true - dizaynli subtitr; false - OpenFilm'ning oddiy subtitri (OpenFilm.BurnSubtitles bo'yicha).</summary>
     public bool Designed { get; set; } = true;
     /// <summary>bold - qalin oq matn, qora kontur, aytilayotgan so'z rangli; box - qorong'i plashka, so'z rangli "tabletka" ichida;
-    /// clean - ixcham, oddiy registr; karaoke - so'zlar aytilishi bilan paydo bo'ladi.</summary>
+    /// clean - ixcham, oddiy registr; karaoke - so'zlar aytilishi bilan paydo bo'ladi; stack - 2 qator, pastkisi katta va rangli (Hormozi);
+    /// editorial - kichik kursiv serif + bitta ulkan kalit so'z; minimal - katta kichik harflar, kontursiz; marker - so'z orqasiga marker;
+    /// neon - rangli porlash.</summary>
     public string Style { get; set; } = "bold";
     /// <summary>Shrift o'lchami ko'paytiruvchisi (0.5-2).</summary>
     public double FontScale { get; set; } = 1.0;
@@ -309,8 +313,14 @@ public sealed class SubtitleSettings
     public string BoxColor { get; set; } = "#111111";
     /// <summary>Subtitr markazi kadr balandligining qayerida (0.5-0.92; 0 - avtomatik: vertikal 0.80, gorizontal 0.86).</summary>
     public double Position { get; set; }
-    /// <summary>Tizim shrifti nomi ("" - Segoe UI).</summary>
+    /// <summary>Subtitr shrifti: HeadlineFonts id'si (montserrat, anton, ...; fayli videoga qo'shiladi) yoki tizim shrifti nomi;
+    /// "" - eski uslublarda Segoe UI, zamonaviy uslublarda Montserrat.</summary>
     public string Font { get; set; } = "";
+    /// <summary>
+    /// Sahnalardagi matn (sarlavha, kinetik matn, raqam, yorliq) shrifti - HeadlineFonts id'si (fraunces, recursive, rubik-glitch,
+    /// shantell-sans); "" - shablon/standart shrift. Subtitrga ta'sir qilmaydi. Botda: Video va sifat → Ekrandagi matn shrifti.
+    /// </summary>
+    public string HeadlineFont { get; set; } = "";
 }
 
 public sealed class VoiceStudioSettings

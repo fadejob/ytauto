@@ -8,7 +8,7 @@ using YtAuto.Core.Visuals;
 namespace YtAuto.Infrastructure.Media;
 
 /// <summary>Sifatli stok foto manbalarining bepul API kalitlari (bo'sh - shu manba ishlatilmaydi).</summary>
-public sealed record StockPhotoKeys(string Pexels, string Pixabay)
+public sealed record StockPhotoKeys(string Pexels, string Pixabay, string Unsplash = "")
 {
     public static readonly StockPhotoKeys None = new("", "");
 }
@@ -44,6 +44,7 @@ public sealed class OpenMediaLibrary : IMediaLibrary
         {
             "pexels" => Keys.Pexels.Length > 0,
             "pixabay" => Keys.Pixabay.Length > 0,
+            "unsplash" => Keys.Unsplash.Length > 0,
             _ => true,
         };
     }
@@ -71,12 +72,13 @@ public sealed class OpenMediaLibrary : IMediaLibrary
         string? iconSet = null; // birinchi topilgan ikon to'plami - keyingilari ham shundan
         StockPhotoKeys keys;
         try { keys = _keys() ?? StockPhotoKeys.None; } catch { keys = StockPhotoKeys.None; }
-        var photos = new PhotoRun { Keys = new StockPhotoKeys((keys.Pexels ?? "").Trim(), (keys.Pixabay ?? "").Trim()) };
+        var photos = new PhotoRun { Keys = new StockPhotoKeys((keys.Pexels ?? "").Trim(), (keys.Pixabay ?? "").Trim(), (keys.Unsplash ?? "").Trim()) };
         if (plan.Items.Any(i => i.Kind == MediaKinds.Photo))
         {
-            var chain = new[] { "pexels", "pixabay", "openverse", "wikimedia" }.Where(photos.On);
+            var chain = new[] { "pexels", "unsplash", "pixabay", "openverse", "wikimedia" }.Where(photos.On);
             log.Info("Foto manbalari (tartib bilan): " + string.Join(" → ", chain) +
-                     (photos.Keys.Pexels.Length == 0 && photos.Keys.Pixabay.Length == 0 ? ". Sifatliroq fotolar uchun botda Pexels/Pixabay bepul kalitini kiriting." : "."), "Media");
+                     (photos.Keys.Pexels.Length == 0 && photos.Keys.Pixabay.Length == 0 && photos.Keys.Unsplash.Length == 0
+                         ? ". Sifatliroq fotolar uchun botda Pexels/Unsplash/Pixabay bepul kalitini kiriting." : "."), "Media");
         }
         var n = 0;
         foreach (var item in plan.Items)
@@ -189,12 +191,13 @@ public sealed class OpenMediaLibrary : IMediaLibrary
 
     // ------------------------------------------------------------ Fotolar
 
-    /// <summary>Fotolar sifat tartibida: Pexels → Pixabay → Openverse → Wikimedia. Birinchi topilgani olinadi.</summary>
+    /// <summary>Fotolar sifat tartibida: Pexels → Unsplash → Pixabay → Openverse → Wikimedia. Birinchi topilgani olinadi.</summary>
     private async Task<MediaAsset?> PhotoAsync(MediaPlanItem item, string dir, string name, PhotoRun run, IJobLog log, CancellationToken ct)
     {
         var providers = new (string Id, Func<Task<MediaAsset?>> Find)[]
         {
             ("pexels", () => PexelsAsync(item.Query, run.Keys.Pexels, dir, name, run.Used, ct)),
+            ("unsplash", () => UnsplashAsync(item.Query, run.Keys.Unsplash, dir, name, run.Used, ct)),
             ("pixabay", () => PixabayAsync(item.Query, run.Keys.Pixabay, dir, name, run.Used, ct)),
             ("openverse", () => OpenverseAsync(item.Query, dir, name, run.Used, ct)),
             ("wikimedia", () => WikimediaAsync(item.Query, dir, name, run.Used, ct)),
@@ -242,6 +245,35 @@ public sealed class OpenMediaLibrary : IMediaLibrary
             {
                 File = file.Value.File, Kind = MediaKinds.Photo, Title = r.Title, Author = r.Author, License = "Pexels License", LicenseUrl = PexelsLicenseUrl,
                 SourceUrl = r.Page, Provider = "pexels", Width = file.Value.W > 0 ? file.Value.W : r.W, Height = file.Value.H > 0 ? file.Value.H : r.H, NeedsCredit = false,
+            };
+        }
+        return null;
+    }
+
+    public const string UnsplashLicenseUrl = "https://unsplash.com/license";
+
+    /// <summary>
+    /// Unsplash: yuqori sifatli fotolar, Unsplash License (tijoratda bepul). API qoidasi: kalit "Client-ID" sarlavhasida, ishlatilgan foto
+    /// uchun download_location'ga so'rov, muallif va Unsplash havola bilan ko'rsatiladi (NeedsCredit - tavsifga yoziladi).
+    /// </summary>
+    private async Task<MediaAsset?> UnsplashAsync(string query, string key, string dir, string name, HashSet<string> used, CancellationToken ct)
+    {
+        using var msg = new HttpRequestMessage(HttpMethod.Get, $"https://api.unsplash.com/search/photos?per_page=15&content_filter=high&query={Uri.EscapeDataString(query)}");
+        msg.Headers.Authorization = new AuthenticationHeaderValue("Client-ID", key);
+        msg.Headers.Add("Accept-Version", "v1");
+        using var resp = await _http.SendAsync(msg, ct).ConfigureAwait(false);
+        if (!resp.IsSuccessStatusCode) throw new HttpRequestException($"unsplash {(int)resp.StatusCode}", null, resp.StatusCode);
+        var json = JsonNode.Parse(await resp.Content.ReadAsStringAsync(ct).ConfigureAwait(false));
+        var req = new StockRequest("u", query, "", 0);
+        foreach (var h in UnsplashLive.Parse(json, req, _http, key).Where(h => !used.Contains(h.Page)).Take(4))
+        {
+            var file = await TryDownloadImageAsync(h.Url, dir, name, ct).ConfigureAwait(false);
+            if (file is null) continue;
+            if (h.OnUsed is { } ping) try { await ping(ct).ConfigureAwait(false); } catch (Exception e) when (e is not OperationCanceledException) { }
+            return new MediaAsset
+            {
+                File = file.Value.File, Kind = MediaKinds.Photo, Title = h.Title, Author = h.Author, License = "Unsplash License", LicenseUrl = UnsplashLicenseUrl,
+                SourceUrl = h.Page, Provider = "unsplash", Width = file.Value.W > 0 ? file.Value.W : h.Width, Height = file.Value.H > 0 ? file.Value.H : h.Height, NeedsCredit = true,
             };
         }
         return null;

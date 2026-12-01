@@ -159,6 +159,10 @@ internal static class EditorInstructions
             (media is { Assets.Count: > 0 } || stock is { Total: > 0 } ? " (the real images and clips are already in `film/assets/media/` and `film/assets/stock/`; do not download others)."
              : demo is not null ? " (the product screenshots and recordings are already in `film/assets/demo/`; do not download or invent other product images)." : "."));
         sb.AppendLine("6. All text inside the safe area and readable on a phone. Nothing cut off at the edges.");
+        if (kit && HeadlineFonts.Find(c.S.Subtitles.HeadlineFont) is { } hf)
+            sb.AppendLine($"   Font: the channel chose \"{hf.Family}\" for all on-screen text. `film/kit/{HeadlineFonts.CssFile}` loads it (local file) and sets it on every element; " +
+                          $"link it in every page after `style.css` (`<link rel=\"stylesheet\" href=\"kit/{HeadlineFonts.CssFile}\">`), use `var(--k-font)` for text and do not set any other font-family. " +
+                          "This overrides the template's and the design bar's font rules; keep the template's sizes, weights and colours.");
         sb.AppendLine("7. Leave `film/assets/voice.wav` and `film/assets/voice.vtt` untouched.");
         sb.AppendLine("8. `film/cover.html`: the video cover (see below). It is NOT on the timeline.");
         sb.AppendLine();
@@ -237,7 +241,10 @@ internal static class EditorInstructions
         sb.AppendLine(lib
             ? $"Each scene below has several candidates: up to {maxImg} pictures (I1, I2, ...) and up to {maxClip} short video clips (V1, V2, ...). " +
               "Library pictures are licence-checked and high-resolution: `photo` = real photograph, `PNG` on the contact sheet = a cut-out object or 3D render on a TRANSPARENT background " +
-              "(made for collages and layered depth - never put it on a flat box), `icon3d` = a transparent 3D icon, `model` (M1, M2) = a real 3D model that turns in the page " +
+              "(made for collages and layered depth - never put it on a flat box), `cutout` = a real object already cut out of its background (transparent PNG: " +
+              "stack several as paper-cut stickers with a white outline and soft shadow, Vox-style), `icon3d` = a transparent 3D icon, " +
+              "`emoji3d` = a glossy 3D emoji-style object on a plain WHITE square (use it as a white sticker card with rounded corners, tilt and shadow, " +
+              "or `mix-blend-mode: multiply` on a light background - never on a dark one), `model` (M1, M2) = a real 3D model that turns in the page " +
               "(its contact-sheet tile is only a preview; use the `.glb`/`.gltf` file with kit/model3d.js), `diagram` = an explanatory drawing."
             : $"OpenFilm searched the web for the scenes below and downloaded several candidates for each: up to {maxImg} photos (I1, I2, ...) and up to {maxClip} short video clips (V1, V2, ...).");
         sb.AppendLine("They are NOT all good. You are the art director: review every candidate, choose the best ones, and only then design with them.");
@@ -422,8 +429,10 @@ internal static class EditorInstructions
         sb.AppendLine("- explainer: photo or diagram in a `.k-card`, SVG arrows drawn with `drawPath`, `.k-label` pills that `stagger` in;");
         sb.AppendLine("- mockup: the picture inside `.k-phone` > `.k-screen` (or a notes/search UI built in HTML with `typeOn`);");
         sb.AppendLine("- typography: `wordWallBuild`/`wordWall`, `.k-outline` + `.k-accent` words, `countUp` for numbers;");
-        sb.AppendLine("- 3D: a candidate of type `model` is a real 3D object - show it turning with `kit/model3d.js` (see the README: import map + `ready: () => obj.load()`), as a hero or the centre of a collage. `icon3d` candidates are transparent 3D icons: use them like cut-outs.");
-        sb.AppendLine("Use 3D where the scene shows a physical object: a video mixes real photos, cut-outs/3D icons and 1-4 turning 3D objects, so neighbouring scenes never look alike.");
+        sb.AppendLine("- 3D: a candidate of type `model` is a real 3D object - show it turning with `kit/model3d.js` (see the README: import map + `ready: () => obj.load()`), as a hero or the centre of a collage. `icon3d` and `cutout` candidates are transparent: use them like cut-outs; `emoji3d` sits on white - frame it as a sticker card.");
+        sb.AppendLine("Use 3D where the scene shows a physical object: a video mixes real photos, cut-outs/3D icons and 1-4 turning 3D objects, so neighbouring scenes never look alike. " +
+                      "Prefer a 3D icon, cut-out object or 3D model over a plain full-frame photo whenever the narration names a thing - a flat photo slideshow is boring; " +
+                      "archive photos (`pd12m`, `met`) look best desaturated with grain, torn-paper edges and a marker-style highlight.");
         sb.AppendLine($"Finish every page with `.k-vignette` and `.k-grain`. Load `kit/kit.css` first and `style.css` after it, and set the kit's colour/font variables in `style.css` from the template or the default design. Size everything for the {w}x{h} stage.");
         sb.AppendLine();
     }

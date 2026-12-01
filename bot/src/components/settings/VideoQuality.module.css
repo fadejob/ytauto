@@ -100,3 +100,6 @@
   .capStyles { grid-template-columns: 1fr; }
   .colors { grid-template-columns: 1fr; }
 }
+.fontPick { display: flex; flex-direction: column; gap: 8px; }
+/* Uslublar ko'paygach preview balandlik bo'yicha cho'zilib kenglikdan oshmasin */
+.capWrap > .capPreview { align-self: start; width: 100%; position: sticky; top: 12px; }
