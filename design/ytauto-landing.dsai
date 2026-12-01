@@ -359,6 +359,7 @@
                           "fontFamily": "$font.text",
                           "fontSize": 13,
                           "fontWeight": 600,
+                          "numbers": "tabular",
                           "fill": "$nightSoft"
                         }
                       ]
@@ -1779,6 +1780,7 @@
                                       "fontFamily": "$font.text",
                                       "fontSize": 11,
                                       "fontWeight": 700,
+                                      "numbers": "tabular",
                                       "fill": "$accentText"
                                     }
                                   ]
@@ -1793,6 +1795,7 @@
                                   "fontSize": 14,
                                   "fontWeight": 700,
                                   "lineHeight": 1.3,
+                                  "numbers": "tabular",
                                   "fill": "$ink"
                                 },
                                 {
@@ -3081,6 +3084,7 @@
                               "fontFamily": "$font.text",
                               "fontSize": 14,
                               "lineHeight": 1.55,
+                              "numbers": "tabular",
                               "fill": "$soft"
                             }
                           ]
@@ -4048,6 +4052,7 @@
                                   "fontFamily": "$font.text",
                                   "fontSize": 14,
                                   "fontWeight": 600,
+                                  "numbers": "tabular",
                                   "fill": "$ink"
                                 }
                               ]
@@ -4307,6 +4312,7 @@
                           "fontSize": 13,
                           "fontWeight": 700,
                           "letterSpacing": 1.4,
+                          "numbers": "tabular",
                           "fill": "$accentText"
                         },
                         {
@@ -4382,6 +4388,7 @@
                                   "fontFamily": "$font.text",
                                   "fontSize": 15,
                                   "lineHeight": 1.45,
+                                  "numbers": "tabular",
                                   "fill": "$ink"
                                 }
                               ]
@@ -4624,6 +4631,7 @@
                                           "fontFamily": "$font.text",
                                           "fontSize": 12,
                                           "lineHeight": 1.45,
+                                          "numbers": "tabular",
                                           "fill": "$paper"
                                         }
                                       ]
@@ -4656,6 +4664,7 @@
                                           "fontFamily": "$font.text",
                                           "fontSize": 12,
                                           "lineHeight": 1.45,
+                                          "numbers": "tabular",
                                           "fill": "$ink"
                                         }
                                       ]
@@ -4887,6 +4896,7 @@
                                       "fontFamily": "$font.text",
                                       "fontSize": 13,
                                       "fontWeight": 700,
+                                      "numbers": "tabular",
                                       "fill": "$ink"
                                     }
                                   ]
@@ -6469,6 +6479,7 @@
                           "fontSize": 13,
                           "fontWeight": 700,
                           "letterSpacing": 1.4,
+                          "numbers": "tabular",
                           "fill": "$accentText"
                         },
                         {
@@ -6668,6 +6679,7 @@
                           "fontSize": 13,
                           "fontWeight": 700,
                           "letterSpacing": 1.4,
+                          "numbers": "tabular",
                           "fill": "$accentText"
                         },
                         {
@@ -7018,6 +7030,7 @@
                                           "fontFamily": "$font.text",
                                           "fontSize": 10,
                                           "fontWeight": 700,
+                                          "numbers": "tabular",
                                           "fill": "$ok"
                                         }
                                       ]
@@ -8621,18 +8634,18 @@
             },
             {
               "type": "frame",
-              "id": "Dqrd8S",
+              "id": "mumD1I",
               "name": "Section Pricing",
               "width": "fill",
               "layout": "column",
-              "gap": 48,
-              "padding": [128, 160],
+              "gap": 40,
+              "padding": [120, 160],
               "align": "center",
               "fill": "$bg",
               "children": [
                 {
                   "type": "frame",
-                  "id": "969JcY",
+                  "id": "8YRCfA",
                   "name": "Head",
                   "width": 900,
                   "layout": "column",
@@ -8641,7 +8654,7 @@
                   "children": [
                     {
                       "type": "text",
-                      "id": "dsfQIm",
+                      "id": "Wu8NBf",
                       "name": "Eyebrow",
                       "text": "PRICING",
                       "fontFamily": "$font.text",
@@ -8650,10 +8663,10 @@
                     },
                     {
                       "type": "text",
-                      "id": "biDY6j",
+                      "id": "i833G6",
                       "name": "H2",
                       "width": "fill",
-                      "text": "Pay for minutes of video, not for seats.",
+                      "text": "Pay per video, not per minute.",
                       "fontFamily": "$font.text",
                       "textAlign": "center",
                       "style": "h2",
@@ -8661,30 +8674,385 @@
                     },
                     {
                       "type": "text",
-                      "id": "nZGCeZ",
+                      "id": "2BSH8m",
                       "name": "Lead",
-                      "width": 680,
-                      "text": "Every plan includes the full pipeline. Your plan gives you minutes of finished video each month; if you need more, extra minutes are billed at the end of the month.",
+                      "width": 700,
+                      "text": "Every plan comes with monthly video credits. A Short uses 1 credit, a 2–3 minute video uses 2, a 3–5 minute video uses 3. Run out? Videos keep publishing and extras are billed per video.",
                       "fontFamily": "$font.text",
                       "fontSize": 18,
+                      "lineHeight": 1.55,
                       "textAlign": "center",
-                      "style": "body",
-                      "fill": "$ink"
+                      "numbers": "tabular",
+                      "fill": "$soft"
                     }
                   ]
                 },
                 {
                   "type": "frame",
-                  "id": "8H6f2H",
+                  "id": "G2CytT",
+                  "name": "Types",
+                  "width": "fill",
+                  "layout": "row",
+                  "gap": 20,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "bdmV5O",
+                      "name": "Type Short",
+                      "width": "fill",
+                      "layout": "row",
+                      "gap": 16,
+                      "padding": 20,
+                      "align": "center",
+                      "fill": "$card",
+                      "radius": 20,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "YFvlpb",
+                          "name": "Vis",
+                          "width": 72,
+                          "height": 52,
+                          "layout": "row",
+                          "justify": "center",
+                          "align": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "mKu1M5",
+                              "name": "Shape",
+                              "width": 26,
+                              "height": 46,
+                              "layout": "row",
+                              "justify": "center",
+                              "align": "center",
+                              "fill": "$tint",
+                              "stroke": {
+                                "paint": "$soft",
+                                "width": 1.5
+                              },
+                              "radius": 4,
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "wjiIbF",
+                                  "name": "P",
+                                  "width": 12,
+                                  "height": 12,
+                                  "icon": "lucide:play",
+                                  "fill": "$soft"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "GuKJXJ",
+                          "name": "Tx",
+                          "width": "fill",
+                          "layout": "column",
+                          "gap": 2,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "yPA8Nk",
+                              "name": "N",
+                              "text": "Short",
+                              "fontFamily": "$font.text",
+                              "fontSize": 18,
+                              "fontWeight": 800,
+                              "fill": "$ink"
+                            },
+                            {
+                              "type": "text",
+                              "id": "LTG6GY",
+                              "name": "D",
+                              "text": "Vertical 9:16 · up to 60 s",
+                              "fontFamily": "$font.text",
+                              "fontSize": 14,
+                              "numbers": "tabular",
+                              "fill": "$soft"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "RUGqb7",
+                          "name": "Cost",
+                          "layout": "column",
+                          "align": "end",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "yu3vm2",
+                              "name": "C",
+                              "text": "1",
+                              "fontFamily": "$font.text",
+                              "fontSize": 24,
+                              "fontWeight": 800,
+                              "lineHeight": 1,
+                              "letterSpacing": -1,
+                              "numbers": "tabular",
+                              "fill": "$ink"
+                            },
+                            {
+                              "type": "text",
+                              "id": "mBTU8U",
+                              "name": "L",
+                              "text": "credit",
+                              "fontFamily": "$font.text",
+                              "fontSize": 12,
+                              "fill": "$soft"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "UzdzXL",
+                      "name": "Type 2–3 min video",
+                      "width": "fill",
+                      "layout": "row",
+                      "gap": 16,
+                      "padding": 20,
+                      "align": "center",
+                      "fill": "$card",
+                      "radius": 20,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "S2clAj",
+                          "name": "Vis",
+                          "width": 72,
+                          "height": 52,
+                          "layout": "row",
+                          "justify": "center",
+                          "align": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "qp6bHY",
+                              "name": "Shape",
+                              "width": 56,
+                              "height": 32,
+                              "layout": "row",
+                              "justify": "center",
+                              "align": "center",
+                              "fill": "$tint",
+                              "stroke": {
+                                "paint": "$soft",
+                                "width": 1.5
+                              },
+                              "radius": 4,
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "BGORQN",
+                                  "name": "P",
+                                  "width": 12,
+                                  "height": 12,
+                                  "icon": "lucide:play",
+                                  "fill": "$soft"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "LSSCxN",
+                          "name": "Tx",
+                          "width": "fill",
+                          "layout": "column",
+                          "gap": 2,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "m9KMAl",
+                              "name": "N",
+                              "text": "2–3 min video",
+                              "fontFamily": "$font.text",
+                              "fontSize": 18,
+                              "fontWeight": 800,
+                              "numbers": "tabular",
+                              "fill": "$ink"
+                            },
+                            {
+                              "type": "text",
+                              "id": "VV9c1C",
+                              "name": "D",
+                              "text": "Horizontal 16:9",
+                              "fontFamily": "$font.text",
+                              "fontSize": 14,
+                              "numbers": "tabular",
+                              "fill": "$soft"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "aJ3B0Q",
+                          "name": "Cost",
+                          "layout": "column",
+                          "align": "end",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "pvheJM",
+                              "name": "C",
+                              "text": "2",
+                              "fontFamily": "$font.text",
+                              "fontSize": 24,
+                              "fontWeight": 800,
+                              "lineHeight": 1,
+                              "letterSpacing": -1,
+                              "numbers": "tabular",
+                              "fill": "$ink"
+                            },
+                            {
+                              "type": "text",
+                              "id": "calVUX",
+                              "name": "L",
+                              "text": "credits",
+                              "fontFamily": "$font.text",
+                              "fontSize": 12,
+                              "fill": "$soft"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "HNvB8c",
+                      "name": "Type 3–5 min video",
+                      "width": "fill",
+                      "layout": "row",
+                      "gap": 16,
+                      "padding": 20,
+                      "align": "center",
+                      "fill": "$card",
+                      "radius": 20,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "LuLj16",
+                          "name": "Vis",
+                          "width": 72,
+                          "height": 52,
+                          "layout": "row",
+                          "justify": "center",
+                          "align": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "dExam1",
+                              "name": "Shape",
+                              "width": 64,
+                              "height": 36,
+                              "layout": "row",
+                              "justify": "center",
+                              "align": "center",
+                              "fill": "$tint",
+                              "stroke": {
+                                "paint": "$soft",
+                                "width": 1.5
+                              },
+                              "radius": 4,
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "UF2P0D",
+                                  "name": "P",
+                                  "width": 12,
+                                  "height": 12,
+                                  "icon": "lucide:play",
+                                  "fill": "$soft"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "ijvmL0",
+                          "name": "Tx",
+                          "width": "fill",
+                          "layout": "column",
+                          "gap": 2,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "k6woS4",
+                              "name": "N",
+                              "text": "3–5 min video",
+                              "fontFamily": "$font.text",
+                              "fontSize": 18,
+                              "fontWeight": 800,
+                              "numbers": "tabular",
+                              "fill": "$ink"
+                            },
+                            {
+                              "type": "text",
+                              "id": "GbUgcz",
+                              "name": "D",
+                              "text": "Horizontal 16:9",
+                              "fontFamily": "$font.text",
+                              "fontSize": 14,
+                              "numbers": "tabular",
+                              "fill": "$soft"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "AQvYJU",
+                          "name": "Cost",
+                          "layout": "column",
+                          "align": "end",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "xA2JFX",
+                              "name": "C",
+                              "text": "3",
+                              "fontFamily": "$font.text",
+                              "fontSize": 24,
+                              "fontWeight": 800,
+                              "lineHeight": 1,
+                              "letterSpacing": -1,
+                              "numbers": "tabular",
+                              "fill": "$ink"
+                            },
+                            {
+                              "type": "text",
+                              "id": "esljnf",
+                              "name": "L",
+                              "text": "credits",
+                              "fontFamily": "$font.text",
+                              "fontSize": 12,
+                              "fill": "$soft"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "j9GXLl",
                   "name": "Plans",
                   "width": "fill",
                   "layout": "row",
-                  "gap": 24,
+                  "gap": 20,
                   "align": "start",
                   "children": [
                     {
                       "type": "frame",
-                      "id": "viRKhM",
+                      "id": "DWnkBh",
                       "name": "Plan Starter",
                       "width": "fill",
                       "layout": "column",
@@ -8695,7 +9063,7 @@
                       "children": [
                         {
                           "type": "frame",
-                          "id": "XaNc91",
+                          "id": "pK94E2",
                           "name": "Top",
                           "width": "fill",
                           "layout": "row",
@@ -8704,28 +9072,29 @@
                           "children": [
                             {
                               "type": "text",
-                              "id": "AMACJl",
+                              "id": "Q2K6CH",
                               "name": "Name",
                               "text": "Starter",
                               "fontFamily": "$font.text",
-                              "style": "h3",
+                              "fontSize": 22,
+                              "fontWeight": 800,
                               "fill": "$ink"
                             }
                           ]
                         },
                         {
                           "type": "text",
-                          "id": "ltsOjy",
+                          "id": "TIvQDt",
                           "name": "Who",
                           "width": "fill",
-                          "text": "For trying an automated channel.",
+                          "text": "For testing an automated channel.",
                           "fontFamily": "$font.text",
                           "fontSize": 15,
                           "fill": "$soft"
                         },
                         {
                           "type": "frame",
-                          "id": "DKrIRl",
+                          "id": "hXr8Bt",
                           "name": "Price",
                           "layout": "row",
                           "gap": 6,
@@ -8733,10 +9102,10 @@
                           "children": [
                             {
                               "type": "text",
-                              "id": "P2z0rx",
+                              "id": "XpMlUH",
                               "name": "Amount",
                               "text": "$4",
-                              "fontFamily": "$font.display",
+                              "fontFamily": "$font.text",
                               "fontSize": 44,
                               "fontWeight": 800,
                               "lineHeight": 1,
@@ -8746,7 +9115,7 @@
                             },
                             {
                               "type": "text",
-                              "id": "66tJQO",
+                              "id": "vdQXFG",
                               "name": "Per",
                               "text": "/ month",
                               "fontFamily": "$font.text",
@@ -8757,16 +9126,19 @@
                         },
                         {
                           "type": "frame",
-                          "id": "rBA4CP",
-                          "name": "Minutes",
+                          "id": "z9Rw0l",
+                          "name": "Credits",
                           "width": "fill",
                           "layout": "column",
-                          "gap": 10,
+                          "gap": 12,
+                          "padding": 16,
+                          "fill": "$bg",
+                          "radius": 16,
                           "children": [
                             {
                               "type": "frame",
-                              "id": "UHDdlR",
-                              "name": "Row",
+                              "id": "eAwXFN",
+                              "name": "Head",
                               "width": "fill",
                               "layout": "row",
                               "justify": "between",
@@ -8774,9 +9146,9 @@
                               "children": [
                                 {
                                   "type": "text",
-                                  "id": "1IyArk",
-                                  "name": "Mins",
-                                  "text": "30 min of video",
+                                  "id": "K4Zoxk",
+                                  "name": "C",
+                                  "text": "12 video credits",
                                   "fontFamily": "$font.text",
                                   "fontSize": 18,
                                   "fontWeight": 800,
@@ -8785,54 +9157,134 @@
                                 },
                                 {
                                   "type": "text",
-                                  "id": "qNm2qt",
-                                  "name": "Approx",
-                                  "text": "≈ 3 ten-minute videos",
+                                  "id": "qVCPdb",
+                                  "name": "M",
+                                  "text": "every month",
                                   "fontFamily": "$font.text",
                                   "fontSize": 13,
-                                  "numbers": "tabular",
-                                  "fill": "$faint"
+                                  "fill": "$soft"
                                 }
                               ]
                             },
                             {
                               "type": "frame",
-                              "id": "Oe3aCd",
-                              "name": "Meter",
+                              "id": "q94rI5",
+                              "name": "Equals",
                               "width": "fill",
-                              "height": 8,
-                              "layout": "none",
-                              "clip": true,
-                              "fill": "$line",
-                              "radius": 8,
+                              "layout": "column",
+                              "gap": 6,
                               "children": [
                                 {
                                   "type": "frame",
-                                  "id": "c1brVU",
-                                  "name": "Fill",
-                                  "x": 0,
-                                  "y": 0,
-                                  "width": 37,
-                                  "height": 8,
-                                  "fill": "$accent"
+                                  "id": "HCBdin",
+                                  "name": "Eq Shorts",
+                                  "width": "fill",
+                                  "layout": "row",
+                                  "justify": "between",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "lMiuLa",
+                                      "name": "L",
+                                      "text": "Shorts",
+                                      "fontFamily": "$font.text",
+                                      "fontSize": 14,
+                                      "fill": "$soft"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "NszEoH",
+                                      "name": "V",
+                                      "text": "12",
+                                      "fontFamily": "$font.text",
+                                      "fontSize": 14,
+                                      "fontWeight": 700,
+                                      "numbers": "tabular",
+                                      "fill": "$ink"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "MlKd6h",
+                                  "name": "Eq 2–3 min videos",
+                                  "width": "fill",
+                                  "layout": "row",
+                                  "justify": "between",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "NyQdtG",
+                                      "name": "L",
+                                      "text": "or 2–3 min videos",
+                                      "fontFamily": "$font.text",
+                                      "fontSize": 14,
+                                      "numbers": "tabular",
+                                      "fill": "$soft"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "VHs2p3",
+                                      "name": "V",
+                                      "text": "6",
+                                      "fontFamily": "$font.text",
+                                      "fontSize": 14,
+                                      "fontWeight": 700,
+                                      "numbers": "tabular",
+                                      "fill": "$ink"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "FLAshp",
+                                  "name": "Eq 3–5 min videos",
+                                  "width": "fill",
+                                  "layout": "row",
+                                  "justify": "between",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "WFDRP3",
+                                      "name": "L",
+                                      "text": "or 3–5 min videos",
+                                      "fontFamily": "$font.text",
+                                      "fontSize": 14,
+                                      "numbers": "tabular",
+                                      "fill": "$soft"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "dzz2hL",
+                                      "name": "V",
+                                      "text": "4",
+                                      "fontFamily": "$font.text",
+                                      "fontSize": 14,
+                                      "fontWeight": 700,
+                                      "numbers": "tabular",
+                                      "fill": "$ink"
+                                    }
+                                  ]
                                 }
                               ]
-                            },
-                            {
-                              "type": "text",
-                              "id": "oCbJxu",
-                              "name": "Over",
-                              "text": "Then $0.15 per extra minute — never blocked",
-                              "fontFamily": "$font.text",
-                              "fontSize": 13,
-                              "numbers": "tabular",
-                              "fill": "$soft"
                             }
                           ]
                         },
                         {
+                          "type": "text",
+                          "id": "khH8Ec",
+                          "name": "Extra",
+                          "width": "fill",
+                          "text": "Extra videos after your credits: Short $0.40 · 2–3 min $0.80 · 3–5 min $1.20",
+                          "fontFamily": "$font.text",
+                          "fontSize": 13,
+                          "lineHeight": 1.5,
+                          "numbers": "tabular",
+                          "fill": "$soft"
+                        },
+                        {
                           "type": "frame",
-                          "id": "d8MBgN",
+                          "id": "tYicdF",
                           "name": "CTA",
                           "width": "fill",
                           "layout": "row",
@@ -8843,7 +9295,7 @@
                           "children": [
                             {
                               "type": "text",
-                              "id": "pT2F59",
+                              "id": "IDczj7",
                               "name": "T",
                               "text": "Get started",
                               "fontFamily": "$font.text",
@@ -8855,7 +9307,7 @@
                         },
                         {
                           "type": "frame",
-                          "id": "oomAF8",
+                          "id": "7LOspG",
                           "name": "Features",
                           "width": "fill",
                           "layout": "column",
@@ -8868,7 +9320,7 @@
                           "children": [
                             {
                               "type": "frame",
-                              "id": "hbObDG",
+                              "id": "yeczOr",
                               "name": "Feat",
                               "width": "fill",
                               "layout": "row",
@@ -8877,7 +9329,7 @@
                               "children": [
                                 {
                                   "type": "icon",
-                                  "id": "k0L7dN",
+                                  "id": "AOVZQ6",
                                   "name": "I",
                                   "width": 16,
                                   "height": 16,
@@ -8886,7 +9338,7 @@
                                 },
                                 {
                                   "type": "text",
-                                  "id": "iWeDrO",
+                                  "id": "q6MsX4",
                                   "name": "T",
                                   "width": "fill",
                                   "text": "1 YouTube channel",
@@ -8899,7 +9351,7 @@
                             },
                             {
                               "type": "frame",
-                              "id": "UhllCV",
+                              "id": "4LYM75",
                               "name": "Feat",
                               "width": "fill",
                               "layout": "row",
@@ -8908,7 +9360,7 @@
                               "children": [
                                 {
                                   "type": "icon",
-                                  "id": "0P1TGr",
+                                  "id": "KMKwev",
                                   "name": "I",
                                   "width": 16,
                                   "height": 16,
@@ -8917,10 +9369,10 @@
                                 },
                                 {
                                   "type": "text",
-                                  "id": "qWdQEO",
+                                  "id": "ANml1U",
                                   "name": "T",
                                   "width": "fill",
-                                  "text": "Full AI pipeline: script to upload",
+                                  "text": "Full pipeline: script to upload",
                                   "fontFamily": "$font.text",
                                   "fontSize": 15,
                                   "fill": "$ink"
@@ -8929,7 +9381,7 @@
                             },
                             {
                               "type": "frame",
-                              "id": "J5EwEE",
+                              "id": "HnNvSA",
                               "name": "Feat",
                               "width": "fill",
                               "layout": "row",
@@ -8938,7 +9390,7 @@
                               "children": [
                                 {
                                   "type": "icon",
-                                  "id": "FbSFZR",
+                                  "id": "CGNVc3",
                                   "name": "I",
                                   "width": 16,
                                   "height": 16,
@@ -8947,37 +9399,7 @@
                                 },
                                 {
                                   "type": "text",
-                                  "id": "JoMViZ",
-                                  "name": "T",
-                                  "width": "fill",
-                                  "text": "Telegram control app",
-                                  "fontFamily": "$font.text",
-                                  "fontSize": 15,
-                                  "fill": "$ink"
-                                }
-                              ]
-                            },
-                            {
-                              "type": "frame",
-                              "id": "uhgs8G",
-                              "name": "Feat",
-                              "width": "fill",
-                              "layout": "row",
-                              "gap": 10,
-                              "align": "center",
-                              "children": [
-                                {
-                                  "type": "icon",
-                                  "id": "WXPS7v",
-                                  "name": "I",
-                                  "width": 16,
-                                  "height": 16,
-                                  "icon": "lucide:check",
-                                  "fill": "$soft"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "2Ip5mM",
+                                  "id": "yuhx7Q",
                                   "name": "T",
                                   "width": "fill",
                                   "text": "2 studio narrator voices",
@@ -8990,7 +9412,7 @@
                             },
                             {
                               "type": "frame",
-                              "id": "xASFrX",
+                              "id": "u1tl7O",
                               "name": "Feat",
                               "width": "fill",
                               "layout": "row",
@@ -8999,7 +9421,7 @@
                               "children": [
                                 {
                                   "type": "icon",
-                                  "id": "yK0SVy",
+                                  "id": "3JxMgz",
                                   "name": "I",
                                   "width": 16,
                                   "height": 16,
@@ -9008,7 +9430,7 @@
                                 },
                                 {
                                   "type": "text",
-                                  "id": "RCGWvo",
+                                  "id": "GLwzGh",
                                   "name": "T",
                                   "width": "fill",
                                   "text": "Subtitles and thumbnails",
@@ -9024,7 +9446,7 @@
                     },
                     {
                       "type": "frame",
-                      "id": "OC2fWm",
+                      "id": "beKstU",
                       "name": "Plan Creator",
                       "width": "fill",
                       "layout": "column",
@@ -9040,7 +9462,7 @@
                       "children": [
                         {
                           "type": "frame",
-                          "id": "BCvGsl",
+                          "id": "Wl9T9j",
                           "name": "Top",
                           "width": "fill",
                           "layout": "row",
@@ -9049,16 +9471,17 @@
                           "children": [
                             {
                               "type": "text",
-                              "id": "g39BON",
+                              "id": "uK4HFm",
                               "name": "Name",
                               "text": "Creator",
                               "fontFamily": "$font.text",
-                              "style": "h3",
+                              "fontSize": 22,
+                              "fontWeight": 800,
                               "fill": "$paper"
                             },
                             {
                               "type": "frame",
-                              "id": "TcCphN",
+                              "id": "HsEcVK",
                               "name": "Badge",
                               "layout": "row",
                               "padding": [4, 12],
@@ -9067,13 +9490,13 @@
                               "children": [
                                 {
                                   "type": "text",
-                                  "id": "73ZV4V",
+                                  "id": "SAFxjE",
                                   "name": "T",
                                   "text": "Most popular",
                                   "fontFamily": "$font.text",
-                                  "fontSize": 13,
+                                  "fontSize": 12,
                                   "fontWeight": 700,
-                                  "fill": "$onAccent"
+                                  "fill": "$ink"
                                 }
                               ]
                             }
@@ -9081,7 +9504,7 @@
                         },
                         {
                           "type": "text",
-                          "id": "E4CMMg",
+                          "id": "E7yx0A",
                           "name": "Who",
                           "width": "fill",
                           "text": "For channels that post every few days.",
@@ -9091,7 +9514,7 @@
                         },
                         {
                           "type": "frame",
-                          "id": "W0cEoL",
+                          "id": "9uJN5C",
                           "name": "Price",
                           "layout": "row",
                           "gap": 6,
@@ -9099,10 +9522,10 @@
                           "children": [
                             {
                               "type": "text",
-                              "id": "orBYdY",
+                              "id": "NTcmJe",
                               "name": "Amount",
                               "text": "$12",
-                              "fontFamily": "$font.display",
+                              "fontFamily": "$font.text",
                               "fontSize": 44,
                               "fontWeight": 800,
                               "lineHeight": 1,
@@ -9112,7 +9535,7 @@
                             },
                             {
                               "type": "text",
-                              "id": "DWLBe4",
+                              "id": "240g6X",
                               "name": "Per",
                               "text": "/ month",
                               "fontFamily": "$font.text",
@@ -9123,16 +9546,19 @@
                         },
                         {
                           "type": "frame",
-                          "id": "wiZpNr",
-                          "name": "Minutes",
+                          "id": "00wUiD",
+                          "name": "Credits",
                           "width": "fill",
                           "layout": "column",
-                          "gap": 10,
+                          "gap": 12,
+                          "padding": 16,
+                          "fill": "$night2",
+                          "radius": 16,
                           "children": [
                             {
                               "type": "frame",
-                              "id": "810Vbh",
-                              "name": "Row",
+                              "id": "HpYBeX",
+                              "name": "Head",
                               "width": "fill",
                               "layout": "row",
                               "justify": "between",
@@ -9140,9 +9566,9 @@
                               "children": [
                                 {
                                   "type": "text",
-                                  "id": "ciKd1E",
-                                  "name": "Mins",
-                                  "text": "120 min of video",
+                                  "id": "voVDOy",
+                                  "name": "C",
+                                  "text": "40 video credits",
                                   "fontFamily": "$font.text",
                                   "fontSize": 18,
                                   "fontWeight": 800,
@@ -9151,54 +9577,134 @@
                                 },
                                 {
                                   "type": "text",
-                                  "id": "F4g7eT",
-                                  "name": "Approx",
-                                  "text": "≈ 12 ten-minute videos",
+                                  "id": "MQy1FQ",
+                                  "name": "M",
+                                  "text": "every month",
                                   "fontFamily": "$font.text",
                                   "fontSize": 13,
-                                  "numbers": "tabular",
                                   "fill": "$nightSoft"
                                 }
                               ]
                             },
                             {
                               "type": "frame",
-                              "id": "Ys0bAi",
-                              "name": "Meter",
+                              "id": "JBvoBM",
+                              "name": "Equals",
                               "width": "fill",
-                              "height": 8,
-                              "layout": "none",
-                              "clip": true,
-                              "fill": "$nightLine",
-                              "radius": 8,
+                              "layout": "column",
+                              "gap": 6,
                               "children": [
                                 {
                                   "type": "frame",
-                                  "id": "OM1jjR",
-                                  "name": "Fill",
-                                  "x": 0,
-                                  "y": 0,
-                                  "width": 147,
-                                  "height": 8,
-                                  "fill": "$accent"
+                                  "id": "uushDt",
+                                  "name": "Eq Shorts",
+                                  "width": "fill",
+                                  "layout": "row",
+                                  "justify": "between",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "ihRaTy",
+                                      "name": "L",
+                                      "text": "Shorts",
+                                      "fontFamily": "$font.text",
+                                      "fontSize": 14,
+                                      "fill": "$nightSoft"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "xeCOIG",
+                                      "name": "V",
+                                      "text": "40",
+                                      "fontFamily": "$font.text",
+                                      "fontSize": 14,
+                                      "fontWeight": 700,
+                                      "numbers": "tabular",
+                                      "fill": "$paper"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "OqE1NY",
+                                  "name": "Eq 2–3 min videos",
+                                  "width": "fill",
+                                  "layout": "row",
+                                  "justify": "between",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "4ffoWm",
+                                      "name": "L",
+                                      "text": "or 2–3 min videos",
+                                      "fontFamily": "$font.text",
+                                      "fontSize": 14,
+                                      "numbers": "tabular",
+                                      "fill": "$nightSoft"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "5Ad56g",
+                                      "name": "V",
+                                      "text": "20",
+                                      "fontFamily": "$font.text",
+                                      "fontSize": 14,
+                                      "fontWeight": 700,
+                                      "numbers": "tabular",
+                                      "fill": "$paper"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "mr7rDy",
+                                  "name": "Eq 3–5 min videos",
+                                  "width": "fill",
+                                  "layout": "row",
+                                  "justify": "between",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "J7KmJe",
+                                      "name": "L",
+                                      "text": "or 3–5 min videos",
+                                      "fontFamily": "$font.text",
+                                      "fontSize": 14,
+                                      "numbers": "tabular",
+                                      "fill": "$nightSoft"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "NKuTe5",
+                                      "name": "V",
+                                      "text": "13",
+                                      "fontFamily": "$font.text",
+                                      "fontSize": 14,
+                                      "fontWeight": 700,
+                                      "numbers": "tabular",
+                                      "fill": "$paper"
+                                    }
+                                  ]
                                 }
                               ]
-                            },
-                            {
-                              "type": "text",
-                              "id": "oAYKBR",
-                              "name": "Over",
-                              "text": "Then $0.12 per extra minute — never blocked",
-                              "fontFamily": "$font.text",
-                              "fontSize": 13,
-                              "numbers": "tabular",
-                              "fill": "$nightSoft"
                             }
                           ]
                         },
                         {
+                          "type": "text",
+                          "id": "yx5IJx",
+                          "name": "Extra",
+                          "width": "fill",
+                          "text": "Extra videos after your credits: Short $0.35 · 2–3 min $0.70 · 3–5 min $1.05",
+                          "fontFamily": "$font.text",
+                          "fontSize": 13,
+                          "lineHeight": 1.5,
+                          "numbers": "tabular",
+                          "fill": "$nightSoft"
+                        },
+                        {
                           "type": "frame",
-                          "id": "OXFvjQ",
+                          "id": "dIeNZp",
                           "name": "CTA",
                           "width": "fill",
                           "layout": "row",
@@ -9209,7 +9715,7 @@
                           "children": [
                             {
                               "type": "text",
-                              "id": "Y1l4eU",
+                              "id": "xpvtji",
                               "name": "T",
                               "text": "Get started",
                               "fontFamily": "$font.text",
@@ -9221,7 +9727,7 @@
                         },
                         {
                           "type": "frame",
-                          "id": "Wiq1fM",
+                          "id": "p0ELjR",
                           "name": "Features",
                           "width": "fill",
                           "layout": "column",
@@ -9234,7 +9740,7 @@
                           "children": [
                             {
                               "type": "frame",
-                              "id": "jBdmX4",
+                              "id": "5sq02J",
                               "name": "Feat",
                               "width": "fill",
                               "layout": "row",
@@ -9243,16 +9749,16 @@
                               "children": [
                                 {
                                   "type": "icon",
-                                  "id": "r6h5n5",
+                                  "id": "tufhOh",
                                   "name": "I",
                                   "width": 16,
                                   "height": 16,
                                   "icon": "lucide:check",
-                                  "fill": "$accent"
+                                  "fill": "$accentOnDark"
                                 },
                                 {
                                   "type": "text",
-                                  "id": "DOn7Qg",
+                                  "id": "ENBgLh",
                                   "name": "T",
                                   "width": "fill",
                                   "text": "Up to 3 YouTube channels",
@@ -9265,7 +9771,7 @@
                             },
                             {
                               "type": "frame",
-                              "id": "5EtgXJ",
+                              "id": "qLqSfC",
                               "name": "Feat",
                               "width": "fill",
                               "layout": "row",
@@ -9274,16 +9780,16 @@
                               "children": [
                                 {
                                   "type": "icon",
-                                  "id": "bNHnJW",
+                                  "id": "BPttyK",
                                   "name": "I",
                                   "width": 16,
                                   "height": 16,
                                   "icon": "lucide:check",
-                                  "fill": "$accent"
+                                  "fill": "$accentOnDark"
                                 },
                                 {
                                   "type": "text",
-                                  "id": "jUHEZX",
+                                  "id": "9ejBPd",
                                   "name": "T",
                                   "width": "fill",
                                   "text": "Everything in Starter",
@@ -9295,7 +9801,7 @@
                             },
                             {
                               "type": "frame",
-                              "id": "ny7XMX",
+                              "id": "5cC2Wl",
                               "name": "Feat",
                               "width": "fill",
                               "layout": "row",
@@ -9304,16 +9810,16 @@
                               "children": [
                                 {
                                   "type": "icon",
-                                  "id": "9JMOOO",
+                                  "id": "Gmqyuh",
                                   "name": "I",
                                   "width": 16,
                                   "height": 16,
                                   "icon": "lucide:check",
-                                  "fill": "$accent"
+                                  "fill": "$accentOnDark"
                                 },
                                 {
                                   "type": "text",
-                                  "id": "LyzWHa",
+                                  "id": "1RVl9Z",
                                   "name": "T",
                                   "width": "fill",
                                   "text": "Your own cloned voice",
@@ -9325,7 +9831,7 @@
                             },
                             {
                               "type": "frame",
-                              "id": "nQAi9T",
+                              "id": "SWuzNj",
                               "name": "Feat",
                               "width": "fill",
                               "layout": "row",
@@ -9334,16 +9840,16 @@
                               "children": [
                                 {
                                   "type": "icon",
-                                  "id": "GnEERz",
+                                  "id": "vReWuz",
                                   "name": "I",
                                   "width": 16,
                                   "height": 16,
                                   "icon": "lucide:check",
-                                  "fill": "$accent"
+                                  "fill": "$accentOnDark"
                                 },
                                 {
                                   "type": "text",
-                                  "id": "Jsg2dp",
+                                  "id": "Bji4UB",
                                   "name": "T",
                                   "width": "fill",
                                   "text": "Daily topic ideas for your channel",
@@ -9355,7 +9861,7 @@
                             },
                             {
                               "type": "frame",
-                              "id": "9G9MtK",
+                              "id": "WMHFcG",
                               "name": "Feat",
                               "width": "fill",
                               "layout": "row",
@@ -9364,46 +9870,16 @@
                               "children": [
                                 {
                                   "type": "icon",
-                                  "id": "Xzi15r",
+                                  "id": "52sAiR",
                                   "name": "I",
                                   "width": 16,
                                   "height": 16,
                                   "icon": "lucide:check",
-                                  "fill": "$accent"
+                                  "fill": "$accentOnDark"
                                 },
                                 {
                                   "type": "text",
-                                  "id": "WuN2Ox",
-                                  "name": "T",
-                                  "width": "fill",
-                                  "text": "Music and sound effects",
-                                  "fontFamily": "$font.text",
-                                  "fontSize": 15,
-                                  "fill": "$line"
-                                }
-                              ]
-                            },
-                            {
-                              "type": "frame",
-                              "id": "VaYmZe",
-                              "name": "Feat",
-                              "width": "fill",
-                              "layout": "row",
-                              "gap": 10,
-                              "align": "center",
-                              "children": [
-                                {
-                                  "type": "icon",
-                                  "id": "O7BtXc",
-                                  "name": "I",
-                                  "width": 16,
-                                  "height": 16,
-                                  "icon": "lucide:check",
-                                  "fill": "$accent"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "2Dy1rj",
+                                  "id": "xS7Gbn",
                                   "name": "T",
                                   "width": "fill",
                                   "text": "Publish now",
@@ -9419,7 +9895,7 @@
                     },
                     {
                       "type": "frame",
-                      "id": "4msUpc",
+                      "id": "ovi9vN",
                       "name": "Plan Pro",
                       "width": "fill",
                       "layout": "column",
@@ -9430,7 +9906,7 @@
                       "children": [
                         {
                           "type": "frame",
-                          "id": "WthQJx",
+                          "id": "8mOFXF",
                           "name": "Top",
                           "width": "fill",
                           "layout": "row",
@@ -9439,18 +9915,19 @@
                           "children": [
                             {
                               "type": "text",
-                              "id": "WgzCq9",
+                              "id": "oKTmVo",
                               "name": "Name",
                               "text": "Pro",
                               "fontFamily": "$font.text",
-                              "style": "h3",
+                              "fontSize": 22,
+                              "fontWeight": 800,
                               "fill": "$ink"
                             }
                           ]
                         },
                         {
                           "type": "text",
-                          "id": "EqGr4v",
+                          "id": "niHsue",
                           "name": "Who",
                           "width": "fill",
                           "text": "For multi-channel creators and agencies.",
@@ -9460,7 +9937,7 @@
                         },
                         {
                           "type": "frame",
-                          "id": "5pq5wU",
+                          "id": "h25FWH",
                           "name": "Price",
                           "layout": "row",
                           "gap": 6,
@@ -9468,10 +9945,10 @@
                           "children": [
                             {
                               "type": "text",
-                              "id": "36XA0w",
+                              "id": "8T0YKC",
                               "name": "Amount",
                               "text": "$20",
-                              "fontFamily": "$font.display",
+                              "fontFamily": "$font.text",
                               "fontSize": 44,
                               "fontWeight": 800,
                               "lineHeight": 1,
@@ -9481,7 +9958,7 @@
                             },
                             {
                               "type": "text",
-                              "id": "AE4Pfa",
+                              "id": "2lCVsu",
                               "name": "Per",
                               "text": "/ month",
                               "fontFamily": "$font.text",
@@ -9492,16 +9969,19 @@
                         },
                         {
                           "type": "frame",
-                          "id": "OUtK3H",
-                          "name": "Minutes",
+                          "id": "cueI8D",
+                          "name": "Credits",
                           "width": "fill",
                           "layout": "column",
-                          "gap": 10,
+                          "gap": 12,
+                          "padding": 16,
+                          "fill": "$bg",
+                          "radius": 16,
                           "children": [
                             {
                               "type": "frame",
-                              "id": "isE3ly",
-                              "name": "Row",
+                              "id": "GySoBP",
+                              "name": "Head",
                               "width": "fill",
                               "layout": "row",
                               "justify": "between",
@@ -9509,9 +9989,9 @@
                               "children": [
                                 {
                                   "type": "text",
-                                  "id": "vmiYf5",
-                                  "name": "Mins",
-                                  "text": "240 min of video",
+                                  "id": "uYIAEn",
+                                  "name": "C",
+                                  "text": "70 video credits",
                                   "fontFamily": "$font.text",
                                   "fontSize": 18,
                                   "fontWeight": 800,
@@ -9520,54 +10000,134 @@
                                 },
                                 {
                                   "type": "text",
-                                  "id": "pAFFKP",
-                                  "name": "Approx",
-                                  "text": "≈ 24 ten-minute videos",
+                                  "id": "sOdpFs",
+                                  "name": "M",
+                                  "text": "every month",
                                   "fontFamily": "$font.text",
                                   "fontSize": 13,
-                                  "numbers": "tabular",
-                                  "fill": "$faint"
+                                  "fill": "$soft"
                                 }
                               ]
                             },
                             {
                               "type": "frame",
-                              "id": "Yd5aRw",
-                              "name": "Meter",
+                              "id": "2WkRh3",
+                              "name": "Equals",
                               "width": "fill",
-                              "height": 8,
-                              "layout": "none",
-                              "clip": true,
-                              "fill": "$line",
-                              "radius": 8,
+                              "layout": "column",
+                              "gap": 6,
                               "children": [
                                 {
                                   "type": "frame",
-                                  "id": "KpQMXY",
-                                  "name": "Fill",
-                                  "x": 0,
-                                  "y": 0,
-                                  "width": 293,
-                                  "height": 8,
-                                  "fill": "$accent"
+                                  "id": "Ie7m8z",
+                                  "name": "Eq Shorts",
+                                  "width": "fill",
+                                  "layout": "row",
+                                  "justify": "between",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "cI3wvZ",
+                                      "name": "L",
+                                      "text": "Shorts",
+                                      "fontFamily": "$font.text",
+                                      "fontSize": 14,
+                                      "fill": "$soft"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "UgERMv",
+                                      "name": "V",
+                                      "text": "70",
+                                      "fontFamily": "$font.text",
+                                      "fontSize": 14,
+                                      "fontWeight": 700,
+                                      "numbers": "tabular",
+                                      "fill": "$ink"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "H0T34Z",
+                                  "name": "Eq 2–3 min videos",
+                                  "width": "fill",
+                                  "layout": "row",
+                                  "justify": "between",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "5ag0mP",
+                                      "name": "L",
+                                      "text": "or 2–3 min videos",
+                                      "fontFamily": "$font.text",
+                                      "fontSize": 14,
+                                      "numbers": "tabular",
+                                      "fill": "$soft"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "bgjH8c",
+                                      "name": "V",
+                                      "text": "35",
+                                      "fontFamily": "$font.text",
+                                      "fontSize": 14,
+                                      "fontWeight": 700,
+                                      "numbers": "tabular",
+                                      "fill": "$ink"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "ZHxKjH",
+                                  "name": "Eq 3–5 min videos",
+                                  "width": "fill",
+                                  "layout": "row",
+                                  "justify": "between",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "nb6BJn",
+                                      "name": "L",
+                                      "text": "or 3–5 min videos",
+                                      "fontFamily": "$font.text",
+                                      "fontSize": 14,
+                                      "numbers": "tabular",
+                                      "fill": "$soft"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "xXgmjf",
+                                      "name": "V",
+                                      "text": "23",
+                                      "fontFamily": "$font.text",
+                                      "fontSize": 14,
+                                      "fontWeight": 700,
+                                      "numbers": "tabular",
+                                      "fill": "$ink"
+                                    }
+                                  ]
                                 }
                               ]
-                            },
-                            {
-                              "type": "text",
-                              "id": "0ipA3q",
-                              "name": "Over",
-                              "text": "Then $0.10 per extra minute — never blocked",
-                              "fontFamily": "$font.text",
-                              "fontSize": 13,
-                              "numbers": "tabular",
-                              "fill": "$soft"
                             }
                           ]
                         },
                         {
+                          "type": "text",
+                          "id": "TEaE58",
+                          "name": "Extra",
+                          "width": "fill",
+                          "text": "Extra videos after your credits: Short $0.30 · 2–3 min $0.60 · 3–5 min $0.90",
+                          "fontFamily": "$font.text",
+                          "fontSize": 13,
+                          "lineHeight": 1.5,
+                          "numbers": "tabular",
+                          "fill": "$soft"
+                        },
+                        {
                           "type": "frame",
-                          "id": "irjsK5",
+                          "id": "mK0bRw",
                           "name": "CTA",
                           "width": "fill",
                           "layout": "row",
@@ -9578,7 +10138,7 @@
                           "children": [
                             {
                               "type": "text",
-                              "id": "D79pcj",
+                              "id": "o0SZ5u",
                               "name": "T",
                               "text": "Get started",
                               "fontFamily": "$font.text",
@@ -9590,7 +10150,7 @@
                         },
                         {
                           "type": "frame",
-                          "id": "7daBlb",
+                          "id": "Us8l2p",
                           "name": "Features",
                           "width": "fill",
                           "layout": "column",
@@ -9603,7 +10163,7 @@
                           "children": [
                             {
                               "type": "frame",
-                              "id": "a9Vog7",
+                              "id": "oBaefH",
                               "name": "Feat",
                               "width": "fill",
                               "layout": "row",
@@ -9612,7 +10172,7 @@
                               "children": [
                                 {
                                   "type": "icon",
-                                  "id": "89Lm2D",
+                                  "id": "yxTKgV",
                                   "name": "I",
                                   "width": 16,
                                   "height": 16,
@@ -9621,7 +10181,7 @@
                                 },
                                 {
                                   "type": "text",
-                                  "id": "23HWAR",
+                                  "id": "W5cbHL",
                                   "name": "T",
                                   "width": "fill",
                                   "text": "Up to 10 YouTube channels",
@@ -9634,7 +10194,7 @@
                             },
                             {
                               "type": "frame",
-                              "id": "HhO4GV",
+                              "id": "fDkz8A",
                               "name": "Feat",
                               "width": "fill",
                               "layout": "row",
@@ -9643,7 +10203,7 @@
                               "children": [
                                 {
                                   "type": "icon",
-                                  "id": "66dXJy",
+                                  "id": "8lTye3",
                                   "name": "I",
                                   "width": 16,
                                   "height": 16,
@@ -9652,7 +10212,7 @@
                                 },
                                 {
                                   "type": "text",
-                                  "id": "h4HBo4",
+                                  "id": "jDbayD",
                                   "name": "T",
                                   "width": "fill",
                                   "text": "Everything in Creator",
@@ -9664,7 +10224,7 @@
                             },
                             {
                               "type": "frame",
-                              "id": "KLxfIH",
+                              "id": "ypxrkG",
                               "name": "Feat",
                               "width": "fill",
                               "layout": "row",
@@ -9673,7 +10233,7 @@
                               "children": [
                                 {
                                   "type": "icon",
-                                  "id": "Muqceu",
+                                  "id": "ZAznqj",
                                   "name": "I",
                                   "width": 16,
                                   "height": 16,
@@ -9682,7 +10242,7 @@
                                 },
                                 {
                                   "type": "text",
-                                  "id": "FpCE3J",
+                                  "id": "CLOAAM",
                                   "name": "T",
                                   "width": "fill",
                                   "text": "Team access with separate data",
@@ -9694,7 +10254,7 @@
                             },
                             {
                               "type": "frame",
-                              "id": "ryhpZm",
+                              "id": "BH6qb7",
                               "name": "Feat",
                               "width": "fill",
                               "layout": "row",
@@ -9703,7 +10263,7 @@
                               "children": [
                                 {
                                   "type": "icon",
-                                  "id": "Oo33WG",
+                                  "id": "YHgaXl",
                                   "name": "I",
                                   "width": 16,
                                   "height": 16,
@@ -9712,10 +10272,10 @@
                                 },
                                 {
                                   "type": "text",
-                                  "id": "oaFJXx",
+                                  "id": "XQT9mN",
                                   "name": "T",
                                   "width": "fill",
-                                  "text": "Product demo videos via Claude Code",
+                                  "text": "Product demos from Claude Code",
                                   "fontFamily": "$font.text",
                                   "fontSize": 15,
                                   "fill": "$ink"
@@ -9724,7 +10284,7 @@
                             },
                             {
                               "type": "frame",
-                              "id": "nToC9R",
+                              "id": "IQcaqW",
                               "name": "Feat",
                               "width": "fill",
                               "layout": "row",
@@ -9733,7 +10293,7 @@
                               "children": [
                                 {
                                   "type": "icon",
-                                  "id": "zLOwr4",
+                                  "id": "sIt75V",
                                   "name": "I",
                                   "width": 16,
                                   "height": 16,
@@ -9742,37 +10302,7 @@
                                 },
                                 {
                                   "type": "text",
-                                  "id": "UXHDPi",
-                                  "name": "T",
-                                  "width": "fill",
-                                  "text": "Shorts and long-form",
-                                  "fontFamily": "$font.text",
-                                  "fontSize": 15,
-                                  "fill": "$ink"
-                                }
-                              ]
-                            },
-                            {
-                              "type": "frame",
-                              "id": "82bUGO",
-                              "name": "Feat",
-                              "width": "fill",
-                              "layout": "row",
-                              "gap": 10,
-                              "align": "center",
-                              "children": [
-                                {
-                                  "type": "icon",
-                                  "id": "qL0RZN",
-                                  "name": "I",
-                                  "width": 16,
-                                  "height": 16,
-                                  "icon": "lucide:check",
-                                  "fill": "$soft"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "cN2BMk",
+                                  "id": "wNvwb6",
                                   "name": "T",
                                   "width": "fill",
                                   "text": "Priority support",
@@ -9790,7 +10320,7 @@
                 },
                 {
                   "type": "frame",
-                  "id": "ReKP0S",
+                  "id": "hYcPoP",
                   "name": "Trial",
                   "width": "fill",
                   "layout": "row",
@@ -9803,7 +10333,7 @@
                   "children": [
                     {
                       "type": "frame",
-                      "id": "T00vSy",
+                      "id": "CUoikd",
                       "name": "Left",
                       "layout": "row",
                       "gap": 16,
@@ -9811,8 +10341,8 @@
                       "children": [
                         {
                           "type": "frame",
-                          "id": "f4Q2AE",
-                          "name": "Icon tile",
+                          "id": "OKFHWN",
+                          "name": "I",
                           "width": 48,
                           "height": 48,
                           "layout": "row",
@@ -9823,34 +10353,35 @@
                           "children": [
                             {
                               "type": "icon",
-                              "id": "wAaV3M",
-                              "name": "I",
+                              "id": "TKgEsn",
+                              "name": "Ic",
                               "width": 22,
                               "height": 22,
                               "icon": "lucide:gift",
-                              "fill": "$onAccent"
+                              "fill": "$ink"
                             }
                           ]
                         },
                         {
                           "type": "frame",
-                          "id": "3A2ATa",
-                          "name": "Text",
+                          "id": "zW5XDf",
+                          "name": "Tx",
                           "layout": "column",
                           "gap": 4,
                           "children": [
                             {
                               "type": "text",
-                              "id": "mJ26gk",
+                              "id": "HbJcVt",
                               "name": "T",
                               "text": "Try Pro for free",
                               "fontFamily": "$font.text",
-                              "style": "h3",
+                              "fontSize": 20,
+                              "fontWeight": 800,
                               "fill": "$ink"
                             },
                             {
                               "type": "text",
-                              "id": "tEA3Ud",
+                              "id": "E1Ey9u",
                               "name": "D",
                               "text": "Message us on Telegram to get a free Pro trial for one channel. No card needed.",
                               "fontFamily": "$font.text",
@@ -9863,7 +10394,7 @@
                     },
                     {
                       "type": "frame",
-                      "id": "3tkeEC",
+                      "id": "l4WgtM",
                       "name": "Contact",
                       "layout": "row",
                       "gap": 8,
@@ -9874,22 +10405,22 @@
                       "children": [
                         {
                           "type": "icon",
-                          "id": "INt91d",
+                          "id": "QannOd",
                           "name": "I",
                           "width": 16,
                           "height": 16,
                           "icon": "lucide:send",
-                          "fill": "$bg"
+                          "fill": "$paper"
                         },
                         {
                           "type": "text",
-                          "id": "Ho0PGU",
+                          "id": "DhLYLJ",
                           "name": "T",
                           "text": "Contact us on Telegram",
                           "fontFamily": "$font.text",
                           "fontSize": 15,
                           "fontWeight": 700,
-                          "fill": "$bg"
+                          "fill": "$paper"
                         }
                       ]
                     }
@@ -9897,12 +10428,13 @@
                 },
                 {
                   "type": "text",
-                  "id": "it78Au",
+                  "id": "Wa0y44",
                   "name": "Fine",
-                  "text": "Prices in USD. A minute is one minute of finished, published video. Unused minutes don't roll over.",
+                  "text": "Prices in USD. Credits renew every month and don't roll over. Videos longer than 5 minutes are not supported yet.",
                   "fontFamily": "$font.text",
                   "fontSize": 13,
-                  "fill": "$faint"
+                  "numbers": "tabular",
+                  "fill": "$soft"
                 }
               ]
             },
@@ -10233,6 +10765,7 @@
                               "fontFamily": "$font.text",
                               "fontSize": 15,
                               "lineHeight": 1.6,
+                              "numbers": "tabular",
                               "fill": "$soft"
                             }
                           ]
@@ -10306,6 +10839,7 @@
                               "fontFamily": "$font.text",
                               "fontSize": 15,
                               "lineHeight": 1.6,
+                              "numbers": "tabular",
                               "fill": "$soft"
                             }
                           ]
@@ -10577,7 +11111,7 @@
                                   "id": "ODemgV",
                                   "name": "Question",
                                   "width": "fill",
-                                  "text": "What counts as a minute?",
+                                  "text": "How do credits work?",
                                   "fontFamily": "$font.text",
                                   "fontSize": 18,
                                   "fontWeight": 700,
@@ -10614,10 +11148,11 @@
                               "id": "qCdCdt",
                               "name": "Answer",
                               "width": "fill",
-                              "text": "One minute of finished video. A 9-minute video uses 9 minutes of your plan. If you run out, videos keep publishing and extra minutes are billed at your plan's rate at the end of the month.",
+                              "text": "Each plan includes video credits every month. A Short (up to 60 seconds) uses 1 credit, a 2–3 minute video uses 2 and a 3–5 minute video uses 3. If you run out, videos keep publishing and each extra video is billed at your plan's price at the end of the month.",
                               "fontFamily": "$font.text",
                               "fontSize": 15,
                               "lineHeight": 1.6,
+                              "numbers": "tabular",
                               "fill": "$soft"
                             }
                           ]
@@ -11240,6 +11775,7 @@
                   "text": "Last updated: 1 December 2026",
                   "fontFamily": "$font.text",
                   "fontSize": 16,
+                  "numbers": "tabular",
                   "fill": "$soft"
                 },
                 {
@@ -11797,6 +12333,7 @@
                                   "text": "Disconnect YouTube or delete your account from Settings — we then delete your data within 30 days.",
                                   "fontFamily": "$font.text",
                                   "fontSize": 16,
+                                  "numbers": "tabular",
                                   "style": "body",
                                   "fill": "$ink"
                                 }
@@ -12061,6 +12598,7 @@
                   "text": "Last updated: 1 December 2026",
                   "fontFamily": "$font.text",
                   "fontSize": 16,
+                  "numbers": "tabular",
                   "fill": "$soft"
                 },
                 {
@@ -12311,6 +12849,7 @@
                                   "text": "You must be at least 18, or have permission from a parent or guardian.",
                                   "fontFamily": "$font.text",
                                   "fontSize": 16,
+                                  "numbers": "tabular",
                                   "style": "body",
                                   "fill": "$ink"
                                 }
@@ -12594,9 +13133,10 @@
                           "id": "tZadO7",
                           "name": "P",
                           "width": "fill",
-                          "text": "Plans are billed monthly in USD. Each plan includes minutes of finished video. Extra minutes are billed at your plan's rate at the end of the month. You can cancel anytime; your plan stays active until the end of the paid month. Unused minutes do not roll over.",
+                          "text": "Plans are billed monthly in USD and include video credits: a Short uses 1 credit, a 2–3 minute video 2 credits and a 3–5 minute video 3 credits. When credits run out, extra videos are billed per video at your plan's rate at the end of the month. You can cancel anytime; your plan stays active until the end of the paid month. Unused credits do not roll over.",
                           "fontFamily": "$font.text",
                           "fontSize": 16,
+                          "numbers": "tabular",
                           "style": "body",
                           "fill": "$ink"
                         }
@@ -12930,6 +13470,7 @@
                   "text": "Last updated: 1 December 2026",
                   "fontFamily": "$font.text",
                   "fontSize": 16,
+                  "numbers": "tabular",
                   "fill": "$soft"
                 },
                 {
@@ -13389,6 +13930,7 @@
                                   "text": "Disconnect YouTube or delete your account from Settings — we then delete your data within 30 days.",
                                   "fontFamily": "$font.text",
                                   "fontSize": 16,
+                                  "numbers": "tabular",
                                   "style": "body",
                                   "fill": "$ink"
                                 }
@@ -13654,6 +14196,7 @@
                   "text": "Last updated: 1 December 2026",
                   "fontFamily": "$font.text",
                   "fontSize": 16,
+                  "numbers": "tabular",
                   "fill": "$soft"
                 },
                 {
@@ -13784,6 +14327,7 @@
                                   "text": "You must be at least 18, or have permission from a parent or guardian.",
                                   "fontFamily": "$font.text",
                                   "fontSize": 16,
+                                  "numbers": "tabular",
                                   "style": "body",
                                   "fill": "$ink"
                                 }
@@ -14067,9 +14611,10 @@
                           "id": "BuxnED",
                           "name": "P",
                           "width": "fill",
-                          "text": "Plans are billed monthly in USD. Each plan includes minutes of finished video. Extra minutes are billed at your plan's rate at the end of the month. You can cancel anytime; your plan stays active until the end of the paid month. Unused minutes do not roll over.",
+                          "text": "Plans are billed monthly in USD and include video credits: a Short uses 1 credit, a 2–3 minute video 2 credits and a 3–5 minute video 3 credits. When credits run out, extra videos are billed per video at your plan's rate at the end of the month. You can cancel anytime; your plan stays active until the end of the paid month. Unused credits do not roll over.",
                           "fontFamily": "$font.text",
                           "fontSize": 16,
+                          "numbers": "tabular",
                           "style": "body",
                           "fill": "$ink"
                         }
@@ -14404,6 +14949,7 @@
                           "fontFamily": "$font.text",
                           "fontSize": 12,
                           "fontWeight": 600,
+                          "numbers": "tabular",
                           "fill": "$nightSoft"
                         }
                       ]
@@ -14833,6 +15379,7 @@
                                       "fontFamily": "$font.text",
                                       "fontSize": 11,
                                       "fontWeight": 700,
+                                      "numbers": "tabular",
                                       "fill": "$accentText"
                                     }
                                   ]
@@ -14847,6 +15394,7 @@
                                   "fontSize": 14,
                                   "fontWeight": 700,
                                   "lineHeight": 1.3,
+                                  "numbers": "tabular",
                                   "fill": "$ink"
                                 },
                                 {
@@ -15757,6 +16305,7 @@
                               "fontFamily": "$font.text",
                               "fontSize": 14,
                               "lineHeight": 1.5,
+                              "numbers": "tabular",
                               "fill": "$soft"
                             }
                           ]
@@ -16011,6 +16560,7 @@
                                       "fontFamily": "$font.text",
                                       "fontSize": 12,
                                       "lineHeight": 1.45,
+                                      "numbers": "tabular",
                                       "fill": "$paper"
                                     }
                                   ]
@@ -16043,6 +16593,7 @@
                                       "fontFamily": "$font.text",
                                       "fontSize": 12,
                                       "lineHeight": 1.45,
+                                      "numbers": "tabular",
                                       "fill": "$ink"
                                     }
                                   ]
@@ -16274,6 +16825,7 @@
                                   "fontFamily": "$font.text",
                                   "fontSize": 13,
                                   "fontWeight": 700,
+                                  "numbers": "tabular",
                                   "fill": "$ink"
                                 }
                               ]
@@ -17375,6 +17927,7 @@
                           "fontFamily": "$font.text",
                           "fontSize": 14,
                           "fontWeight": 600,
+                          "numbers": "tabular",
                           "fill": "$ink"
                         }
                       ]
@@ -17492,7 +18045,7 @@
             },
             {
               "type": "frame",
-              "id": "mnEWvz",
+              "id": "gOaSlK",
               "name": "Pricing",
               "width": "fill",
               "layout": "column",
@@ -17502,7 +18055,7 @@
               "children": [
                 {
                   "type": "text",
-                  "id": "Z5FaVV",
+                  "id": "J0Ctd7",
                   "name": "Eyebrow",
                   "text": "PRICING",
                   "fontFamily": "$font.text",
@@ -17513,10 +18066,10 @@
                 },
                 {
                   "type": "text",
-                  "id": "xerZDZ",
+                  "id": "ohFxOG",
                   "name": "H2",
                   "width": "fill",
-                  "text": "Pay for minutes of video.",
+                  "text": "Pay per video, not per minute.",
                   "fontFamily": "$font.text",
                   "fontSize": 32,
                   "fontWeight": 800,
@@ -17526,10 +18079,10 @@
                 },
                 {
                   "type": "text",
-                  "id": "OiJMem",
+                  "id": "z1CeBy",
                   "name": "Body",
                   "width": "fill",
-                  "text": "Every plan includes the full pipeline. Extra minutes are billed at the end of the month.",
+                  "text": "Plans come with monthly video credits. Run out? Videos keep publishing and extras are billed per video.",
                   "fontFamily": "$font.text",
                   "fontSize": 15,
                   "lineHeight": 1.55,
@@ -17537,7 +18090,185 @@
                 },
                 {
                   "type": "frame",
-                  "id": "3B1Dm4",
+                  "id": "R6dMKg",
+                  "name": "Types",
+                  "width": "fill",
+                  "layout": "column",
+                  "padding": [4, 16],
+                  "fill": "$card",
+                  "radius": 20,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "3H9zFJ",
+                      "name": "Type",
+                      "width": "fill",
+                      "layout": "row",
+                      "padding": [12, 0],
+                      "justify": "between",
+                      "align": "center",
+                      "stroke": {
+                        "paint": "$line",
+                        "width": [0, 0, 1, 0]
+                      },
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "EQspCA",
+                          "name": "Tx",
+                          "layout": "column",
+                          "gap": 2,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "T7N3BN",
+                              "name": "N",
+                              "text": "Short",
+                              "fontFamily": "$font.text",
+                              "fontSize": 15,
+                              "fontWeight": 700,
+                              "fill": "$ink"
+                            },
+                            {
+                              "type": "text",
+                              "id": "n6kGh1",
+                              "name": "D",
+                              "text": "9:16 · up to 60 s",
+                              "fontFamily": "$font.text",
+                              "fontSize": 12,
+                              "numbers": "tabular",
+                              "fill": "$soft"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "vvM5T7",
+                          "name": "C",
+                          "text": "1 credit",
+                          "fontFamily": "$font.text",
+                          "fontSize": 15,
+                          "fontWeight": 800,
+                          "numbers": "tabular",
+                          "fill": "$ink"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "POjRSm",
+                      "name": "Type",
+                      "width": "fill",
+                      "layout": "row",
+                      "padding": [12, 0],
+                      "justify": "between",
+                      "align": "center",
+                      "stroke": {
+                        "paint": "$line",
+                        "width": [0, 0, 1, 0]
+                      },
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "0ZJD9X",
+                          "name": "Tx",
+                          "layout": "column",
+                          "gap": 2,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "wSQjph",
+                              "name": "N",
+                              "text": "2–3 min video",
+                              "fontFamily": "$font.text",
+                              "fontSize": 15,
+                              "fontWeight": 700,
+                              "numbers": "tabular",
+                              "fill": "$ink"
+                            },
+                            {
+                              "type": "text",
+                              "id": "DhMawJ",
+                              "name": "D",
+                              "text": "16:9",
+                              "fontFamily": "$font.text",
+                              "fontSize": 12,
+                              "numbers": "tabular",
+                              "fill": "$soft"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "WLwFFK",
+                          "name": "C",
+                          "text": "2 credits",
+                          "fontFamily": "$font.text",
+                          "fontSize": 15,
+                          "fontWeight": 800,
+                          "numbers": "tabular",
+                          "fill": "$ink"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "nqBHF0",
+                      "name": "Type",
+                      "width": "fill",
+                      "layout": "row",
+                      "padding": [12, 0],
+                      "justify": "between",
+                      "align": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "fI1aZ3",
+                          "name": "Tx",
+                          "layout": "column",
+                          "gap": 2,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "UlTjNl",
+                              "name": "N",
+                              "text": "3–5 min video",
+                              "fontFamily": "$font.text",
+                              "fontSize": 15,
+                              "fontWeight": 700,
+                              "numbers": "tabular",
+                              "fill": "$ink"
+                            },
+                            {
+                              "type": "text",
+                              "id": "53JicL",
+                              "name": "D",
+                              "text": "16:9",
+                              "fontFamily": "$font.text",
+                              "fontSize": 12,
+                              "numbers": "tabular",
+                              "fill": "$soft"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "OBKxjT",
+                          "name": "C",
+                          "text": "3 credits",
+                          "fontFamily": "$font.text",
+                          "fontSize": 15,
+                          "fontWeight": 800,
+                          "numbers": "tabular",
+                          "fill": "$ink"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "9XVOfW",
                   "name": "Plan Starter",
                   "width": "fill",
                   "layout": "column",
@@ -17548,7 +18279,7 @@
                   "children": [
                     {
                       "type": "frame",
-                      "id": "xIxenH",
+                      "id": "Fuy9wH",
                       "name": "Top",
                       "width": "fill",
                       "layout": "row",
@@ -17556,18 +18287,28 @@
                       "align": "center",
                       "children": [
                         {
-                          "type": "text",
-                          "id": "Sf7XDP",
+                          "type": "frame",
+                          "id": "AKTedv",
                           "name": "N",
-                          "text": "Starter",
-                          "fontFamily": "$font.text",
-                          "fontSize": 17,
-                          "fontWeight": 800,
-                          "fill": "$ink"
+                          "layout": "row",
+                          "gap": 8,
+                          "align": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "mNvOHl",
+                              "name": "N",
+                              "text": "Starter",
+                              "fontFamily": "$font.text",
+                              "fontSize": 17,
+                              "fontWeight": 800,
+                              "fill": "$ink"
+                            }
+                          ]
                         },
                         {
                           "type": "frame",
-                          "id": "2EpqTg",
+                          "id": "1IHys7",
                           "name": "Price",
                           "layout": "row",
                           "gap": 4,
@@ -17575,7 +18316,7 @@
                           "children": [
                             {
                               "type": "text",
-                              "id": "1uOYDs",
+                              "id": "hDpmZ0",
                               "name": "A",
                               "text": "$4",
                               "fontFamily": "$font.text",
@@ -17587,7 +18328,7 @@
                             },
                             {
                               "type": "text",
-                              "id": "b4htvm",
+                              "id": "J6H7L7",
                               "name": "P",
                               "text": "/ mo",
                               "fontFamily": "$font.text",
@@ -17600,43 +18341,43 @@
                     },
                     {
                       "type": "text",
-                      "id": "3BJk3o",
-                      "name": "M",
-                      "text": "30 min of video · then $0.15/min",
+                      "id": "CtdLpR",
+                      "name": "C",
+                      "text": "12 video credits a month",
                       "fontFamily": "$font.text",
-                      "fontSize": 14,
-                      "fontWeight": 700,
+                      "fontSize": 15,
+                      "fontWeight": 800,
                       "numbers": "tabular",
                       "fill": "$ink"
                     },
                     {
-                      "type": "frame",
-                      "id": "2WrvNR",
-                      "name": "Meter",
+                      "type": "text",
+                      "id": "xnxsVI",
+                      "name": "Eq",
                       "width": "fill",
-                      "height": 8,
-                      "layout": "none",
-                      "clip": true,
-                      "fill": "$tint",
-                      "radius": 3,
-                      "children": [
-                        {
-                          "type": "frame",
-                          "id": "f2cSj8",
-                          "name": "Fill",
-                          "x": 0,
-                          "y": 0,
-                          "width": 39,
-                          "height": 8,
-                          "fill": "$accent"
-                        }
-                      ]
+                      "text": "12 Shorts · or 6 videos of 2–3 min · or 4 of 3–5 min",
+                      "fontFamily": "$font.text",
+                      "fontSize": 13,
+                      "lineHeight": 1.5,
+                      "numbers": "tabular",
+                      "fill": "$soft"
+                    },
+                    {
+                      "type": "text",
+                      "id": "vGtizz",
+                      "name": "X",
+                      "width": "fill",
+                      "text": "Extra: Short $0.40 · 2–3 min $0.80 · 3–5 min $1.20",
+                      "fontFamily": "$font.text",
+                      "fontSize": 12,
+                      "numbers": "tabular",
+                      "fill": "$soft"
                     }
                   ]
                 },
                 {
                   "type": "frame",
-                  "id": "oXmAjt",
+                  "id": "31eZ84",
                   "name": "Plan Creator",
                   "width": "fill",
                   "layout": "column",
@@ -17647,7 +18388,7 @@
                   "children": [
                     {
                       "type": "frame",
-                      "id": "KPx9K5",
+                      "id": "8lqsLG",
                       "name": "Top",
                       "width": "fill",
                       "layout": "row",
@@ -17655,18 +18396,49 @@
                       "align": "center",
                       "children": [
                         {
-                          "type": "text",
-                          "id": "Q4ZcrV",
+                          "type": "frame",
+                          "id": "eVMJC4",
                           "name": "N",
-                          "text": "Creator",
-                          "fontFamily": "$font.text",
-                          "fontSize": 17,
-                          "fontWeight": 800,
-                          "fill": "$paper"
+                          "layout": "row",
+                          "gap": 8,
+                          "align": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "c1EUEX",
+                              "name": "N",
+                              "text": "Creator",
+                              "fontFamily": "$font.text",
+                              "fontSize": 17,
+                              "fontWeight": 800,
+                              "fill": "$paper"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "vBWCxS",
+                              "name": "Badge",
+                              "layout": "row",
+                              "padding": [4, 8],
+                              "fill": "$accent",
+                              "radius": 999,
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "AqrXEj",
+                                  "name": "T",
+                                  "text": "Popular",
+                                  "fontFamily": "$font.text",
+                                  "fontSize": 11,
+                                  "fontWeight": 700,
+                                  "fill": "$ink"
+                                }
+                              ]
+                            }
+                          ]
                         },
                         {
                           "type": "frame",
-                          "id": "viAdhX",
+                          "id": "ybBlPH",
                           "name": "Price",
                           "layout": "row",
                           "gap": 4,
@@ -17674,7 +18446,7 @@
                           "children": [
                             {
                               "type": "text",
-                              "id": "RLuGMd",
+                              "id": "RKkVXf",
                               "name": "A",
                               "text": "$12",
                               "fontFamily": "$font.text",
@@ -17686,7 +18458,7 @@
                             },
                             {
                               "type": "text",
-                              "id": "r4WSbx",
+                              "id": "FCCDkG",
                               "name": "P",
                               "text": "/ mo",
                               "fontFamily": "$font.text",
@@ -17699,43 +18471,43 @@
                     },
                     {
                       "type": "text",
-                      "id": "s9JxHy",
-                      "name": "M",
-                      "text": "120 min of video · then $0.12/min",
+                      "id": "X4jSiL",
+                      "name": "C",
+                      "text": "40 video credits a month",
                       "fontFamily": "$font.text",
-                      "fontSize": 14,
-                      "fontWeight": 700,
+                      "fontSize": 15,
+                      "fontWeight": 800,
                       "numbers": "tabular",
                       "fill": "$paper"
                     },
                     {
-                      "type": "frame",
-                      "id": "16rDhG",
-                      "name": "Meter",
+                      "type": "text",
+                      "id": "NsEAGE",
+                      "name": "Eq",
                       "width": "fill",
-                      "height": 8,
-                      "layout": "none",
-                      "clip": true,
-                      "fill": "$nightLine",
-                      "radius": 3,
-                      "children": [
-                        {
-                          "type": "frame",
-                          "id": "t88S3U",
-                          "name": "Fill",
-                          "x": 0,
-                          "y": 0,
-                          "width": 155,
-                          "height": 8,
-                          "fill": "$accent"
-                        }
-                      ]
+                      "text": "40 Shorts · or 20 videos of 2–3 min · or 13 of 3–5 min",
+                      "fontFamily": "$font.text",
+                      "fontSize": 13,
+                      "lineHeight": 1.5,
+                      "numbers": "tabular",
+                      "fill": "$nightSoft"
+                    },
+                    {
+                      "type": "text",
+                      "id": "nD9bjG",
+                      "name": "X",
+                      "width": "fill",
+                      "text": "Extra: Short $0.35 · 2–3 min $0.70 · 3–5 min $1.05",
+                      "fontFamily": "$font.text",
+                      "fontSize": 12,
+                      "numbers": "tabular",
+                      "fill": "$nightSoft"
                     }
                   ]
                 },
                 {
                   "type": "frame",
-                  "id": "E1xA8m",
+                  "id": "FB4wwT",
                   "name": "Plan Pro",
                   "width": "fill",
                   "layout": "column",
@@ -17746,7 +18518,7 @@
                   "children": [
                     {
                       "type": "frame",
-                      "id": "76DW6H",
+                      "id": "sZBp0W",
                       "name": "Top",
                       "width": "fill",
                       "layout": "row",
@@ -17754,18 +18526,28 @@
                       "align": "center",
                       "children": [
                         {
-                          "type": "text",
-                          "id": "CpL4BY",
+                          "type": "frame",
+                          "id": "rsrzxR",
                           "name": "N",
-                          "text": "Pro",
-                          "fontFamily": "$font.text",
-                          "fontSize": 17,
-                          "fontWeight": 800,
-                          "fill": "$ink"
+                          "layout": "row",
+                          "gap": 8,
+                          "align": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "gSxkuQ",
+                              "name": "N",
+                              "text": "Pro",
+                              "fontFamily": "$font.text",
+                              "fontSize": 17,
+                              "fontWeight": 800,
+                              "fill": "$ink"
+                            }
+                          ]
                         },
                         {
                           "type": "frame",
-                          "id": "KgBT7k",
+                          "id": "17ujqI",
                           "name": "Price",
                           "layout": "row",
                           "gap": 4,
@@ -17773,7 +18555,7 @@
                           "children": [
                             {
                               "type": "text",
-                              "id": "6CBevm",
+                              "id": "pdH5Uz",
                               "name": "A",
                               "text": "$20",
                               "fontFamily": "$font.text",
@@ -17785,7 +18567,7 @@
                             },
                             {
                               "type": "text",
-                              "id": "CThM9c",
+                              "id": "cqOpHe",
                               "name": "P",
                               "text": "/ mo",
                               "fontFamily": "$font.text",
@@ -17798,43 +18580,43 @@
                     },
                     {
                       "type": "text",
-                      "id": "whd6cu",
-                      "name": "M",
-                      "text": "240 min of video · then $0.10/min",
+                      "id": "l98Mwa",
+                      "name": "C",
+                      "text": "70 video credits a month",
                       "fontFamily": "$font.text",
-                      "fontSize": 14,
-                      "fontWeight": 700,
+                      "fontSize": 15,
+                      "fontWeight": 800,
                       "numbers": "tabular",
                       "fill": "$ink"
                     },
                     {
-                      "type": "frame",
-                      "id": "uBidF7",
-                      "name": "Meter",
+                      "type": "text",
+                      "id": "9Gflkc",
+                      "name": "Eq",
                       "width": "fill",
-                      "height": 8,
-                      "layout": "none",
-                      "clip": true,
-                      "fill": "$tint",
-                      "radius": 3,
-                      "children": [
-                        {
-                          "type": "frame",
-                          "id": "AyBFAM",
-                          "name": "Fill",
-                          "x": 0,
-                          "y": 0,
-                          "width": 310,
-                          "height": 8,
-                          "fill": "$accent"
-                        }
-                      ]
+                      "text": "70 Shorts · or 35 videos of 2–3 min · or 23 of 3–5 min",
+                      "fontFamily": "$font.text",
+                      "fontSize": 13,
+                      "lineHeight": 1.5,
+                      "numbers": "tabular",
+                      "fill": "$soft"
+                    },
+                    {
+                      "type": "text",
+                      "id": "TkN8VQ",
+                      "name": "X",
+                      "width": "fill",
+                      "text": "Extra: Short $0.30 · 2–3 min $0.60 · 3–5 min $0.90",
+                      "fontFamily": "$font.text",
+                      "fontSize": 12,
+                      "numbers": "tabular",
+                      "fill": "$soft"
                     }
                   ]
                 },
                 {
                   "type": "frame",
-                  "id": "VId2Ig",
+                  "id": "BTtMAA",
                   "name": "Trial",
                   "width": "fill",
                   "layout": "column",
@@ -17845,7 +18627,7 @@
                   "children": [
                     {
                       "type": "text",
-                      "id": "agHnE7",
+                      "id": "HE7VGx",
                       "name": "T",
                       "text": "Try Pro for free",
                       "fontFamily": "$font.text",
@@ -17855,7 +18637,7 @@
                     },
                     {
                       "type": "text",
-                      "id": "lDEPVf",
+                      "id": "tyHHq7",
                       "name": "Body",
                       "width": "fill",
                       "text": "Message us on Telegram to get a free Pro trial for one channel.",
@@ -17866,7 +18648,7 @@
                     },
                     {
                       "type": "frame",
-                      "id": "Ps4tEL",
+                      "id": "ZvJf2W",
                       "name": "Contact",
                       "width": "fill",
                       "layout": "row",
@@ -17879,7 +18661,7 @@
                       "children": [
                         {
                           "type": "icon",
-                          "id": "0Fh4NE",
+                          "id": "IkAwCX",
                           "name": "I",
                           "width": 16,
                           "height": 16,
@@ -17888,7 +18670,7 @@
                         },
                         {
                           "type": "text",
-                          "id": "dQlcLF",
+                          "id": "qgqyan",
                           "name": "T",
                           "text": "Contact us on Telegram",
                           "fontFamily": "$font.text",
@@ -18096,6 +18878,7 @@
                           "fontFamily": "$font.text",
                           "fontSize": 15,
                           "lineHeight": 1.6,
+                          "numbers": "tabular",
                           "fill": "$soft"
                         }
                       ]
@@ -18169,6 +18952,7 @@
                           "fontFamily": "$font.text",
                           "fontSize": 15,
                           "lineHeight": 1.6,
+                          "numbers": "tabular",
                           "fill": "$soft"
                         }
                       ]
@@ -18440,7 +19224,7 @@
                               "id": "qeQjyK",
                               "name": "Question",
                               "width": "fill",
-                              "text": "What counts as a minute?",
+                              "text": "How do credits work?",
                               "fontFamily": "$font.text",
                               "fontSize": 15,
                               "fontWeight": 700,
@@ -18477,10 +19261,11 @@
                           "id": "HaI5nC",
                           "name": "Answer",
                           "width": "fill",
-                          "text": "One minute of finished video. A 9-minute video uses 9 minutes of your plan. If you run out, videos keep publishing and extra minutes are billed at your plan's rate at the end of the month.",
+                          "text": "Each plan includes video credits every month. A Short (up to 60 seconds) uses 1 credit, a 2–3 minute video uses 2 and a 3–5 minute video uses 3. If you run out, videos keep publishing and each extra video is billed at your plan's price at the end of the month.",
                           "fontFamily": "$font.text",
                           "fontSize": 15,
                           "lineHeight": 1.6,
+                          "numbers": "tabular",
                           "fill": "$soft"
                         }
                       ]
