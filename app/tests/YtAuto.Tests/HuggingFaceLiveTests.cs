@@ -42,6 +42,8 @@ public class HuggingFaceLiveTests
         Assert.Equal(new[] { 20 }, S3odCutoutLive.Match(index, Req("vintage reflex camera")));
         Assert.Equal(new[] { 20 }, S3odCutoutLive.Match(index, Req("camera")));        // so'rov kategoriyaning ichida: "camera" ⊂ "reflex camera"
         Assert.Empty(S3odCutoutLive.Match(index, Req("stock market chart")));          // "stocking" ≠ "stock"
+        var rays = S3odCutoutLive.Parse(new[] { "50\telectric_ray", "60\tstingray" });
+        Assert.Empty(S3odCutoutLive.Match(rays, Req("x-ray scan", "explainer", "x-ray", "hospital"))); // "ray" yolg'iz yetmaydi
     }
 
     /// <summary>/rows so'roviga s3od qatori (offset bo'yicha), boshqa hamma narsaga kichik fayl.</summary>
@@ -83,7 +85,7 @@ public class HuggingFaceLiveTests
         Assert.True(index.Count > 20_000, $"{index.Count}");
         Assert.True(index.Select(x => x.Category).Distinct().Count() > 1000);
         Assert.True(index.All(x => x.Row is >= 0 and < 139_981));
-        Assert.True(S3odCutoutLive.Match(index, Req("treasure chest")).Count() >= 10);
+        Assert.True(S3odCutoutLive.Match(index, Req("treasure chest")).Count() >= 5);
         Assert.True(S3odCutoutLive.Match(index, Req("laptop on a desk")).Any());
     }
 
