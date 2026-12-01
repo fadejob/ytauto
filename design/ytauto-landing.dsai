@@ -8757,82 +8757,6 @@
                         },
                         {
                           "type": "frame",
-                          "id": "rBA4CP",
-                          "name": "Minutes",
-                          "width": "fill",
-                          "layout": "column",
-                          "gap": 10,
-                          "children": [
-                            {
-                              "type": "frame",
-                              "id": "UHDdlR",
-                              "name": "Row",
-                              "width": "fill",
-                              "layout": "column",
-                              "gap": 2,
-                              "justify": "between",
-                              "align": "start",
-                              "children": [
-                                {
-                                  "type": "text",
-                                  "id": "1IyArk",
-                                  "name": "Mins",
-                                  "text": "6 videos / month",
-                                  "fontFamily": "$font.text",
-                                  "fontSize": 18,
-                                  "fontWeight": 800,
-                                  "numbers": "tabular",
-                                  "fill": "$ink"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "qNm2qt",
-                                  "name": "Approx",
-                                  "text": "About 1–2 videos a week",
-                                  "fontFamily": "$font.text",
-                                  "fontSize": 13,
-                                  "numbers": "tabular",
-                                  "fill": "$faint"
-                                }
-                              ]
-                            },
-                            {
-                              "type": "frame",
-                              "id": "Oe3aCd",
-                              "name": "Meter",
-                              "width": "fill",
-                              "height": 8,
-                              "layout": "none",
-                              "clip": true,
-                              "fill": "$line",
-                              "radius": 8,
-                              "children": [
-                                {
-                                  "type": "frame",
-                                  "id": "c1brVU",
-                                  "name": "Fill",
-                                  "x": 0,
-                                  "y": 0,
-                                  "width": 50,
-                                  "height": 8,
-                                  "fill": "$accent"
-                                }
-                              ]
-                            },
-                            {
-                              "type": "text",
-                              "id": "oCbJxu",
-                              "name": "Over",
-                              "text": "Then $0.79 per extra video — never blocked",
-                              "fontFamily": "$font.text",
-                              "fontSize": 13,
-                              "numbers": "tabular",
-                              "fill": "$soft"
-                            }
-                          ]
-                        },
-                        {
-                          "type": "frame",
                           "id": "d8MBgN",
                           "name": "CTA",
                           "width": "fill",
@@ -8867,6 +8791,69 @@
                             "width": [1, 0, 0, 0]
                           },
                           "children": [
+                            {
+                              "type": "frame",
+                              "id": "rikKhX",
+                              "name": "Feat",
+                              "width": "fill",
+                              "layout": "row",
+                              "gap": 10,
+                              "align": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "1ZosE4",
+                                  "name": "I",
+                                  "width": 16,
+                                  "height": 16,
+                                  "icon": "lucide:check",
+                                  "fill": "$soft"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "IXlYQ1",
+                                  "name": "T",
+                                  "width": "fill",
+                                  "text": "6 videos per month",
+                                  "fontFamily": "$font.text",
+                                  "fontSize": 15,
+                                  "fontWeight": 700,
+                                  "numbers": "tabular",
+                                  "fill": "$ink"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "ld6El5",
+                              "name": "Feat",
+                              "width": "fill",
+                              "layout": "row",
+                              "gap": 10,
+                              "align": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "PITUuH",
+                                  "name": "I",
+                                  "width": 16,
+                                  "height": 16,
+                                  "icon": "lucide:check",
+                                  "fill": "$soft"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "ERYM7r",
+                                  "name": "T",
+                                  "width": "fill",
+                                  "text": "Extra videos $0.79 each",
+                                  "fontFamily": "$font.text",
+                                  "fontSize": 15,
+                                  "numbers": "tabular",
+                                  "fill": "$ink"
+                                }
+                              ]
+                            },
                             {
                               "type": "frame",
                               "id": "hbObDG",
@@ -9124,82 +9111,6 @@
                         },
                         {
                           "type": "frame",
-                          "id": "wiZpNr",
-                          "name": "Minutes",
-                          "width": "fill",
-                          "layout": "column",
-                          "gap": 10,
-                          "children": [
-                            {
-                              "type": "frame",
-                              "id": "810Vbh",
-                              "name": "Row",
-                              "width": "fill",
-                              "layout": "column",
-                              "gap": 2,
-                              "justify": "between",
-                              "align": "start",
-                              "children": [
-                                {
-                                  "type": "text",
-                                  "id": "ciKd1E",
-                                  "name": "Mins",
-                                  "text": "20 videos / month",
-                                  "fontFamily": "$font.text",
-                                  "fontSize": 18,
-                                  "fontWeight": 800,
-                                  "numbers": "tabular",
-                                  "fill": "$paper"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "F4g7eT",
-                                  "name": "Approx",
-                                  "text": "About 5 videos a week",
-                                  "fontFamily": "$font.text",
-                                  "fontSize": 13,
-                                  "numbers": "tabular",
-                                  "fill": "$nightSoft"
-                                }
-                              ]
-                            },
-                            {
-                              "type": "frame",
-                              "id": "Ys0bAi",
-                              "name": "Meter",
-                              "width": "fill",
-                              "height": 8,
-                              "layout": "none",
-                              "clip": true,
-                              "fill": "$nightLine",
-                              "radius": 8,
-                              "children": [
-                                {
-                                  "type": "frame",
-                                  "id": "OM1jjR",
-                                  "name": "Fill",
-                                  "x": 0,
-                                  "y": 0,
-                                  "width": 167,
-                                  "height": 8,
-                                  "fill": "$accent"
-                                }
-                              ]
-                            },
-                            {
-                              "type": "text",
-                              "id": "oAYKBR",
-                              "name": "Over",
-                              "text": "Then $0.69 per extra video — never blocked",
-                              "fontFamily": "$font.text",
-                              "fontSize": 13,
-                              "numbers": "tabular",
-                              "fill": "$nightSoft"
-                            }
-                          ]
-                        },
-                        {
-                          "type": "frame",
                           "id": "OXFvjQ",
                           "name": "CTA",
                           "width": "fill",
@@ -9234,6 +9145,69 @@
                             "width": [1, 0, 0, 0]
                           },
                           "children": [
+                            {
+                              "type": "frame",
+                              "id": "OiGG8z",
+                              "name": "Feat",
+                              "width": "fill",
+                              "layout": "row",
+                              "gap": 10,
+                              "align": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "nP5hnG",
+                                  "name": "I",
+                                  "width": 16,
+                                  "height": 16,
+                                  "icon": "lucide:check",
+                                  "fill": "$accentOnDark"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "E5AN73",
+                                  "name": "T",
+                                  "width": "fill",
+                                  "text": "20 videos per month",
+                                  "fontFamily": "$font.text",
+                                  "fontSize": 15,
+                                  "fontWeight": 700,
+                                  "numbers": "tabular",
+                                  "fill": "$paper"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "GG3qzm",
+                              "name": "Feat",
+                              "width": "fill",
+                              "layout": "row",
+                              "gap": 10,
+                              "align": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "Vvh7mD",
+                                  "name": "I",
+                                  "width": 16,
+                                  "height": 16,
+                                  "icon": "lucide:check",
+                                  "fill": "$accentOnDark"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "O4fpJE",
+                                  "name": "T",
+                                  "width": "fill",
+                                  "text": "Extra videos $0.69 each",
+                                  "fontFamily": "$font.text",
+                                  "fontSize": 15,
+                                  "numbers": "tabular",
+                                  "fill": "$line"
+                                }
+                              ]
+                            },
                             {
                               "type": "frame",
                               "id": "jBdmX4",
@@ -9494,82 +9468,6 @@
                         },
                         {
                           "type": "frame",
-                          "id": "OUtK3H",
-                          "name": "Minutes",
-                          "width": "fill",
-                          "layout": "column",
-                          "gap": 10,
-                          "children": [
-                            {
-                              "type": "frame",
-                              "id": "isE3ly",
-                              "name": "Row",
-                              "width": "fill",
-                              "layout": "column",
-                              "gap": 2,
-                              "justify": "between",
-                              "align": "start",
-                              "children": [
-                                {
-                                  "type": "text",
-                                  "id": "vmiYf5",
-                                  "name": "Mins",
-                                  "text": "35 videos / month",
-                                  "fontFamily": "$font.text",
-                                  "fontSize": 18,
-                                  "fontWeight": 800,
-                                  "numbers": "tabular",
-                                  "fill": "$ink"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "pAFFKP",
-                                  "name": "Approx",
-                                  "text": "About one video a day",
-                                  "fontFamily": "$font.text",
-                                  "fontSize": 13,
-                                  "numbers": "tabular",
-                                  "fill": "$faint"
-                                }
-                              ]
-                            },
-                            {
-                              "type": "frame",
-                              "id": "Yd5aRw",
-                              "name": "Meter",
-                              "width": "fill",
-                              "height": 8,
-                              "layout": "none",
-                              "clip": true,
-                              "fill": "$line",
-                              "radius": 8,
-                              "children": [
-                                {
-                                  "type": "frame",
-                                  "id": "KpQMXY",
-                                  "name": "Fill",
-                                  "x": 0,
-                                  "y": 0,
-                                  "width": 293,
-                                  "height": 8,
-                                  "fill": "$accent"
-                                }
-                              ]
-                            },
-                            {
-                              "type": "text",
-                              "id": "0ipA3q",
-                              "name": "Over",
-                              "text": "Then $0.59 per extra video — never blocked",
-                              "fontFamily": "$font.text",
-                              "fontSize": 13,
-                              "numbers": "tabular",
-                              "fill": "$soft"
-                            }
-                          ]
-                        },
-                        {
-                          "type": "frame",
                           "id": "irjsK5",
                           "name": "CTA",
                           "width": "fill",
@@ -9604,6 +9502,69 @@
                             "width": [1, 0, 0, 0]
                           },
                           "children": [
+                            {
+                              "type": "frame",
+                              "id": "z8VBBt",
+                              "name": "Feat",
+                              "width": "fill",
+                              "layout": "row",
+                              "gap": 10,
+                              "align": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "tPN8QS",
+                                  "name": "I",
+                                  "width": 16,
+                                  "height": 16,
+                                  "icon": "lucide:check",
+                                  "fill": "$soft"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "c1KMna",
+                                  "name": "T",
+                                  "width": "fill",
+                                  "text": "35 videos per month",
+                                  "fontFamily": "$font.text",
+                                  "fontSize": 15,
+                                  "fontWeight": 700,
+                                  "numbers": "tabular",
+                                  "fill": "$ink"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "UqLI67",
+                              "name": "Feat",
+                              "width": "fill",
+                              "layout": "row",
+                              "gap": 10,
+                              "align": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "GXdQAg",
+                                  "name": "I",
+                                  "width": 16,
+                                  "height": 16,
+                                  "icon": "lucide:check",
+                                  "fill": "$soft"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "hEjEKo",
+                                  "name": "T",
+                                  "width": "fill",
+                                  "text": "Extra videos $0.59 each",
+                                  "fontFamily": "$font.text",
+                                  "fontSize": 15,
+                                  "numbers": "tabular",
+                                  "fill": "$ink"
+                                }
+                              ]
+                            },
                             {
                               "type": "frame",
                               "id": "a9Vog7",
@@ -17605,35 +17566,12 @@
                       "type": "text",
                       "id": "3BJk3o",
                       "name": "M",
-                      "text": "6 videos / month · then $0.79 each",
+                      "text": "6 videos per month · extra $0.79 each",
                       "fontFamily": "$font.text",
                       "fontSize": 14,
                       "fontWeight": 700,
                       "numbers": "tabular",
                       "fill": "$ink"
-                    },
-                    {
-                      "type": "frame",
-                      "id": "2WrvNR",
-                      "name": "Meter",
-                      "width": "fill",
-                      "height": 8,
-                      "layout": "none",
-                      "clip": true,
-                      "fill": "$tint",
-                      "radius": 3,
-                      "children": [
-                        {
-                          "type": "frame",
-                          "id": "f2cSj8",
-                          "name": "Fill",
-                          "x": 0,
-                          "y": 0,
-                          "width": 53,
-                          "height": 8,
-                          "fill": "$accent"
-                        }
-                      ]
                     }
                   ]
                 },
@@ -17704,35 +17642,12 @@
                       "type": "text",
                       "id": "s9JxHy",
                       "name": "M",
-                      "text": "20 videos / month · then $0.69 each",
+                      "text": "20 videos per month · extra $0.69 each",
                       "fontFamily": "$font.text",
                       "fontSize": 14,
                       "fontWeight": 700,
                       "numbers": "tabular",
                       "fill": "$paper"
-                    },
-                    {
-                      "type": "frame",
-                      "id": "16rDhG",
-                      "name": "Meter",
-                      "width": "fill",
-                      "height": 8,
-                      "layout": "none",
-                      "clip": true,
-                      "fill": "$nightLine",
-                      "radius": 3,
-                      "children": [
-                        {
-                          "type": "frame",
-                          "id": "t88S3U",
-                          "name": "Fill",
-                          "x": 0,
-                          "y": 0,
-                          "width": 177,
-                          "height": 8,
-                          "fill": "$accent"
-                        }
-                      ]
                     }
                   ]
                 },
@@ -17803,35 +17718,12 @@
                       "type": "text",
                       "id": "whd6cu",
                       "name": "M",
-                      "text": "35 videos / month · then $0.59 each",
+                      "text": "35 videos per month · extra $0.59 each",
                       "fontFamily": "$font.text",
                       "fontSize": 14,
                       "fontWeight": 700,
                       "numbers": "tabular",
                       "fill": "$ink"
-                    },
-                    {
-                      "type": "frame",
-                      "id": "uBidF7",
-                      "name": "Meter",
-                      "width": "fill",
-                      "height": 8,
-                      "layout": "none",
-                      "clip": true,
-                      "fill": "$tint",
-                      "radius": 3,
-                      "children": [
-                        {
-                          "type": "frame",
-                          "id": "AyBFAM",
-                          "name": "Fill",
-                          "x": 0,
-                          "y": 0,
-                          "width": 310,
-                          "height": 8,
-                          "fill": "$accent"
-                        }
-                      ]
                     }
                   ]
                 },
