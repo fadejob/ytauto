@@ -58,7 +58,7 @@ public sealed class LiveAssetSource : IStockMediaSource, IMaxModels
         _http = http ?? CreateHttp();
         _photos = new ILiveProvider[] { new UnsplashLive(_http, unsplashKey ?? (() => "")), new WikimediaLive(_http), new Pd12mLive(_http), new MetMuseumLive(_http), new NasaLive(_http) };
         _icons = new ILiveProvider[] { new ThreeDIconsLive(_http), new Emoji3dLive(_http), new Icons8ThreeDLive(_http) };
-        _objects = new ILiveProvider[] { new S3odCutoutLive(_http, cacheDir) };
+        _objects = new ILiveProvider[] { new S3odCutoutLive(_http) };
         _models = new ILiveProvider[] { new PolyHavenModels(_http), new ObjaverseModels(_http, cacheDir) };
     }
 

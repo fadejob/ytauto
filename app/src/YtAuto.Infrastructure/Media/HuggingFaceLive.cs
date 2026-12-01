@@ -69,35 +69,44 @@ internal static class HfDatasets
 }
 
 /// <summary>
-/// nobg/s3od-rgba (MIT, ~140 ming, ImageNet'ning ~1000 kategoriyasi): fondan ajratilgan obyektlar - faqat `rgba` ustuni (shaffof PNG,
+/// nobg/s3od-rgba (~140 ming, ImageNet'ning ~1000 kategoriyasi): fondan ajratilgan obyektlar - faqat `rgba` ustuni (shaffof PNG,
 /// buyumning o'zi) olinadi. Moslik `category` bo'yicha (caption ba'zan asl kadrni tasvirlaydi, obyektni emas).
-/// HF qidiruv indeksi bu datasetda ko'pincha «sovuq» bo'lgani uchun unga tayanilmaydi: butun dataset bo'ylab teng tarqalgan ~6 ming qatorning
-/// kategoriyasi /rows orqali bir marta o'qilib diskda keshlanadi (har kategoriyaga ~6 variant), mos qator so'ng alohida o'qiladi.
-/// Rasmlar og'ir: /rows bir so'rovda ~300 MB'dan ortiq o'qimaydi (100 qator - 422), shuning uchun 10 qatordan. Indeks FONDA quriladi
-/// (~3 daqiqa): tayyor bo'lguncha bu manba o'tkaziladi, video kutib qolmaydi.
+/// Kategoriya indeksi ILOVA ICHIDA (s3od-categories.tsv.gz: 13 ta parquet faylning 24,6 ming qatori, har kategoriyaga ~22 variant;
+/// bir marta parquet'dan CDN orqali tuzilgan). Ish paytida HF'ga faqat tanlangan qator uchun /rows?length=1 so'rovi ketadi: HF qidiruv
+/// indeksi bu datasetda «sovuq», indeksni /rows bilan qurish esa yuzlab so'rov - HF IP'ni bloklaydi (429).
+/// Litsenziya: dataset MIT tegli, lekin rasmlar FLUX bilan sun'iy yaratilgan va tijoriy foydalanish dataset egasi tomonidan tasdiqlanmagan.
 /// </summary>
-internal sealed class S3odCutoutLive(HttpClient http, string cacheDir) : ILiveProvider
+internal sealed class S3odCutoutLive(HttpClient http) : ILiveProvider
 {
     public string Name => "s3od";
     internal const string Dataset = "nobg/s3od-rgba";
     internal const string Page = "https://huggingface.co/datasets/nobg/s3od-rgba";
-    internal const int Total = 139_981, Pages = 600, PageSize = 10;
-    /// <summary>Indeks va fondagi qurish butun jarayon uchun bitta (har video o'z LiveAssetSource'ini yaratsa ham qayta qurilmaydi).</summary>
-    private sealed class State { public Task<IReadOnlyList<(int Row, string Category)>>? Build; public IReadOnlyList<(int Row, string Category)>? Index; }
-    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, State> States = new(StringComparer.OrdinalIgnoreCase);
-    private string File_ => Path.Combine(cacheDir, "s3od", "categories.tsv");
-    private State St => States.GetOrAdd(File_, _ => new State());
+    internal const string License = "MIT tag (S3OD, FLUX-generated; commercial use not cleared by source)";
+    private static IReadOnlyList<(int Row, string Category)>? _index;
+
+    /// <summary>Ilova ichidagi indeks (bir marta o'qiladi).</summary>
+    internal static IReadOnlyList<(int Row, string Category)> Index => _index ??= LoadEmbedded();
+
+    private static IReadOnlyList<(int Row, string Category)> LoadEmbedded()
+    {
+        using var s = typeof(S3odCutoutLive).Assembly.GetManifestResourceStream("YtAuto.s3od-categories.tsv.gz");
+        if (s is null) return Array.Empty<(int, string)>();
+        using var gz = new System.IO.Compression.GZipStream(s, System.IO.Compression.CompressionMode.Decompress);
+        using var r = new StreamReader(gz);
+        var lines = new List<string>();
+        while (r.ReadLine() is { } l) lines.Add(l);
+        return Parse(lines);
+    }
 
     public async Task<IReadOnlyList<LiveHit>> SearchAsync(StockRequest req, int want, string orientation, CancellationToken ct)
     {
-        var index = await IndexAsync(ct).ConfigureAwait(false)
-                    ?? throw new InvalidOperationException("s3od indeksi fonda tayyorlanmoqda (bir marta, ~3 daqiqa) - keyingi sahna/videolarda ishlaydi");
         var list = new List<LiveHit>();
-        // Videolar bir xil buyumni takrorlamasin: mos qatorlar ro'yxatida boshlanish nuqtasi har ishga tushishda boshqacha.
-        var rows = Match(index, req).ToList();
+        var rows = Match(Index, req).ToList();
         if (rows.Count == 0) return list;
-        var start = (int)((uint)req.Query.GetHashCode() % (uint)rows.Count);
-        foreach (var row in rows.Skip(start).Concat(rows.Take(start)))
+        // Videolar bir xil buyumni takrorlamasin: mos qatorlar ro'yxatida boshlanish nuqtasi har ishga tushishda boshqacha.
+        var start = Random.Shared.Next(rows.Count);
+        // HF'ga ehtiyotkor: sahnaga ko'pi bilan want+2 ta qator so'raladi.
+        foreach (var row in rows.Skip(start).Concat(rows.Take(start)).Take(want + 2))
         {
             if (list.Count >= want) break;
             var r = (await HfDatasets.RowsAsync(http, HfDatasets.RowsUrl(Dataset, "default", "train", row, 1), ct).ConfigureAwait(false)).FirstOrDefault();
@@ -110,56 +119,6 @@ internal sealed class S3odCutoutLive(HttpClient http, string cacheDir) : ILivePr
     internal static IEnumerable<int> Match(IReadOnlyList<(int Row, string Category)> index, StockRequest req) =>
         index.Where(x => HfDatasets.NameFits(x.Category, req) || LiveAssetSource.Relevant(x.Category.Replace('_', ' '), req)).Select(x => x.Row);
 
-    /// <summary>Indeks: diskdan, yoki fonda qurilayotgan bo'lsa - tayyor bo'lsa natijasi, bo'lmasa null (manba bu safar o'tkaziladi).</summary>
-    internal async Task<IReadOnlyList<(int Row, string Category)>?> IndexAsync(CancellationToken ct, bool wait = false)
-    {
-        var st = St;
-        if (st.Index is not null) return st.Index;
-        Task<IReadOnlyList<(int Row, string Category)>> build;
-        lock (st)
-        {
-            if (st.Index is not null) return st.Index;
-            if (st.Build is null && File.Exists(File_) && File.GetLastWriteTimeUtc(File_) > DateTime.UtcNow.AddDays(-180))
-            {
-                try { var cached = Parse(File.ReadAllLines(File_)); if (cached.Count > 0) return st.Index = cached; } catch (IOException) { }
-            }
-            // Xato bilan tugagan qurish keyingi so'rovda qayta boshlanadi.
-            if (st.Build is null || st.Build.IsFaulted || st.Build.IsCanceled) st.Build = Task.Run(() => BuildAsync(CancellationToken.None));
-            build = st.Build;
-        }
-        if (!wait && !build.IsCompleted) return null;
-        try { var r = await build.WaitAsync(ct).ConfigureAwait(false); lock (st) st.Index = r; return r; }
-        catch (Exception e) when (e is not OperationCanceledException || !ct.IsCancellationRequested) { return null; }
-    }
-
-    private async Task<IReadOnlyList<(int Row, string Category)>> BuildAsync(CancellationToken ct)
-    {
-        var stride = Total / Pages;
-        var found = new System.Collections.Concurrent.ConcurrentBag<(int, string)>();
-        var failed = 0;
-        await Parallel.ForEachAsync(Enumerable.Range(0, Pages), new ParallelOptions { MaxDegreeOfParallelism = 4, CancellationToken = ct }, async (p, token) =>
-        {
-            try
-            {
-                var rows = await HfDatasets.RowsAsync(http, HfDatasets.RowsUrl(Dataset, "default", "train", p * stride, PageSize), token).ConfigureAwait(false);
-                for (var i = 0; i < rows.Count; i++)
-                    if (LiveAssetSource.Str(rows[i]["category"]) is { Length: > 0 } c) found.Add((p * stride + i, c));
-            }
-            catch (Exception e) when (e is not OperationCanceledException) { Interlocked.Increment(ref failed); }
-        }).ConfigureAwait(false);
-        var list = found.OrderBy(x => x.Item1).ToList();
-        if (list.Count == 0) throw new InvalidOperationException("s3od kategoriyalarini o'qib bo'lmadi");
-        // Ko'p sahifa o'qilmagan bo'lsa diskka yozilmaydi (keyingi ishga tushishda yana urinadi), lekin hozir borini ishlatadi.
-        if (failed <= Pages / 5)
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(File_)!);
-            var tmp = File_ + ".tmp";
-            await File.WriteAllLinesAsync(tmp, list.Select(x => $"{x.Item1}\t{x.Item2}"), ct).ConfigureAwait(false);
-            File.Move(tmp, File_, true);
-        }
-        return list;
-    }
-
     internal static IReadOnlyList<(int Row, string Category)> Parse(IEnumerable<string> lines) =>
         lines.Select(l => l.Split('\t')).Where(p => p.Length == 2 && int.TryParse(p[0], out _)).Select(p => (int.Parse(p[0]), p[1])).ToList();
 
@@ -169,7 +128,7 @@ internal sealed class S3odCutoutLive(HttpClient http, string cacheDir) : ILivePr
         if (cat.Length == 0 || !(HfDatasets.NameFits(cat, req) || LiveAssetSource.Relevant(cat, req))) return null;
         var (src, w, h) = HfDatasets.Image(row["rgba"]); // faqat fonsiz qism: image (asl kadr) va mask olinmaydi
         if (!src.StartsWith("https://", StringComparison.Ordinal) || Math.Max(w, h) < 512) return null;
-        return new LiveHit("s3od", AssetKinds.Cutout, cat, src, "", w, h, true, "MIT (S3OD)", "S3OD / nobg", Page, false);
+        return new LiveHit("s3od", AssetKinds.Cutout, cat, src, "", w, h, true, License, "S3OD (okupyn/s3od_dataset) / nobg", Page, false);
     }
 }
 

@@ -47,7 +47,9 @@ public class HuggingFaceLiveTests
     /// <summary>/rows so'roviga s3od qatori (offset bo'yicha), boshqa hamma narsaga kichik fayl.</summary>
     private sealed class HfWeb : HttpMessageHandler
     {
-        public readonly System.Collections.Concurrent.ConcurrentQueue<string> Urls = new(); // indeks sahifalari parallel so'raladi
+        public readonly System.Collections.Concurrent.ConcurrentQueue<string> Urls = new();
+        /// <summary>Hamma qatorning kategoriyasi (null - juft qatorlar "chest", toqlari "goldfish").</summary>
+        public string? Category;
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage r, CancellationToken ct)
         {
             var u = r.RequestUri!.ToString();
@@ -61,7 +63,7 @@ public class HuggingFaceLiveTests
                     ["row_idx"] = i,
                     ["row"] = new JsonObject
                     {
-                        ["category"] = i % 2 == 0 ? "chest" : "goldfish",
+                        ["category"] = Category ?? (i % 2 == 0 ? "chest" : "goldfish"),
                         ["image"] = Img($"https://datasets-server.huggingface.co/assets/nobg/s3od-rgba/--/r/default/train/{i}/image/image.jpg"),
                         ["rgba"] = Img($"https://datasets-server.huggingface.co/assets/nobg/s3od-rgba/--/r/default/train/{i}/rgba/image.png"),
                     },
@@ -75,25 +77,27 @@ public class HuggingFaceLiveTests
     }
 
     [Fact]
-    public async Task S3od_BuildsIndexOnceFromRows_ThenFetchesOnlyRgba()
+    public void S3od_EmbeddedIndexCoversImageNetCategories()
     {
-        using var t = new TempDir();
-        var web = new HfWeb();
-        var p = new S3odCutoutLive(new HttpClient(web), t.Path);
-        // Indeks fonda quriladi: birinchi so'rov kutmaydi, manba bu safar o'tkaziladi.
-        await Assert.ThrowsAsync<InvalidOperationException>(() => p.SearchAsync(Req("treasure chest"), 3, "", CancellationToken.None));
-        Assert.NotNull(await p.IndexAsync(CancellationToken.None, wait: true));
-        var hits = await p.SearchAsync(Req("treasure chest"), 3, "", CancellationToken.None);
+        var index = S3odCutoutLive.Index;
+        Assert.True(index.Count > 20_000, $"{index.Count}");
+        Assert.True(index.Select(x => x.Category).Distinct().Count() > 1000);
+        Assert.True(index.All(x => x.Row is >= 0 and < 139_981));
+        Assert.True(S3odCutoutLive.Match(index, Req("treasure chest")).Count() >= 10);
+        Assert.True(S3odCutoutLive.Match(index, Req("laptop on a desk")).Any());
+    }
+
+    [Fact]
+    public async Task S3od_UsesEmbeddedIndex_FewRowRequests_OnlyRgba()
+    {
+        var web = new HfWeb { Category = "chest" };
+        var hits = await new S3odCutoutLive(new HttpClient(web)).SearchAsync(Req("treasure chest"), 3, "", CancellationToken.None);
         Assert.Equal(3, hits.Count);
         Assert.All(hits, h => Assert.Contains("/rgba/", h.Url));
-        Assert.All(hits, h => Assert.Equal("chest", h.Title));
-        Assert.Equal(S3odCutoutLive.Pages, web.Urls.Count(u => u.Contains("length=10&") || u.EndsWith("length=10")));
-        Assert.True(File.Exists(Path.Combine(t.Path, "s3od", "categories.tsv")));
-        // Ikkinchi nusxa (yangi ishga tushish) indeksni diskdan oladi: sahifalar qayta o'qilmaydi.
-        web.Urls.Clear();
-        var again = await new S3odCutoutLive(new HttpClient(web), t.Path).SearchAsync(Req("goldfish bowl"), 2, "", CancellationToken.None);
-        Assert.Equal(2, again.Count);
-        Assert.DoesNotContain(web.Urls, u => u.EndsWith("length=10"));
+        Assert.All(hits, h => Assert.Equal((AssetKinds.Cutout, "chest"), (h.Kind, h.Title)));
+        // Indeks qurilmaydi: faqat tanlangan qatorlar, har biri bitta qator (HF'ni bloklatmaslik uchun).
+        Assert.InRange(web.Urls.Count, 3, 5);
+        Assert.All(web.Urls, u => Assert.EndsWith("length=1", u));
     }
 
     [Fact]
