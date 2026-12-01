@@ -5,7 +5,7 @@ import { currentAccountId, isGuest, sql } from "./db";
 import { isDemo } from "./demo";
 import { DEFAULT_GEMINI_CHAIN, modelChain } from "./gemini-models";
 import { limitedModels, readUsageDocs } from "./gemini-usage";
-import type { BotConfig, BotConfigInput, GeminiKeyInfo } from "./types";
+import { HEADLINE_FONT_IDS, type BotConfig, type BotConfigInput, type GeminiKeyInfo } from "./types";
 
 const KEY = "config";
 
@@ -45,7 +45,7 @@ const DEF: BotConfig = {
   visuals: { realMedia: true, maxMedia: 16, templateStyleGuide: true, templateMotion: true, styleReview: true, minStyleScore: 6.5, pexelsKeySet: false, pixabayKeySet: false,
     openFilmStock: true, stockImages: 5, stockClips: 3, liveAssets: true, max3dModels: 4 },
   subtitles: { designed: true, style: "bold", fontScale: 1, maxWords: 0, uppercase: true, textColor: "#FFFFFF", highlightColor: "#FFD60A",
-    boxColor: "#111111", position: 0, font: "" },
+    boxColor: "#111111", position: 0, font: "", headlineFont: "" },
 };
 
 const STYLES = ["bold", "box", "clean", "karaoke"] as const;
@@ -300,6 +300,7 @@ export async function saveConfig(input: BotConfigInput): Promise<BotConfig> {
       boxColor: hex(input.subtitles.boxColor, DEF.subtitles.boxColor),
       position: Math.round(num(input.subtitles.position, 0, 0.92, "Subtitr joyi") * 100) / 100,
       font: String(input.subtitles.font ?? "").replace(/["<>;{}]/g, "").trim().slice(0, 60),
+      headlineFont: (HEADLINE_FONT_IDS as readonly string[]).includes(input.subtitles.headlineFont) ? input.subtitles.headlineFont : "",
     } : cur.subtitles,
   };
   await channelSide(cur, next);

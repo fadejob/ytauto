@@ -159,6 +159,10 @@ internal static class EditorInstructions
             (media is { Assets.Count: > 0 } || stock is { Total: > 0 } ? " (the real images and clips are already in `film/assets/media/` and `film/assets/stock/`; do not download others)."
              : demo is not null ? " (the product screenshots and recordings are already in `film/assets/demo/`; do not download or invent other product images)." : "."));
         sb.AppendLine("6. All text inside the safe area and readable on a phone. Nothing cut off at the edges.");
+        if (kit && HeadlineFonts.Find(c.S.Subtitles.HeadlineFont) is { } hf)
+            sb.AppendLine($"   Font: the channel chose \"{hf.Family}\" for all on-screen text. `film/kit/{HeadlineFonts.CssFile}` loads it (local file) and sets it on every element; " +
+                          $"link it in every page after `style.css` (`<link rel=\"stylesheet\" href=\"kit/{HeadlineFonts.CssFile}\">`), use `var(--k-font)` for text and do not set any other font-family. " +
+                          "This overrides the template's and the design bar's font rules; keep the template's sizes, weights and colours.");
         sb.AppendLine("7. Leave `film/assets/voice.wav` and `film/assets/voice.vtt` untouched.");
         sb.AppendLine("8. `film/cover.html`: the video cover (see below). It is NOT on the timeline.");
         sb.AppendLine();

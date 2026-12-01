@@ -103,7 +103,11 @@ export type SubtitleStyle = "bold" | "box" | "clean" | "karaoke";
 export type SubtitleConfig = {
   designed: boolean; style: SubtitleStyle; fontScale: number; maxWords: number; uppercase: boolean;
   textColor: string; highlightColor: string; boxColor: string; position: number; font: string;
+  /** Sahnalardagi matn (sarlavha, kinetik matn) shrifti; "" - shablon/standart. Subtitrga ta'sir qilmaydi. */
+  headlineFont: HeadlineFontId;
 };
+export const HEADLINE_FONT_IDS = ["", "fraunces", "recursive", "rubik-glitch", "shantell-sans"] as const;
+export type HeadlineFontId = (typeof HEADLINE_FONT_IDS)[number];
 export type GeminiKeyInfo = { id: string; hint: string };
 /**
  * Saqlashda yuboriladi. gemini.apiKeys - qoldiriladigan kalitlar (id bo'yicha, shu tartibda), newApiKeys - qo'shiladigan yangi kalitlar.

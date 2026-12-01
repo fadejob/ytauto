@@ -9,7 +9,8 @@ import { useCallback, useState, type ReactNode } from "react";
 import { AudioLines, Check, ChevronDown, ClipboardPaste, KeyRound, LayoutTemplate, Lock, Minus, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { confirmBox, haptic } from "@/lib/client";
 import { differs, useBotConfig, type ConfigDraft } from "@/lib/settings-data";
-import { FormatText, type BotConfig, type Catalog, type SubtitleConfig, type SubtitleStyle } from "@/lib/types";
+import { Fraunces, Recursive, Rubik_Glitch, Shantell_Sans } from "next/font/google";
+import { FormatText, type BotConfig, type Catalog, type HeadlineFontId, type SubtitleConfig, type SubtitleStyle } from "@/lib/types";
 import { FormatLength } from "@/lib/video-rules";
 import { Alert, Btn, Card, PageHead, SaveBtn, SkelCard, Status, Toggle, ToggleRow, useBusy } from "../ui";
 import type { SettingsPageProps } from "./types";
@@ -18,6 +19,12 @@ import s from "./VideoQuality.module.css";
 type CardProps = { config: BotConfig; save: (title: string, patch: (d: ConfigDraft) => ConfigDraft) => Promise<BotConfig | false>; busy: ReturnType<typeof useBusy> };
 
 const CONFIRM = "Saqlansinmi? Yangi videolardan boshlab qo'llanadi.";
+
+// Ekrandagi matn shriftlari namunasi uchun (videoda esa worker o'zidagi .ttf fayllardan foydalanadi).
+const fraunces = Fraunces({ subsets: ["latin"], display: "swap", preload: false });
+const recursive = Recursive({ subsets: ["latin"], display: "swap", preload: false });
+const rubikGlitch = Rubik_Glitch({ subsets: ["latin"], weight: "400", display: "swap", preload: false });
+const shantell = Shantell_Sans({ subsets: ["latin"], display: "swap", preload: false });
 
 export default function VideoQuality({ state, toast, back, onChanged }: SettingsPageProps) {
   const { config, error, reload, saveConfig } = useBotConfig();
@@ -51,8 +58,9 @@ export default function VideoQuality({ state, toast, back, onChanged }: Settings
           <DefaultsCard {...props} catalog={state?.catalog ?? null} />
           <MediaCard {...props} />
           <SubtitleCard {...props} />
+          <HeadlineFontCard {...props} />
         </> : !error ? <>
-          <SkelCard lines={6} /><SkelCard lines={6} /><SkelCard lines={6} />
+          <SkelCard lines={6} /><SkelCard lines={6} /><SkelCard lines={6} /><SkelCard lines={4} />
         </> : null}
       </div>
     </div>
@@ -407,6 +415,42 @@ function SubtitleCard({ config, save, busy }: CardProps) {
         onSave={async () => {
           const r = await save(TITLE, (d) => ({ ...d, subtitles: { ...draft } }));
           if (r) setDraft({ ...r.subtitles });
+        }} />
+    </Card>
+  );
+}
+
+// ------------------------------------------------------------------ 4. Ekrandagi matn shrifti
+
+/** Worker'dagi HeadlineFonts bilan bir xil id'lar (app: YtAuto.Core/Pipeline/HeadlineFonts.cs). */
+const HEADLINE_FONTS: { id: HeadlineFontId; name: string; sub: string; family?: string }[] = [
+  { id: "", name: "Shablon shrifti", sub: "Shablon yoki standart (Segoe UI)" },
+  { id: "fraunces", name: "Fraunces", sub: "Nafis serif, jurnal uslubi", family: fraunces.style.fontFamily },
+  { id: "recursive", name: "Recursive", sub: "Zamonaviy, texnik sans", family: recursive.style.fontFamily },
+  { id: "rubik-glitch", name: "Rubik Glitch", sub: "Glitch effektli, faqat qalin", family: rubikGlitch.style.fontFamily },
+  { id: "shantell-sans", name: "Shantell Sans", sub: "Qo'lda yozilgandek, samimiy", family: shantell.style.fontFamily },
+];
+
+function HeadlineFontCard({ config, save, busy }: CardProps) {
+  const TITLE = "Ekrandagi matn shrifti";
+  const { draft, setDraft, saved, dirty } = useDraft(config, (c) => c.subtitles.headlineFont ?? "");
+  return (
+    <Card title={TITLE} sub="Sahnalardagi sarlavha, kinetik matn, raqam va yorliqlar. Subtitrga ta'sir qilmaydi">
+      <div className={s.capStyles} role="radiogroup" aria-label="Ekrandagi matn shrifti">
+        {HEADLINE_FONTS.map((x) => (
+          <button key={x.id || "template"} type="button" role="radio" aria-checked={draft === x.id}
+            className={`${s.capStyle} ${draft === x.id ? s.on : ""}`} onClick={() => setDraft(x.id)}>
+            <b style={{ fontFamily: x.family, fontSize: 20, fontWeight: 800, display: "block", lineHeight: 1.15 }}>{x.name}</b>
+            <span>{x.sub}</span>
+          </button>
+        ))}
+      </div>
+      <Foot hint="Yangi videolardan boshlab" dirty={dirty} saving={busy.is(TITLE)} done={busy.done(TITLE)}
+        dirtyHint="Shrift"
+        onReset={() => setDraft(saved)}
+        onSave={async () => {
+          const r = await save(TITLE, (d) => ({ ...d, subtitles: { ...(d.subtitles ?? config.subtitles), headlineFont: draft } }));
+          if (r) setDraft(r.subtitles.headlineFont ?? "");
         }} />
     </Card>
   );

@@ -574,7 +574,7 @@ public sealed partial class JobRunner
         var media = demo is null ? await PrepareMediaAsync(c, script, cues, style.CutSec).ConfigureAwait(false)
             : new PreparedMedia(null, null, YtAuto.Core.Visuals.Pacing.SecondsPerShot(c.Job.Format, style.CutSec));
         // Tayyor harakat va kompozitsiya to'plami (parallaks, Ken Burns, kollaj, kinetik matn, mockup): sahifalar film/kit/ dan oladi.
-        if (demo is null) EditorKit.WriteTo(c.FilmDir);
+        if (demo is null) EditorKit.WriteTo(c.FilmDir, HeadlineFonts.Find(c.S.Subtitles.HeadlineFont));
         var music = await PrepareMusicAsync(c, duration).ConfigureAwait(false);
         File.WriteAllText(Path.Combine(c.EditDir, "subtitles.txt"), script.SubtitleText, new UTF8Encoding(false));
         File.Copy(c.VoiceSrt, Path.Combine(c.EditDir, "subtitles.srt"), true);
@@ -592,6 +592,8 @@ public sealed partial class JobRunner
         var timeout = TimeSpan.FromMinutes(Math.Max(5, c.S.Claude.TimeoutMinutes));
         var prefix = fixMode ? $"claude-fix{c.Job.QaFixCycles}" : "claude";
         var r = await _x.Editor.RunAsync(c.EditDir, prompt, timeout, prefix, new[] { shimDir }, c.Log, c.Ct).ConfigureAwait(false);
+        // Kanal tanlagan ekran shrifti: Claude ulamagan bo'lsa ham har sahifaga kit/font.css qo'shiladi.
+        if (demo is null && HeadlineFonts.LinkPages(c.FilmDir) is > 0 and var linked) c.Log.Info($"Ekran shrifti {linked} sahifaga ulandi.", "Edit");
         c.StageMetrics["claude_sec"] = r.Run.Elapsed.TotalSeconds;
         c.StageMetrics["claude_peak_mb"] = r.Run.PeakMemoryBytes / 1048576.0;
         if (r.CostUsd is double cost) c.StageMetrics["claude_cost_usd"] = cost;

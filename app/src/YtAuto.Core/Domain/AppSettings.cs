@@ -311,6 +311,11 @@ public sealed class SubtitleSettings
     public double Position { get; set; }
     /// <summary>Tizim shrifti nomi ("" - Segoe UI).</summary>
     public string Font { get; set; } = "";
+    /// <summary>
+    /// Sahnalardagi matn (sarlavha, kinetik matn, raqam, yorliq) shrifti - HeadlineFonts id'si (fraunces, recursive, rubik-glitch,
+    /// shantell-sans); "" - shablon/standart shrift. Subtitrga ta'sir qilmaydi. Botda: Video va sifat → Ekrandagi matn shrifti.
+    /// </summary>
+    public string HeadlineFont { get; set; } = "";
 }
 
 public sealed class VoiceStudioSettings

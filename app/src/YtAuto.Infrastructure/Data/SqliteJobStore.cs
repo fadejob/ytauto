@@ -1106,6 +1106,7 @@ public sealed class SqliteSettingsStore : ISettingsStore
                 if (Hex(S(st["boxColor"]))) ss.BoxColor = S(st["boxColor"]);
                 if (D(st["position"], out var po)) ss.Position = Math.Clamp(po, 0, 0.92);
                 if (st["font"] is not null) ss.Font = S(st["font"]);
+                if (st["headlineFont"] is not null) ss.HeadlineFont = YtAuto.Core.Pipeline.HeadlineFonts.Find(S(st["headlineFont"]))?.Id ?? "";
             }
             if (root?["limits"] is { } l)
             {
@@ -1291,6 +1292,7 @@ public sealed class SqliteSettingsStore : ISettingsStore
                 ["designed"] = s.Subtitles.Designed, ["style"] = s.Subtitles.Style, ["fontScale"] = s.Subtitles.FontScale, ["maxWords"] = s.Subtitles.MaxWords,
                 ["uppercase"] = s.Subtitles.Uppercase, ["textColor"] = s.Subtitles.TextColor, ["highlightColor"] = s.Subtitles.HighlightColor,
                 ["boxColor"] = s.Subtitles.BoxColor, ["position"] = s.Subtitles.Position, ["font"] = s.Subtitles.Font,
+                ["headlineFont"] = s.Subtitles.HeadlineFont,
             },
             ["voice.settings"] = new System.Text.Json.Nodes.JsonObject
             {
