@@ -17,6 +17,8 @@
     <None Include="Resources\**\*" CopyToOutputDirectory="PreserveNewest" LinkBase="Resources" />
     <!-- Bitta exe (single-file) uchun: skript exe ichida ham bor; yonida fayl bo'lmasa diskka chiqariladi. -->
     <EmbeddedResource Include="Resources\align_words.py" LogicalName="YtAuto.align_words.py" />
+    <!-- s3od-rgba kategoriya indeksi (bir marta parquet'dan tuzilgan: qator offseti -> kategoriya); ish paytida HF'ga yuklama yo'q. -->
+    <EmbeddedResource Include="Media\s3od-categories.tsv.gz" LogicalName="YtAuto.s3od-categories.tsv.gz" />
     <!-- Online baza sxemasi: yagona manba bot/db/schema.sql (bot ham shu faylni ishlatadi). -->
     <EmbeddedResource Include="..\..\..\bot\db\schema.sql" LogicalName="YtAuto.schema.sql" Link="Data\schema.sql" />
   </ItemGroup>
