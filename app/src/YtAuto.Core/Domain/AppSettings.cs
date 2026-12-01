@@ -295,11 +295,13 @@ public sealed class VisualSettings
 /// </summary>
 public sealed class SubtitleSettings
 {
-    public static readonly string[] Styles = { "bold", "box", "clean", "karaoke" };
+    public static readonly string[] Styles = { "bold", "box", "clean", "karaoke", "stack", "editorial", "minimal", "marker", "neon" };
     /// <summary>true - dizaynli subtitr; false - OpenFilm'ning oddiy subtitri (OpenFilm.BurnSubtitles bo'yicha).</summary>
     public bool Designed { get; set; } = true;
     /// <summary>bold - qalin oq matn, qora kontur, aytilayotgan so'z rangli; box - qorong'i plashka, so'z rangli "tabletka" ichida;
-    /// clean - ixcham, oddiy registr; karaoke - so'zlar aytilishi bilan paydo bo'ladi.</summary>
+    /// clean - ixcham, oddiy registr; karaoke - so'zlar aytilishi bilan paydo bo'ladi; stack - 2 qator, pastkisi katta va rangli (Hormozi);
+    /// editorial - kichik kursiv serif + bitta ulkan kalit so'z; minimal - katta kichik harflar, kontursiz; marker - so'z orqasiga marker;
+    /// neon - rangli porlash.</summary>
     public string Style { get; set; } = "bold";
     /// <summary>Shrift o'lchami ko'paytiruvchisi (0.5-2).</summary>
     public double FontScale { get; set; } = 1.0;
@@ -311,7 +313,8 @@ public sealed class SubtitleSettings
     public string BoxColor { get; set; } = "#111111";
     /// <summary>Subtitr markazi kadr balandligining qayerida (0.5-0.92; 0 - avtomatik: vertikal 0.80, gorizontal 0.86).</summary>
     public double Position { get; set; }
-    /// <summary>Tizim shrifti nomi ("" - Segoe UI).</summary>
+    /// <summary>Subtitr shrifti: HeadlineFonts id'si (montserrat, anton, ...; fayli videoga qo'shiladi) yoki tizim shrifti nomi;
+    /// "" - eski uslublarda Segoe UI, zamonaviy uslublarda Montserrat.</summary>
     public string Font { get; set; } = "";
     /// <summary>
     /// Sahnalardagi matn (sarlavha, kinetik matn, raqam, yorliq) shrifti - HeadlineFonts id'si (fraunces, recursive, rubik-glitch,

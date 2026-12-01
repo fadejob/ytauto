@@ -656,6 +656,8 @@ public sealed partial class JobRunner
             var (w, h) = c.StageSize;
             var maxWords = YtAuto.Core.Text.Captions.WordsPerChunk(c.S.Subtitles, c.Job.Format);
             var chunks = YtAuto.Core.Text.Captions.Chunk(words, maxWords, c.SubtitleMaxChars);
+            foreach (var f in YtAuto.Core.Text.Captions.FontsFor(c.S.Subtitles))
+                HeadlineFonts.WriteFiles(f, Path.Combine(c.FilmDir, YtAuto.Core.Text.Captions.FontDir));
             File.WriteAllText(Path.Combine(c.FilmDir, YtAuto.Core.Text.Captions.PageFile),
                 YtAuto.Core.Text.Captions.BuildPage(chunks, c.S.Subtitles, w, h, duration, c.Job.Format), new UTF8Encoding(false));
             File.WriteAllText(c.FilmHtml, YtAuto.Core.Text.Captions.InsertTrack(File.ReadAllText(c.FilmHtml), duration), new UTF8Encoding(false));

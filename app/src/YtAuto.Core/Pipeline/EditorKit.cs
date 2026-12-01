@@ -17,7 +17,7 @@ public static class EditorKit
         typeof(EditorKit).Assembly.GetManifestResourceNames().Where(n => n.StartsWith(Prefix, StringComparison.Ordinal))
             .Select(n => n[Prefix.Length..].Replace('\\', '/')).OrderBy(n => n, StringComparer.Ordinal).ToList();
 
-    private static Stream Open(string rel) =>
+    internal static Stream Open(string rel) =>
         typeof(EditorKit).Assembly.GetManifestResourceStream(Prefix + rel.Replace('/', '\\'))
         ?? typeof(EditorKit).Assembly.GetManifestResourceStream(Prefix + rel)
         ?? throw new InvalidOperationException("Kit fayli exe ichida topilmadi: " + rel);

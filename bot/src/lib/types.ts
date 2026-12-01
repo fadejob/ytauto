@@ -99,14 +99,16 @@ export type BotConfig = {
   /** Dizaynli subtitr: so'zma-so'z yonadi; uslub, o'lcham, ibora uzunligi, ranglar va joylashuv. */
   subtitles: SubtitleConfig;
 };
-export type SubtitleStyle = "bold" | "box" | "clean" | "karaoke";
+export const SUBTITLE_STYLES = ["bold", "box", "clean", "karaoke", "stack", "editorial", "minimal", "marker", "neon"] as const;
+export type SubtitleStyle = (typeof SUBTITLE_STYLES)[number];
 export type SubtitleConfig = {
   designed: boolean; style: SubtitleStyle; fontScale: number; maxWords: number; uppercase: boolean;
   textColor: string; highlightColor: string; boxColor: string; position: number; font: string;
   /** Sahnalardagi matn (sarlavha, kinetik matn) shrifti; "" - shablon/standart. Subtitrga ta'sir qilmaydi. */
   headlineFont: HeadlineFontId;
 };
-export const HEADLINE_FONT_IDS = ["", "fraunces", "recursive", "rubik-glitch", "shantell-sans"] as const;
+export const HEADLINE_FONT_IDS = ["", "fraunces", "recursive", "rubik-glitch", "shantell-sans",
+  "montserrat", "anton", "poppins", "bangers", "lilita-one", "playfair"] as const;
 export type HeadlineFontId = (typeof HEADLINE_FONT_IDS)[number];
 export type GeminiKeyInfo = { id: string; hint: string };
 /**

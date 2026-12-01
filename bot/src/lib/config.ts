@@ -5,7 +5,7 @@ import { currentAccountId, isGuest, sql } from "./db";
 import { isDemo } from "./demo";
 import { DEFAULT_GEMINI_CHAIN, modelChain } from "./gemini-models";
 import { limitedModels, readUsageDocs } from "./gemini-usage";
-import { HEADLINE_FONT_IDS, type BotConfig, type BotConfigInput, type GeminiKeyInfo } from "./types";
+import { HEADLINE_FONT_IDS, SUBTITLE_STYLES, type BotConfig, type BotConfigInput, type GeminiKeyInfo } from "./types";
 
 const KEY = "config";
 
@@ -48,7 +48,7 @@ const DEF: BotConfig = {
     boxColor: "#111111", position: 0, font: "", headlineFont: "" },
 };
 
-const STYLES = ["bold", "box", "clean", "karaoke"] as const;
+const STYLES = SUBTITLE_STYLES;
 const hex = (v: unknown, d: string) => (typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v) ? v.toUpperCase() : d);
 
 let demoStored: Stored = {};
@@ -300,6 +300,7 @@ export async function saveConfig(input: BotConfigInput): Promise<BotConfig> {
       textColor: hex(input.subtitles.textColor, DEF.subtitles.textColor), highlightColor: hex(input.subtitles.highlightColor, DEF.subtitles.highlightColor),
       boxColor: hex(input.subtitles.boxColor, DEF.subtitles.boxColor),
       position: Math.round(num(input.subtitles.position, 0, 0.92, "Subtitr joyi") * 100) / 100,
+      // Shrift id'si (HEADLINE_FONT_IDS) yoki eski usuldagi tizim shrifti nomi.
       font: String(input.subtitles.font ?? "").replace(/["<>;{}]/g, "").trim().slice(0, 60),
       headlineFont: (HEADLINE_FONT_IDS as readonly string[]).includes(input.subtitles.headlineFont) ? input.subtitles.headlineFont : "",
     } : cur.subtitles,
