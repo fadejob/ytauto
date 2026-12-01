@@ -187,7 +187,7 @@ public sealed class AppServices
             DemoResults = new Media.BotDemoResultSink(Http, DemoAccount, () => (Store as PostgresJobStore)?.Scope),
             // MCP so'ragan avtomatik YouTube chiqarish faqat asosiy hisob kanaliga (mehmon - qo'shimcha token - hisoblariga emas).
             PublishAllowed = () => !Store.InGuestScope,
-            Uploader = Uploader, Resources = Resources, Paths = Paths, Clock = new SystemClock(),
+            Uploader = Uploader, Resources = Resources, ResourceMeter = () => new Stats.JobResourceMeter(), Paths = Paths, Clock = new SystemClock(),
             JobLogFactory = id => new JobLog(id, Paths.RecordDirFor(id), Store, Log),
             RunLog = Log, AppVersion = typeof(AppServices).Assembly.GetName().Version?.ToString() ?? "1.0.0",
             StopBeforeUpload = stopBeforeUpload,

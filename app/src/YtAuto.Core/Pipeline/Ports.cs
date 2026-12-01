@@ -56,6 +56,9 @@ public interface IJobStore
     int CountDemo(DateTimeOffset nowUtc) => 0;
     /// <summary>Tayyor demo video natijasi (Storage yo'llari, JSON) - Update()'dan alohida.</summary>
     void SetDemoResult(long jobId, string json) { }
+    /// <summary>Video xarajat manbalari (jobs.cost_json, <see cref="JobUsage"/>): token va resurs sarfi.</summary>
+    string? GetUsage(long jobId) => null;
+    void SaveUsage(long jobId, string json) { }
 }
 
 public sealed class OwnedProcessRecord

@@ -47,6 +47,8 @@ public sealed class PipelineServices
     public Func<bool>? PublishAllowed { get; init; }
     public required IVideoUploader Uploader { get; init; }
     public required IResourceMonitor Resources { get; init; }
+    /// <summary>Har video uchun CPU/RAM o'lchagich (berilmasa - resurs sarfi yozilmaydi, faqat tokenlar va vaqt).</summary>
+    public Func<IJobResourceMeter>? ResourceMeter { get; init; }
     public required ISecretStore Secrets { get; init; }
     public required IAppPaths Paths { get; init; }
     public required IClock Clock { get; init; }
@@ -118,6 +120,12 @@ public sealed partial class JobRunner
         var log = _x.JobLogFactory(job.Id);
         // Butun ish davomida (snapshot, kanal konteksti, YouTube'ga yuklash) - vazifa bog'langan kanal.
         using var channelScope = _x.Settings.UseChannel(job.ChannelId);
+        // Xarajat hisobi: shu ishga tushishdagi Claude/Gemini tokenlari va kompyuter resurslari oldingilariga qo'shiladi.
+        var usage = LoadUsage(job.Id);
+        using var usageScope = UsageMeter.Begin(usage);
+        IJobResourceMeter? meter = null;
+        try { meter = _x.ResourceMeter?.Invoke(); }
+        catch (Exception e) { _x.RunLog.Debug($"#{job.Id}: resurs o'lchagichini ishga tushirib bo'lmadi: {e.Message}"); }
         _x.RunLog.Info($"Vazifa #{job.Id} band qilindi{(publishNow ? " (HOZIR CHIQARISH)" : "")}: \"{job.Topic}\" (holat {job.Status}, urinishlar {job.RunAttempts}).");
 
         using var cancelCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -222,10 +230,47 @@ public sealed partial class JobRunner
             // Ish tugagan bo'lsa (YouTube'da Scheduled/Published): papkalar va qo'shimchalar o'chiriladi, faqat video + audio qoladi.
             try { PurgeFinishedJob(job); }
             catch (Exception e) { _x.RunLog.Warn($"#{job.Id}: tozalashda xato: {e.Message}"); }
+            SaveUsage(job.Id, usage, meter, sw.Elapsed);
             _x.Store.ReleaseClaim(job.Id, runId);
             summary.Elapsed = sw.Elapsed;
         }
         return summary;
+    }
+
+    private JobUsage LoadUsage(long jobId)
+    {
+        JobUsage u;
+        try { u = JobUsage.FromJson(_x.Store.GetUsage(jobId)); }
+        catch (Exception e) { _x.RunLog.Debug($"#{jobId}: oldingi xarajat ma'lumotini o'qib bo'lmadi: {e.Message}"); u = new(); }
+        u.FirstStartedAtUtc ??= _x.Clock.UtcNow;
+        return u;
+    }
+
+    /// <summary>Ishga tushish natijasini (vaqt, CPU, RAM) qo'shib bazaga yozadi. Xato video natijasiga ta'sir qilmaydi.</summary>
+    private void SaveUsage(long jobId, JobUsage u, IJobResourceMeter? meter, TimeSpan elapsed)
+    {
+        try
+        {
+            lock (u)
+            {
+                if (meter is not null)
+                {
+                    var (cpu, ramGbSec, peak) = meter.Stop();
+                    u.CpuSeconds = Math.Round(u.CpuSeconds + cpu, 1);
+                    u.RamGbSeconds = Math.Round(u.RamGbSeconds + ramGbSec, 1);
+                    u.PeakRamMb = Math.Round(Math.Max(u.PeakRamMb, peak), 0);
+                }
+                u.Runs++;
+                u.WallSeconds = Math.Round(u.WallSeconds + elapsed.TotalSeconds, 0);
+                u.LastFinishedAtUtc = _x.Clock.UtcNow;
+                u.Machine = Environment.MachineName;
+                u.MachineCores = Environment.ProcessorCount;
+                u.MachineRamGb = Math.Round(_x.Resources.TotalRamGb(), 1);
+            }
+            _x.Store.SaveUsage(jobId, u.ToJson());
+        }
+        catch (Exception e) { _x.RunLog.Warn($"#{jobId}: video xarajatini yozib bo'lmadi: {e.Message}"); }
+        finally { try { meter?.Dispose(); } catch { } }
     }
 
     private async Task MonitorCancelAsync(long jobId, string runId, CancellationTokenSource cts)

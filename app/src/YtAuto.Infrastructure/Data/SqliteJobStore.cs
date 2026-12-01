@@ -138,6 +138,14 @@ CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL, 
             Exec(c, "INSERT OR REPLACE INTO app_meta(key,value) VALUES('schema_version','8')", tx);
             tx.Commit();
         }
+        if (version < 9)
+        {
+            // v9: video xarajat manbalari (tokenlar, CPU/RAM, vaqt) - online bazadagi kabi.
+            using var tx = c.BeginTransaction();
+            Exec(c, "ALTER TABLE jobs ADD COLUMN cost_json TEXT", tx);
+            Exec(c, "INSERT OR REPLACE INTO app_meta(key,value) VALUES('schema_version','9')", tx);
+            tx.Commit();
+        }
     }
 
     // ------------------------------------------------------------------ helpers
@@ -381,6 +389,18 @@ RETURNING {JobColumns};
     {
         using var c = Open();
         Exec(c, "UPDATE jobs SET demo_result=$v, updated_at_utc=$now WHERE id=$id", null, ("$v", json), ("$now", Ts(DateTimeOffset.UtcNow)), ("$id", jobId));
+    }
+
+    public string? GetUsage(long jobId)
+    {
+        using var c = Open();
+        return Scalar(c, "SELECT cost_json FROM jobs WHERE id=$id", ("$id", jobId)) as string;
+    }
+
+    public void SaveUsage(long jobId, string json)
+    {
+        using var c = Open();
+        Exec(c, "UPDATE jobs SET cost_json=$v WHERE id=$id", null, ("$v", json), ("$id", jobId));
     }
 
     public bool TryClaim(long jobId, string runId, DateTimeOffset nowUtc)
