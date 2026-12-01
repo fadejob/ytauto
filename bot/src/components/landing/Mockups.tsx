@@ -63,7 +63,7 @@ export function ScreenVideos() {
       <p className={m.sub}>Next one today, 18:00 · in English</p>
       <div className={m.segTabs}><span className={m.segTabOn}>Queued 4</span><span>Making 1</span><span>Live 12</span></div>
       <div className={m.card}>
-        <span className={`${m.chip} ${m.chipAccent}`}>Making · 68%</span>
+        <span className={`${m.chip} ${m.chipAccent} ${m.chipLive}`}>Making · 68%</span>
         <b className={m.title}>How Nvidia became a $3T company</b>
         <StageBar done={2} tone="accent" />
         <span className={m.meta}>16:9 · today 18:00 · male voice</span>
@@ -190,7 +190,7 @@ export function Laptop() {
   const tracks: [string, number[], string][] = [["Video", [1, 1, 1, 1, 1, 1, 1, 1], m.clipInk], ["Voice", [1, 1, 1, 1, 1, 1, 1, 0], m.clipAccent], ["Captions", [1, 0, 1, 1, 0, 1, 1, 1], m.clipSoft], ["Music", [1, 1, 1, 1, 1, 1, 1, 1], m.clipLine], ["SFX", [0, 1, 0, 0, 1, 0, 1, 0], m.clipSoft]];
   const words = "It all started in a Denny's booth in 1993".split(" ");
   return (
-    <div className={m.laptop} aria-hidden>
+    <div className={m.laptop} aria-hidden data-play>
       <div className={m.lid}>
         <div className={m.lscreen}>
           <aside className={m.side}>
@@ -206,6 +206,7 @@ export function Laptop() {
               <span className={m.caption}>{words.map((w, i) => <span key={i} className={i === 5 ? m.wordOn : ""}>{w} </span>)}</span>
             </div>
             <div className={m.timeline}>
+              <span className={m.playLane}><i className={m.playhead} /></span>
               {tracks.map(([l, segs, cls]) => (
                 <div key={l} className={m.track}><span>{l}</span><div>{segs.map((v, i) => <i key={i} className={v ? cls : ""} />)}</div></div>
               ))}
