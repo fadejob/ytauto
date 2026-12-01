@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowLeft, Menu, Send } from "lucide-react";
-import { botUrl, contactEmail, NAV, UPDATED } from "./site";
+import { contactEmail, NAV, TELEGRAM_CONTACT, TELEGRAM_HANDLE, UPDATED } from "./site";
 import s from "./landing.module.css";
 
 /** Logo: ikonka + YTAUTO yozuvi. Mobilda yozuv yashiriladi (faqat ikonka). */
@@ -18,7 +18,6 @@ export function Brand({ href = "/about" }: { href?: string }) {
 export function SiteNav({ back }: { back?: boolean }) {
   // Huquqiy sahifalardan bo'lim havolalari bosh sahifaga olib boradi.
   const base = back ? "/about" : "";
-  const bot = botUrl();
   return (
     <header className={s.nav}>
       <div className={s.navInner}>
@@ -31,14 +30,14 @@ export function SiteNav({ back }: { back?: boolean }) {
               {NAV.map((n) => <a key={n.href} href={base + n.href}>{n.label}</a>)}
             </nav>
             <div className={s.navActions}>
-              <a href={bot} className={s.signIn}>Sign in</a>
-              <a href={bot} className={`${s.btn} ${s.btnSm}`}>Get started</a>
+              <a href={TELEGRAM_CONTACT} className={s.signIn}>Sign in</a>
+              <a href={TELEGRAM_CONTACT} className={`${s.btn} ${s.btnSm}`}>Get started</a>
             </div>
             <details className={s.mobileMenu}>
               <summary aria-label="Open menu"><Menu size={24} /></summary>
               <div className={s.mobilePanel}>
                 {NAV.map((n) => <a key={n.href} href={base + n.href}>{n.label}</a>)}
-                <a href={bot} className={`${s.btn} ${s.btnBlock}`}>Get started</a>
+                <a href={TELEGRAM_CONTACT} className={`${s.btn} ${s.btnBlock}`}>Get started</a>
               </div>
             </details>
           </>
@@ -51,7 +50,6 @@ export function SiteNav({ back }: { back?: boolean }) {
 export function SiteFooter({ onLanding }: { onLanding?: boolean }) {
   const base = onLanding ? "" : "/about";
   const email = contactEmail();
-  const bot = botUrl();
   return (
     <footer className={s.footer}>
       <div className={s.container}>
@@ -69,7 +67,7 @@ export function SiteFooter({ onLanding }: { onLanding?: boolean }) {
               <h4>Help</h4>
               <Link href={`${base}#faq`}>FAQ</Link>
               {email ? <a href={`mailto:${email}`}>Contact</a> : null}
-              <a href={bot}><Send size={14} /> Telegram</a>
+              <a href={TELEGRAM_CONTACT}><Send size={14} /> {TELEGRAM_HANDLE}</a>
             </div>
             <div>
               <h4>Legal</h4>

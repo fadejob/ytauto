@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { SiteFooter, SiteNav } from "@/components/landing/Chrome";
-import { botUrl, contactEmail, UPDATED } from "@/components/landing/site";
+import { contactEmail, TELEGRAM_CONTACT, TELEGRAM_HANDLE, UPDATED } from "@/components/landing/site";
 import s from "@/components/landing/landing.module.css";
 
 /**
@@ -10,10 +10,10 @@ import s from "@/components/landing/landing.module.css";
 
 export { UPDATED };
 
-/** Aloqa: CONTACT_EMAIL (server env) - bo'lmasa Telegram bot. */
+/** Aloqa: Telegram (asosiy) va CONTACT_EMAIL (server env, bo'lsa). */
 export function Contact() {
   const email = contactEmail();
-  return email ? <a href={`mailto:${email}`}>{email}</a> : <a href={botUrl()}>a message to the YtAuto Telegram bot</a>;
+  return <><a href={TELEGRAM_CONTACT}>Telegram {TELEGRAM_HANDLE}</a>{email ? <> or <a href={`mailto:${email}`}>{email}</a></> : null}</>;
 }
 
 export type LegalSection = { id: string; title: string; body: ReactNode };

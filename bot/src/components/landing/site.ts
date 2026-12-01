@@ -2,11 +2,9 @@
 
 export const UPDATED = "1 December 2026";
 
-/** Telegram bot havolasi: TELEGRAM_BOT_USERNAME (server env). Bo'lmasa - t.me bosh sahifasi. */
-export function botUrl(): string {
-  const bot = process.env.TELEGRAM_BOT_USERNAME?.trim().replace(/^@/, "");
-  return bot ? `https://t.me/${bot}` : "https://t.me/";
-}
+/** Barcha CTA, aloqa va savollar uchun yagona Telegram manzil (egasi bilan to'g'ridan-to'g'ri yozishma). */
+export const TELEGRAM_CONTACT = "https://t.me/jamshid_xamroyev";
+export const TELEGRAM_HANDLE = "@jamshid_xamroyev";
 
 /** Aloqa emaili: CONTACT_EMAIL (server env; Google OAuth Branding talab qiladi). */
 export function contactEmail(): string | undefined {

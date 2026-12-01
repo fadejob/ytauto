@@ -123,3 +123,20 @@
 .clipAccent { background: var(--accent); }
 .clipSoft { background: #bdb3a5; }
 .clipLine { background: var(--line); }
+
+/* ---------- harakat: "jarayon ketmoqda" (faqat motion ruxsat bo'lsa) */
+@media (prefers-reduced-motion: no-preference) {
+  /* hozirgi bosqich bo'lagi to'lib boradi */
+  .segNow { position: relative; overflow: hidden; background: var(--accent-soft); }
+  .segNow::after { content: ""; position: absolute; inset: 0; background: var(--accent); transform-origin: left; animation: segFill 2.8s cubic-bezier(.4, 0, .2, 1) infinite; }
+  .chipLive::before { animation: dotPulse 1.4s ease-in-out infinite; }
+  /* noutbuk timeline'ida playhead */
+  .timeline { position: relative; }
+  .playLane { position: absolute; top: 8px; bottom: 8px; left: 82px; right: 12px; pointer-events: none; }
+  .playhead { position: absolute; top: 0; bottom: 0; left: 0; width: 2px; border-radius: 2px; background: var(--ink); box-shadow: 0 0 0 3px rgba(240, 165, 58, .35);
+    animation: playhead 7s linear infinite; animation-play-state: paused; }
+  .laptop[data-in] .playhead { animation-play-state: running; }
+}
+@keyframes segFill { 0% { transform: scaleX(0); opacity: 1; } 75% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
+@keyframes dotPulse { 50% { transform: scale(1.6); opacity: .5; } }
+@keyframes playhead { from { left: 0; } to { left: 100%; } }
