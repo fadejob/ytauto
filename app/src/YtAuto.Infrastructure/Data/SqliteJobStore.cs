@@ -1046,6 +1046,7 @@ public sealed class SqliteSettingsStore : ISettingsStore
                 // Sifatli stok foto manbalari (bepul kalitlar): bo'lmasa Openverse/Wikimedia ishlatiladi.
                 s.Visuals.PexelsApiKey = vis["pexelsApiKey"] is System.Text.Json.Nodes.JsonValue pk && pk.TryGetValue<string>(out var pkv) ? pkv.Trim() : "";
                 s.Visuals.PixabayApiKey = vis["pixabayApiKey"] is System.Text.Json.Nodes.JsonValue xk && xk.TryGetValue<string>(out var xkv) ? xkv.Trim() : "";
+                s.Visuals.UnsplashAccessKey = vis["unsplashAccessKey"] is System.Text.Json.Nodes.JsonValue uk && uk.TryGetValue<string>(out var ukv) ? ukv.Trim() : "";
                 // Jonli manbalar (bazasiz): fotolar, 3D ikonlar va aylanadigan 3D modellar.
                 if (vis["liveAssets"] is System.Text.Json.Nodes.JsonValue la && la.TryGetValue<bool>(out var lav)) s.Visuals.LiveAssets = lav;
                 if (vis["max3dModels"] is System.Text.Json.Nodes.JsonValue m3 && m3.TryGetValue<int>(out var m3v)) s.Visuals.Max3dModels = Math.Clamp(m3v, 0, 8);

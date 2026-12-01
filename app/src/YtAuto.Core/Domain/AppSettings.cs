@@ -251,6 +251,8 @@ public sealed class VisualSettings
     [JsonIgnore] public string PexelsApiKey { get; set; } = "";
     /// <summary>Pixabay API kaliti (bepul, bot: config.visuals). Saqlanmaydi/snapshotga tushmaydi (JsonIgnore).</summary>
     [JsonIgnore] public string PixabayApiKey { get; set; } = "";
+    /// <summary>Unsplash Access Key (bepul, bot: config.visuals; Secret key kerak emas). Saqlanmaydi/snapshotga tushmaydi (JsonIgnore).</summary>
+    [JsonIgnore] public string UnsplashAccessKey { get; set; } = "";
     /// <summary>Bitta videoga ko'pi bilan nechta rasm/ikon.</summary>
     public int MaxMedia { get; set; } = 16;
     /// <summary>
@@ -268,12 +270,12 @@ public sealed class VisualSettings
     /// </summary>
     public bool AssetLibrary { get; set; } = true;
     /// <summary>
-    /// Video paytida jonli ko'p manbali qidiruv (oldindan to'ldirilgan baza shart emas): Wikimedia/NASA fotolari, 3D ikonlar
-    /// (3dicons, Icons8 3D Fluency) va sahnada aylanadigan haqiqiy 3D modellar (Poly Haven, Objaverse).
+    /// Video paytida jonli ko'p manbali qidiruv (oldindan to'ldirilgan baza shart emas): Unsplash/Wikimedia/PD12M/Met/NASA fotolari,
+    /// 3D ikonlar (3dicons, 3D emoji, Icons8 3D Fluency), fonsiz buyumlar (s3od) va sahnada aylanadigan 3D modellar (Poly Haven, Objaverse).
     /// </summary>
     public bool LiveAssets { get; set; } = true;
     /// <summary>Bitta videoga ko'pi bilan nechta aylanadigan 3D model (0 - 3D model ishlatilmaydi).</summary>
-    public int Max3dModels { get; set; } = 4;
+    public int Max3dModels { get; set; } = 6;
     /// <summary>
     /// Shablon kadrlaridan Gemini dizayn qo'llanmasi (STYLE_GUIDE.md) yaratiladi va Claude'ga beriladi. Majburiy: botda ko'rsatilmaydi va
     /// bot qiymati e'tiborga olinmaydi (TemplateMotionGuide va OpenFilmStock ham) - faqat ichki sinovlar o'chirishi mumkin.

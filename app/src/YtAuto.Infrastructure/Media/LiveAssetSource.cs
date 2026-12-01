@@ -14,7 +14,8 @@ namespace YtAuto.Infrastructure.Media;
 public sealed record LiveHit(
     string Provider, string Kind, string Title, string Url, string Preview, int Width, int Height, bool HasAlpha,
     string License, string Author, string Page, bool NeedsCredit, string Credit = "",
-    IReadOnlyList<(string Rel, string Url)>? Extra = null, IReadOnlyList<string>? Fallbacks = null);
+    IReadOnlyList<(string Rel, string Url)>? Extra = null, IReadOnlyList<string>? Fallbacks = null,
+    Func<CancellationToken, Task>? OnUsed = null);
 
 /// <summary>Bitta jonli manba: sahna so'zlari bo'yicha nomzodlar (yuklamaydi).</summary>
 public interface ILiveProvider
@@ -26,8 +27,10 @@ public interface ILiveProvider
 /// <summary>
 /// Video tayyorlanayotganda, oldindan to'ldirilgan bazasiz, sahna turiga qarab bir nechta manbadan nomzodlar:
 /// <list type="bullet">
-/// <item>fotolar/diagrammalar - Wikimedia Commons (avval Quality/Featured/Valued; CC0, PD, CC BY; odamlar va cheklangan fayllar olinmaydi), NASA;</item>
-/// <item>3D ikonlar (shaffof) - 3dicons (CC0), Icons8 3D Fluency (bepul, havola bilan: tavsifga yoziladi);</item>
+/// <item>fotolar/diagrammalar - Unsplash (kalit bo'lsa), Wikimedia Commons (avval Quality/Featured/Valued; CC0, PD, CC BY; odamlar va
+/// cheklangan fayllar olinmaydi), PD12M va Met muzeyi (HF datasetlari, CC0 - tarixiy sahnalarda birinchi), NASA;</item>
+/// <item>3D ikonlar - 3dicons (CC0), 3D emoji (HF, oq fonda), Icons8 3D Fluency (bepul, havola bilan: tavsifga yoziladi);</item>
+/// <item>fondan ajratilgan buyumlar (shaffof PNG) - nobg/s3od-rgba (HF, faqat rgba qismi);</item>
 /// <item>haqiqiy 3D modellar (sahnada aylanadi, kit/model3d.js) - Poly Haven (CC0) va Objaverse (Sketchfab, CC BY / CC0).</item>
 /// </list>
 /// Fayllar faqat shu manbalarning hostlaridan https orqali yuklanadi. Natija OpenFilm stok natijasi shaklida.
@@ -39,27 +42,30 @@ public sealed class LiveAssetSource : IStockMediaSource, IMaxModels
     private static readonly string[] AllowedHostSuffixes =
     {
         ".wikimedia.org", ".nasa.gov", ".supabase.co", ".icons8.com", ".sketchfab.com", ".huggingface.co", ".hf.co", ".polyhaven.org", ".polyhaven.com",
+        ".metmuseum.org", ".unsplash.com", ".pd12m.s3.us-west-2.amazonaws.com",
     };
     private readonly HttpClient _http;
-    private readonly IReadOnlyList<ILiveProvider> _photos, _icons, _models;
+    private readonly IReadOnlyList<ILiveProvider> _photos, _icons, _objects, _models;
     /// <summary>Bitta videoga ko'pi bilan nechta 3D model (har biri WebGL konteksti va bir necha MB).</summary>
     public int MaxModels { get; set; } = 4;
     /// <summary>Bir vaqtda nechta sahna uchun qidiriladi (manbalarning so'rov limitiga ehtiyotkor son).</summary>
     public int Parallelism { get; set; } = 4;
     private static string Short(string s) => s.Length > 140 ? s[..140] + "…" : s;
 
-    public LiveAssetSource(string cacheDir, HttpClient? http = null)
+    /// <param name="unsplashKey">Unsplash Access Key (botdan; bo'sh bo'lsa Unsplash ishlatilmaydi).</param>
+    public LiveAssetSource(string cacheDir, HttpClient? http = null, Func<string>? unsplashKey = null)
     {
         _http = http ?? CreateHttp();
-        var wiki = new WikimediaLive(_http);
-        _photos = new ILiveProvider[] { wiki, new NasaLive(_http) };
-        _icons = new ILiveProvider[] { new ThreeDIconsLive(_http), new Icons8ThreeDLive(_http) };
+        _photos = new ILiveProvider[] { new UnsplashLive(_http, unsplashKey ?? (() => "")), new WikimediaLive(_http), new Pd12mLive(_http), new MetMuseumLive(_http), new NasaLive(_http) };
+        _icons = new ILiveProvider[] { new ThreeDIconsLive(_http), new Emoji3dLive(_http), new Icons8ThreeDLive(_http) };
+        _objects = new ILiveProvider[] { new S3odCutoutLive(_http, cacheDir) };
         _models = new ILiveProvider[] { new PolyHavenModels(_http), new ObjaverseModels(_http, cacheDir) };
     }
 
     /// <summary>Sinov uchun: manbalarni tashqaridan berish.</summary>
-    internal LiveAssetSource(HttpClient http, IReadOnlyList<ILiveProvider> photos, IReadOnlyList<ILiveProvider> icons, IReadOnlyList<ILiveProvider> models)
-    { _http = http; _photos = photos; _icons = icons; _models = models; }
+    internal LiveAssetSource(HttpClient http, IReadOnlyList<ILiveProvider> photos, IReadOnlyList<ILiveProvider> icons, IReadOnlyList<ILiveProvider> models,
+        IReadOnlyList<ILiveProvider>? objects = null)
+    { _http = http; _photos = photos; _icons = icons; _models = models; _objects = objects ?? Array.Empty<ILiveProvider>(); }
 
     internal static HttpClient CreateHttp()
     {
@@ -80,19 +86,41 @@ public sealed class LiveAssetSource : IStockMediaSource, IMaxModels
         return u.Scheme == Uri.UriSchemeHttps && AllowedHostSuffixes.Any(s => ("." + u.Host).EndsWith(s, StringComparison.OrdinalIgnoreCase));
     }
 
-    /// <summary>Sahna turiga qarab: nechta foto, 3D ikon va 3D model so'raladi.</summary>
-    internal static (int Photos, int Icons, int Models) Mix(string sceneType, int elements)
+    /// <summary>
+    /// Sahna turiga qarab: nechta foto, 3D ikon, fonsiz buyum (cutout) va 3D model so'raladi. Zerikarli "faqat foto" o'rniga deyarli har
+    /// sahnada 3D ikon/buyum nomzodlari bo'ladi: kollaj - asosan qatlamlanadigan buyumlar, tushuntirish - ikonlar bilan, hero - 3D obyekt.
+    /// </summary>
+    internal static (int Photos, int Icons, int Objects, int Models) Mix(string sceneType, int elements)
     {
         var want = SceneTypes.CandidatesFor(sceneType, elements);
         return SceneTypes.Normalize(sceneType) switch
         {
-            SceneTypes.Collage => (2, Math.Max(4, want), 1),
-            SceneTypes.Comparison => (Math.Max(2, want / 2), Math.Max(2, want / 2), 1),
-            SceneTypes.Explainer => (Math.Max(3, want), 1, 0),
-            SceneTypes.Mockup => (Math.Max(3, want), 0, 0),
-            SceneTypes.Typography => (1, 1, 0),
-            _ => (Math.Max(3, want), 1, 1), // hero: katta real foto yoki aylanadigan 3D obyekt
+            SceneTypes.Collage => (1, Math.Max(3, want / 2), Math.Max(4, want), 1),
+            SceneTypes.Comparison => (Math.Max(2, want / 2), Math.Max(2, want / 2), 2, 1),
+            SceneTypes.Explainer => (Math.Max(2, want - 1), 2, 1, 0),
+            SceneTypes.Mockup => (Math.Max(3, want), 0, 0, 0),
+            SceneTypes.Typography => (0, 2, 1, 0),
+            _ => (Math.Max(2, want), 1, 2, 1), // hero: katta real foto, fonsiz buyum yoki aylanadigan 3D obyekt
         };
+    }
+
+    private static HashSet<string>? _historyWords;
+
+    /// <summary>Tarixiy/vintage sahna: fotolar avval PD12M va Met muzeyidan (arxiv fotolar, gravyuralar, muzey buyumlari).</summary>
+    internal static bool IsHistory(StockRequest req) =>
+        Words(req.SearchTerms).Overlaps(_historyWords ??= Words(new[]
+        {
+            "history historical ancient medieval vintage antique archive archival old empire kingdom king queen emperor pharaoh viking vikings " +
+            "roman rome greek egypt egyptian ottoman samurai knight castle war battle soldier army revolution century dynasty museum artifact " +
+            "manuscript engraving map explorer colonial victorian renaissance 1800s 1900s",
+        })) || req.SearchTerms.Any(t => System.Text.RegularExpressions.Regex.IsMatch(t, @"\b1[0-9]{3}s?\b"));
+
+    /// <summary>Foto manbalari tartibi: koinot - NASA, tarix - PD12M/Met, qolgani - Unsplash, Wikimedia, PD12M, Met, NASA.</summary>
+    internal IReadOnlyList<ILiveProvider> PhotoOrder(StockRequest req)
+    {
+        if (IsSpace(req)) return _photos.OrderBy(p => p.Name == "nasa" ? 0 : 1).ToList();
+        if (IsHistory(req)) return _photos.OrderBy(p => p.Name switch { "pd12m" => 0, "met" => 1, "wikimedia" => 2, _ => 3 }).ToList();
+        return _photos;
     }
 
     public async Task<StockCandidates> FetchAsync(IReadOnlyList<StockRequest> scenes, string workDir, StockOptions options, IJobLog log, CancellationToken ct)
@@ -122,7 +150,7 @@ public sealed class LiveAssetSource : IStockMediaSource, IMaxModels
         await Parallel.ForEachAsync(plan, new ParallelOptions { MaxDegreeOfParallelism = Parallelism, CancellationToken = ct }, async (item, token) =>
         {
             var (req, scene) = item;
-            var (np, ni, _) = Mix(scene.SceneType, req.Elements);
+            var (np, ni, no, _) = Mix(scene.SceneType, req.Elements);
             var nm = modelQuota[req.Id];
             var dir = Path.Combine(workDir, req.Id);
             Directory.CreateDirectory(dir);
@@ -164,12 +192,14 @@ public sealed class LiveAssetSource : IStockMediaSource, IMaxModels
             }
             if (nm > 0) await Take(_models, nm).ConfigureAwait(false);
             if (ni > 0) await Take(_icons, ni).ConfigureAwait(false);
-            if (np > 0) await Take(IsSpace(req) ? _photos.OrderBy(p => p.Name == "nasa" ? 0 : 1).ToList() : _photos, np).ConfigureAwait(false);
+            if (no > 0) await Take(_objects, no).ConfigureAwait(false);
+            if (np > 0) await Take(PhotoOrder(req), np).ConfigureAwait(false);
             if (scene.Candidates.Count == 0) lock (gate) scene.Notes.Add("jonli manbalarda mos rasm topilmadi");
         }).ConfigureAwait(false);
         var all = result.Scenes.SelectMany(s => s.Candidates).ToList();
         log.Info($"Jonli manbalar: {result.Scenes.Count(s => s.Candidates.Count > 0)}/{result.Scenes.Count} sahnaga {all.Count} ta nomzod " +
-                 $"({all.Count(x => x.Kind == "photo")} foto, {all.Count(x => x.Kind == "icon3d")} 3D ikon, {all.Count(x => x.Type == StockTypes.Model)} 3D model; " +
+                 $"({all.Count(x => x.Kind == "photo")} foto, {all.Count(x => x.Kind is "icon3d" or Emoji3dLive.Kind)} 3D ikon, " +
+                 $"{all.Count(x => x.Kind == AssetKinds.Cutout)} fonsiz buyum, {all.Count(x => x.Type == StockTypes.Model)} 3D model; " +
                  $"{string.Join(", ", all.GroupBy(x => x.Provider).Select(g => $"{g.Key.Replace("live:", "")} {g.Count()}"))}), {sw.Elapsed.TotalSeconds:0}s.", "Media");
         if (errors.Count > 0)
             log.Warn("Jonli manbalar xatolari: " + string.Join("; ", errors.Select(e => $"{e.Key} {e.Value.Count} marta ({Short(e.Value.First)})")), "Media");
@@ -214,6 +244,9 @@ public sealed class LiveAssetSource : IStockMediaSource, IMaxModels
                 catch (Exception e) when (e is not OperationCanceledException) { last = e; }
             }
             if (last is not null) throw last;
+            // Manba qoidasi (Unsplash): rasm ishlatilganda yuklab olish hisobga yoziladi. Xatosi rasmni bekor qilmaydi.
+            if (h.OnUsed is { } used)
+                try { await used(ct).ConfigureAwait(false); } catch (Exception e) when (e is not OperationCanceledException) { }
             return new StockCandidate
             {
                 Type = StockTypes.Image, File = path, Width = h.Width, Height = h.Height, Provider = "live:" + h.Provider, Kind = h.Kind,

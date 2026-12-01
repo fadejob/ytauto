@@ -40,12 +40,13 @@ public class LiveAndCaptionsTests
         "", new[] { ("model.bin", $"https://dl.polyhaven.org/{id}/model.bin"), ("textures/diff.jpg", $"https://dl.polyhaven.org/{id}/diff.jpg") });
 
     [Fact]
-    public void Mix_SceneTypeDecidesPhotosIconsModels()
+    public void Mix_SceneTypeDecidesPhotosIconsObjectsModels()
     {
-        Assert.Equal((2, 7, 1), LiveAssetSource.Mix("collage", 3));
-        Assert.Equal((3, 1, 1), LiveAssetSource.Mix("hero", 1));
-        Assert.Equal((5, 1, 0), LiveAssetSource.Mix("explainer", 2));
-        Assert.Equal((1, 1, 0), LiveAssetSource.Mix("typography", 0));
+        Assert.Equal((1, 3, 7, 1), LiveAssetSource.Mix("collage", 3));
+        Assert.Equal((3, 1, 2, 1), LiveAssetSource.Mix("hero", 1));
+        Assert.Equal((4, 2, 1, 0), LiveAssetSource.Mix("explainer", 2));
+        Assert.Equal((0, 2, 1, 0), LiveAssetSource.Mix("typography", 0));
+        Assert.Equal(0, LiveAssetSource.Mix("mockup", 2).Objects); // ilova ekrani - buyum emas
     }
 
     [Fact]
@@ -62,8 +63,8 @@ public class LiveAndCaptionsTests
 
         var s1 = r.Scenes[0];
         Assert.Single(s1.Candidates, x => x.Type == StockTypes.Model);          // kollajga bitta model
-        Assert.Equal(7, s1.Candidates.Count(x => x.Kind == "icon3d"));
-        Assert.Equal(2, s1.Candidates.Count(x => x.Kind == "photo"));
+        Assert.Equal(3, s1.Candidates.Count(x => x.Kind == "icon3d"));
+        Assert.Equal(1, s1.Candidates.Count(x => x.Kind == "photo"));
         var m = s1.Candidates.Single(x => x.Type == StockTypes.Model);
         Assert.True(File.Exists(m.File));
         Assert.True(File.Exists(Path.Combine(Path.GetDirectoryName(m.File)!, "model.bin")));
@@ -96,7 +97,11 @@ public class LiveAndCaptionsTests
                      "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-001/x.glb", "https://cas-bridge.xethub.hf.co/x", "https://dl.polyhaven.org/a.gltf",
                      "https://bvconuycpdvgzbvbkijl.supabase.co/storage/v1/object/public/sizes/x/dynamic/400/color.webp", "https://media.sketchfab.com/models/x/thumb.jpeg" })
             Assert.True(LiveAssetSource.Allowed(new Uri(ok)), ok);
-        foreach (var bad in new[] { "http://upload.wikimedia.org/a.jpg", "https://evil-hf.co/x", "https://huggingface.co.evil.com/x", "https://example.com/a.jpg" })
+        foreach (var ok in new[] { "https://datasets-server.huggingface.co/assets/nobg/s3od-rgba/--/x/rgba/image.png?Expires=1", "https://images.metmuseum.org/CRDImages/ad/original/1.jpg",
+                     "https://images.unsplash.com/photo-1?w=2400", "https://pd12m.s3.us-west-2.amazonaws.com/images/x.jpeg" })
+            Assert.True(LiveAssetSource.Allowed(new Uri(ok)), ok);
+        foreach (var bad in new[] { "http://upload.wikimedia.org/a.jpg", "https://evil-hf.co/x", "https://huggingface.co.evil.com/x", "https://example.com/a.jpg",
+                     "https://other.s3.us-west-2.amazonaws.com/x.jpg", "https://metmuseum.org.evil.com/a.jpg" })
             Assert.False(LiveAssetSource.Allowed(new Uri(bad)), bad);
     }
 

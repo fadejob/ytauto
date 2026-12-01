@@ -57,7 +57,18 @@ public class StockPhotoTests
                     }),
                 }.ToJsonString()),
                 "commons.wikimedia.org" => Json("{}"),
-                "images.pexels.com" or "cdn.pixabay.com" or "live.staticflickr.com" => new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(Jpeg) },
+                "api.unsplash.com" when u.AbsolutePath == "/search/photos" => Json(new JsonObject
+                {
+                    ["results"] = new JsonArray(new JsonObject
+                    {
+                        ["width"] = 5000, ["height"] = 3300, ["alt_description"] = "card terminal on a shop counter",
+                        ["urls"] = new JsonObject { ["raw"] = "https://images.unsplash.com/photo-9?ixid=a" },
+                        ["user"] = new JsonObject { ["name"] = "Dee", ["links"] = new JsonObject { ["html"] = "https://unsplash.com/@dee" } },
+                        ["links"] = new JsonObject { ["html"] = "https://unsplash.com/photos/9", ["download_location"] = "https://api.unsplash.com/photos/9/download?ixid=a" },
+                    }),
+                }.ToJsonString()),
+                "api.unsplash.com" => Json("{}"),
+                "images.pexels.com" or "cdn.pixabay.com" or "live.staticflickr.com" or "images.unsplash.com" => new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(Jpeg) },
                 _ => new HttpResponseMessage(HttpStatusCode.NotFound),
             });
         }
@@ -97,13 +108,26 @@ public class StockPhotoTests
     }
 
     [Fact]
+    public async Task Unsplash_WhenOnlyItsKey_CreditedAndDownloadReported()
+    {
+        var (m, web, _) = await Fetch(Photos("card terminal"), new StockPhotoKeys("", "", "unsplash-key-123456"));
+        var a = Assert.Single(m.Assets);
+        Assert.Equal(("unsplash", "Unsplash License", true, "Dee"), (a.Provider, a.License, a.NeedsCredit, a.Author));
+        var search = web.Requests.First(r => r.RequestUri!.AbsolutePath == "/search/photos");
+        Assert.Equal("Client-ID unsplash-key-123456", search.Headers.Authorization!.ToString());
+        Assert.DoesNotContain("unsplash-key", search.RequestUri!.ToString());
+        Assert.Contains(web.Requests, r => r.RequestUri!.AbsolutePath == "/photos/9/download");
+        Assert.Equal(0, web.Count("api.openverse.org"));
+    }
+
+    [Fact]
     public async Task NoKeys_SkipsStockSites_UsesOpenverse()
     {
         var (m, web, log) = await Fetch(Photos("card terminal"), StockPhotoKeys.None);
         Assert.Equal("openverse", Assert.Single(m.Assets).Provider);
         Assert.Equal(0, web.Count("api.pexels.com"));
         Assert.Equal(0, web.Count("pixabay.com"));
-        Assert.Contains(log.Lines, l => l.Contains("openverse → wikimedia") && l.Contains("Pexels/Pixabay"));
+        Assert.Contains(log.Lines, l => l.Contains("openverse → wikimedia") && l.Contains("Pexels/Unsplash/Pixabay"));
     }
 
     [Fact]
