@@ -71,8 +71,9 @@ internal static class HfDatasets
 /// <summary>
 /// nobg/s3od-rgba (~140 ming, ImageNet'ning ~1000 kategoriyasi): fondan ajratilgan obyektlar - faqat `rgba` ustuni (shaffof PNG,
 /// buyumning o'zi) olinadi. Moslik `category` bo'yicha (caption ba'zan asl kadrni tasvirlaydi, obyektni emas).
-/// Kategoriya indeksi ILOVA ICHIDA (s3od-categories.tsv.gz: 13 ta parquet faylning 24,6 ming qatori, har kategoriyaga ~22 variant;
-/// bir marta parquet'dan CDN orqali tuzilgan). Ish paytida HF'ga faqat tanlangan qator uchun /rows?length=1 so'rovi ketadi: HF qidiruv
+/// Kategoriya indeksi ILOVA ICHIDA (s3od-categories.tsv.gz: 25 ta parquet faylning 37,3 ming qatori, har kategoriyaga ~35 variant;
+/// bir marta parquet'dan CDN orqali tuzilgan). Sun'iy datasetda `category` yorlig'i ko'pincha noto'g'ri ("chest" qatorlarida gorilla,
+/// o'rgimchak...), `caption` esa to'g'ri: indeksga faqat caption kategoriyaning asosiy so'zini aytgan qatorlar olingan (79%). Ish paytida HF'ga faqat tanlangan qator uchun /rows?length=1 so'rovi ketadi: HF qidiruv
 /// indeksi bu datasetda «sovuq», indeksni /rows bilan qurish esa yuzlab so'rov - HF IP'ni bloklaydi (429).
 /// Litsenziya: dataset MIT tegli, lekin rasmlar FLUX bilan sun'iy yaratilgan va tijoriy foydalanish dataset egasi tomonidan tasdiqlanmagan.
 /// </summary>
@@ -117,7 +118,18 @@ internal sealed class S3odCutoutLive(HttpClient http) : ILiveProvider
 
     /// <summary>Kategoriyasi sahnaga mos qatorlar: nomi sahna so'zlari ichida ("treasure chest" ⊇ "chest") yoki sahna so'rovi kategoriyada.</summary>
     internal static IEnumerable<int> Match(IReadOnlyList<(int Row, string Category)> index, StockRequest req) =>
-        index.Where(x => HfDatasets.NameFits(x.Category, req) || LiveAssetSource.Relevant(x.Category.Replace('_', ' '), req)).Select(x => x.Row);
+        index.Where(x => Fits(x.Category, req)).Select(x => x.Row);
+
+    /// <summary>
+    /// Kategoriya sahna so'zlari ichida ("treasure chest" ⊇ "chest") yoki sahna so'rovi to'liq kategoriyada ("camera" ⊂ "reflex camera").
+    /// Bitta kalit so'z yetmaydi: "x-ray" → "ray" "electric ray" (skat baliq)ni olib kelardi.
+    /// </summary>
+    internal static bool Fits(string category, StockRequest req)
+    {
+        if (HfDatasets.NameFits(category, req)) return true;
+        var q = LiveAssetSource.Words(new[] { req.Query });
+        return q.Count > 0 && q.IsSubsetOf(LiveAssetSource.Words(new[] { category.Replace('_', ' ') }));
+    }
 
     internal static IReadOnlyList<(int Row, string Category)> Parse(IEnumerable<string> lines) =>
         lines.Select(l => l.Split('\t')).Where(p => p.Length == 2 && int.TryParse(p[0], out _)).Select(p => (int.Parse(p[0]), p[1])).ToList();
@@ -125,7 +137,7 @@ internal sealed class S3odCutoutLive(HttpClient http) : ILiveProvider
     internal static LiveHit? ToHit(JsonObject row, StockRequest req)
     {
         var cat = LiveAssetSource.Str(row["category"]).Replace('_', ' ').Trim();
-        if (cat.Length == 0 || !(HfDatasets.NameFits(cat, req) || LiveAssetSource.Relevant(cat, req))) return null;
+        if (cat.Length == 0 || !Fits(cat, req)) return null;
         var (src, w, h) = HfDatasets.Image(row["rgba"]); // faqat fonsiz qism: image (asl kadr) va mask olinmaydi
         if (!src.StartsWith("https://", StringComparison.Ordinal) || Math.Max(w, h) < 512) return null;
         return new LiveHit("s3od", AssetKinds.Cutout, cat, src, "", w, h, true, License, "S3OD (okupyn/s3od_dataset) / nobg", Page, false);
@@ -203,10 +215,16 @@ internal sealed class MetMuseumLive(HttpClient http) : ILiveProvider
         return list.Take(want).ToList();
     }
 
-    /// <summary>Rasmiy API: qidiruv (faqat rasmlilar) → har obyekt alohida. Maydon nomlari dataset bilan bir xil.</summary>
+    /// <summary>
+    /// Rasmiy API: qidiruv (faqat rasmlilar) → har obyekt alohida. Maydon nomlari dataset bilan bir xil. v1/search 2026-10-01 da yopilgan
+    /// (410) - v1.1/search (sahifali, limit bilan).
+    /// </summary>
+    internal static string OfficialSearchUrl(string query, int max) =>
+        $"https://collectionapi.metmuseum.org/public/collection/v1.1/search?hasImages=true&limit={Math.Clamp(max, 3, 15)}&q={Uri.EscapeDataString(query)}";
+
     private async Task<List<JsonObject>> OfficialAsync(string query, int max, CancellationToken ct)
     {
-        var s = await LiveAssetSource.JsonAsync(http, $"{Api}/search?hasImages=true&q={Uri.EscapeDataString(query)}", ct).ConfigureAwait(false);
+        var s = await LiveAssetSource.JsonAsync(http, OfficialSearchUrl(query, max), ct).ConfigureAwait(false);
         var ids = (s?["objectIDs"] as JsonArray)?.Select(x => (int?)x).OfType<int>().Take(Math.Clamp(max, 3, 15)).ToList() ?? new();
         var rows = new List<JsonObject>();
         foreach (var id in ids)
