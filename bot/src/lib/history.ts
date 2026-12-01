@@ -1,6 +1,7 @@
 import "server-only";
 import { sql } from "./db";
-import { demoLogs, demoRuns, isDemo } from "./demo";
+import { pricingInfo, priceVideo, type CostsResponse, type JobUsage } from "./costs";
+import { demoCosts, demoLogs, demoRuns, isDemo } from "./demo";
 import type { JobLogs, RunStats, WorkerRun } from "./types";
 
 function parseStats(v: string | null): RunStats | null {
@@ -42,4 +43,18 @@ export async function getJobLogs(id: number, limit = 400): Promise<JobLogs | nul
     events: events.map((e) => ({ id: e.id as number, at: (e.at_utc as Date).toISOString(), level: e.level as string, stage: (e.stage as string | null) ?? null, message: e.message as string })),
     stages: stages.map((s) => ({ stage: s.stage as number, state: s.state as number, attempts: s.attempts as number, durationMs: s.duration_ms as number | null, error: (s.error_message as string | null) ?? null })),
   };
+}
+
+/** Har video xarajati (desktop yozgan jobs.cost_json → narx jadvali bo'yicha dollar), eng yangilari birinchi. */
+export async function getCosts(limit = 100): Promise<CostsResponse> {
+  if (isDemo()) return { videos: demoCosts(), pricing: pricingInfo() };
+  const rows = await sql()`
+    SELECT id::int AS id, COALESCE(NULLIF(title, ''), topic) AS title, status, cost_json
+    FROM ytauto.jobs WHERE cost_json IS NOT NULL ORDER BY id DESC LIMIT ${limit}`;
+  const videos = rows.flatMap((r) => {
+    let u: JobUsage;
+    try { u = JSON.parse(r.cost_json as string) as JobUsage; } catch { return []; }
+    return [priceVideo({ id: r.id as number, title: r.title as string, status: r.status as number }, u)];
+  });
+  return { videos, pricing: pricingInfo() };
 }

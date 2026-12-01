@@ -7,6 +7,7 @@ import { useSchedule, type Schedule } from "@/lib/settings-data";
 import { StatusText, type JobLogs, type Machine, type RunStats, type State, type Topic, type WorkerRun } from "@/lib/types";
 import type { Toast } from "./App";
 import Machines, { ago, useMachines } from "./Machines";
+import VideoCosts from "./VideoCosts";
 import { Alert, Btn, Empty, Sheet, Skel, Status, useBusy } from "./ui";
 import s from "./History.module.css";
 
@@ -316,6 +317,8 @@ export default function History({ state, toast }: { state: State | null; toast: 
             </section>
           )
         ) : null}
+
+        <VideoCosts toast={toast} />
 
         <section className="card" aria-labelledby="videos-title">
           <div className="card-head">
