@@ -196,11 +196,11 @@
                           "type": "text",
                           "id": "b7TSZq",
                           "name": "Wordmark",
-                          "text": "YtAuto",
+                          "text": "YTAUTO",
                           "fontFamily": "$font.text",
                           "fontSize": 22,
                           "fontWeight": 800,
-                          "letterSpacing": -0.5,
+                          "letterSpacing": 1,
                           "fill": "$paper"
                         }
                       ]
@@ -523,18 +523,24 @@
                       "width": 270,
                       "height": 560,
                       "rotation": -8,
+                      "layout": "column",
                       "padding": 8,
-                      "fill": "$night2",
+                      "fill": "$ink",
                       "stroke": {
                         "paint": "#4A433B",
-                        "width": 1.5
+                        "width": 1
                       },
                       "radius": 44,
                       "shadow": [
                         {
-                          "y": 36,
-                          "blur": 70,
-                          "color": "#00000080"
+                          "y": 28,
+                          "blur": 56,
+                          "color": "#1F1B1633"
+                        },
+                        {
+                          "y": 2,
+                          "blur": 4,
+                          "color": "#1F1B161F"
                         }
                       ],
                       "children": [
@@ -549,7 +555,7 @@
                           "padding": [12, 12, 12, 12],
                           "clip": true,
                           "fill": "$bg",
-                          "radius": 36,
+                          "radius": 37,
                           "children": [
                             {
                               "type": "frame",
@@ -964,18 +970,24 @@
                       "width": 270,
                       "height": 560,
                       "rotation": 8,
+                      "layout": "column",
                       "padding": 8,
-                      "fill": "$night2",
+                      "fill": "$ink",
                       "stroke": {
                         "paint": "#4A433B",
-                        "width": 1.5
+                        "width": 1
                       },
                       "radius": 44,
                       "shadow": [
                         {
-                          "y": 36,
-                          "blur": 70,
-                          "color": "#00000080"
+                          "y": 28,
+                          "blur": 56,
+                          "color": "#1F1B1633"
+                        },
+                        {
+                          "y": 2,
+                          "blur": 4,
+                          "color": "#1F1B161F"
                         }
                       ],
                       "children": [
@@ -990,7 +1002,7 @@
                           "padding": [12, 12, 12, 12],
                           "clip": true,
                           "fill": "$bg",
-                          "radius": 36,
+                          "radius": 37,
                           "children": [
                             {
                               "type": "frame",
@@ -1045,6 +1057,69 @@
                                       "width": 12,
                                       "height": 12,
                                       "icon": "lucide:battery-full",
+                                      "fill": "$ink"
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "VRoHaY",
+                              "name": "Top bar",
+                              "width": "fill",
+                              "layout": "row",
+                              "justify": "between",
+                              "align": "center",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "cxcLHQ",
+                                  "name": "Back",
+                                  "layout": "row",
+                                  "gap": 2,
+                                  "align": "center",
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "tWWuJ7",
+                                      "name": "I",
+                                      "width": 18,
+                                      "height": 18,
+                                      "icon": "lucide:chevron-left",
+                                      "fill": "$ink"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "9sHcBM",
+                                      "name": "T",
+                                      "text": "Live videos",
+                                      "fontFamily": "$font.text",
+                                      "fontSize": 14,
+                                      "fontWeight": 700,
+                                      "fill": "$ink"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "z0cUzp",
+                                  "name": "More",
+                                  "width": 30,
+                                  "height": 30,
+                                  "layout": "row",
+                                  "justify": "center",
+                                  "align": "center",
+                                  "fill": "$card",
+                                  "radius": 16,
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "wgNhlr",
+                                      "name": "I",
+                                      "width": 15,
+                                      "height": 15,
+                                      "icon": "lucide:ellipsis",
                                       "fill": "$ink"
                                     }
                                   ]
@@ -1277,12 +1352,12 @@
                                   "type": "frame",
                                   "id": "MF23kK",
                                   "name": "Videos",
-                                  "width": 36,
+                                  "width": 64,
                                   "height": 36,
                                   "layout": "row",
                                   "justify": "center",
                                   "align": "center",
-                                  "fill": "#00000000",
+                                  "fill": "$accent",
                                   "radius": 999,
                                   "children": [
                                     {
@@ -1346,12 +1421,12 @@
                                   "type": "frame",
                                   "id": "mUf7Yr",
                                   "name": "Activity",
-                                  "width": 64,
+                                  "width": 36,
                                   "height": 36,
                                   "layout": "row",
                                   "justify": "center",
                                   "align": "center",
-                                  "fill": "$accent",
+                                  "fill": "#00000000",
                                   "radius": 999,
                                   "children": [
                                     {
@@ -1402,18 +1477,24 @@
                       "y": 40,
                       "width": 300,
                       "height": 620,
+                      "layout": "column",
                       "padding": 8,
-                      "fill": "$night2",
+                      "fill": "$ink",
                       "stroke": {
                         "paint": "#4A433B",
-                        "width": 1.5
+                        "width": 1
                       },
                       "radius": 44,
                       "shadow": [
                         {
-                          "y": 36,
-                          "blur": 70,
-                          "color": "#00000080"
+                          "y": 28,
+                          "blur": 56,
+                          "color": "#1F1B1633"
+                        },
+                        {
+                          "y": 2,
+                          "blur": 4,
+                          "color": "#1F1B161F"
                         }
                       ],
                       "children": [
@@ -1428,7 +1509,7 @@
                           "padding": [12, 12, 12, 12],
                           "clip": true,
                           "fill": "$bg",
-                          "radius": 36,
+                          "radius": 37,
                           "children": [
                             {
                               "type": "frame",
@@ -4413,18 +4494,24 @@
                           "y": 0,
                           "width": 290,
                           "height": 600,
+                          "layout": "column",
                           "padding": 8,
-                          "fill": "$night2",
+                          "fill": "$ink",
                           "stroke": {
                             "paint": "#4A433B",
-                            "width": 1.5
+                            "width": 1
                           },
                           "radius": 44,
                           "shadow": [
                             {
-                              "y": 36,
-                              "blur": 70,
-                              "color": "#1F1B1659"
+                              "y": 28,
+                              "blur": 56,
+                              "color": "#1F1B1633"
+                            },
+                            {
+                              "y": 2,
+                              "blur": 4,
+                              "color": "#1F1B161F"
                             }
                           ],
                           "children": [
@@ -4439,7 +4526,7 @@
                               "padding": [12, 12, 12, 12],
                               "clip": true,
                               "fill": "$bg",
-                              "radius": 36,
+                              "radius": 37,
                               "children": [
                                 {
                                   "type": "frame",
@@ -4958,18 +5045,24 @@
                           "y": 60,
                           "width": 290,
                           "height": 600,
+                          "layout": "column",
                           "padding": 8,
-                          "fill": "$night2",
+                          "fill": "$ink",
                           "stroke": {
                             "paint": "#4A433B",
-                            "width": 1.5
+                            "width": 1
                           },
                           "radius": 44,
                           "shadow": [
                             {
-                              "y": 36,
-                              "blur": 70,
-                              "color": "#1F1B1659"
+                              "y": 28,
+                              "blur": 56,
+                              "color": "#1F1B1633"
+                            },
+                            {
+                              "y": 2,
+                              "blur": 4,
+                              "color": "#1F1B161F"
                             }
                           ],
                           "children": [
@@ -4984,7 +5077,7 @@
                               "padding": [12, 12, 12, 12],
                               "clip": true,
                               "fill": "$bg",
-                              "radius": 36,
+                              "radius": 37,
                               "children": [
                                 {
                                   "type": "frame",
@@ -5046,15 +5139,68 @@
                                   ]
                                 },
                                 {
-                                  "type": "text",
-                                  "id": "pjJ9mq",
-                                  "name": "H",
-                                  "text": "New video",
-                                  "fontFamily": "$font.text",
-                                  "fontSize": 22,
-                                  "fontWeight": 800,
-                                  "letterSpacing": -0.5,
-                                  "fill": "$ink"
+                                  "type": "frame",
+                                  "id": "07p5xY",
+                                  "name": "Handle row",
+                                  "width": "fill",
+                                  "layout": "row",
+                                  "justify": "center",
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "DChPaQ",
+                                      "name": "Handle",
+                                      "width": 40,
+                                      "height": 5,
+                                      "fill": "$line",
+                                      "radius": 4
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "64FlCO",
+                                  "name": "Sheet head",
+                                  "width": "fill",
+                                  "layout": "row",
+                                  "justify": "between",
+                                  "align": "center",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "InAi0A",
+                                      "name": "H",
+                                      "text": "New video",
+                                      "fontFamily": "$font.text",
+                                      "fontSize": 22,
+                                      "fontWeight": 800,
+                                      "letterSpacing": -0.5,
+                                      "fill": "$ink"
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "qrq7nH",
+                                      "name": "Close",
+                                      "width": 30,
+                                      "height": 30,
+                                      "layout": "row",
+                                      "justify": "center",
+                                      "align": "center",
+                                      "fill": "$card",
+                                      "radius": 16,
+                                      "children": [
+                                        {
+                                          "type": "icon",
+                                          "id": "xKUsQ3",
+                                          "name": "I",
+                                          "width": 15,
+                                          "height": 15,
+                                          "icon": "lucide:x",
+                                          "fill": "$ink"
+                                        }
+                                      ]
+                                    }
+                                  ]
                                 },
                                 {
                                   "type": "frame",
@@ -5302,140 +5448,6 @@
                                   "name": "Spacer",
                                   "width": "fill",
                                   "height": "fill"
-                                },
-                                {
-                                  "type": "frame",
-                                  "id": "X697he",
-                                  "name": "Tab bar",
-                                  "width": "fill",
-                                  "layout": "row",
-                                  "padding": 6,
-                                  "justify": "between",
-                                  "align": "center",
-                                  "fill": "$card",
-                                  "radius": 999,
-                                  "shadow": {
-                                    "y": 6,
-                                    "blur": 18,
-                                    "color": "#1F1B1626"
-                                  },
-                                  "children": [
-                                    {
-                                      "type": "frame",
-                                      "id": "pymD6g",
-                                      "name": "Videos",
-                                      "width": 64,
-                                      "height": 36,
-                                      "layout": "row",
-                                      "justify": "center",
-                                      "align": "center",
-                                      "fill": "$accent",
-                                      "radius": 999,
-                                      "children": [
-                                        {
-                                          "type": "icon",
-                                          "id": "2WdxoD",
-                                          "name": "I",
-                                          "width": 17,
-                                          "height": 17,
-                                          "icon": "lucide:clapperboard",
-                                          "fill": "$ink"
-                                        }
-                                      ]
-                                    },
-                                    {
-                                      "type": "frame",
-                                      "id": "QZXAs3",
-                                      "name": "Channel",
-                                      "width": 36,
-                                      "height": 36,
-                                      "layout": "row",
-                                      "justify": "center",
-                                      "align": "center",
-                                      "fill": "#00000000",
-                                      "radius": 999,
-                                      "children": [
-                                        {
-                                          "type": "icon",
-                                          "id": "nhKe9D",
-                                          "name": "I",
-                                          "width": 17,
-                                          "height": 17,
-                                          "icon": "lucide:tv",
-                                          "fill": "$ink"
-                                        }
-                                      ]
-                                    },
-                                    {
-                                      "type": "frame",
-                                      "id": "cS4A9Q",
-                                      "name": "AI",
-                                      "width": 36,
-                                      "height": 36,
-                                      "layout": "row",
-                                      "justify": "center",
-                                      "align": "center",
-                                      "fill": "#00000000",
-                                      "radius": 999,
-                                      "children": [
-                                        {
-                                          "type": "icon",
-                                          "id": "qJLuga",
-                                          "name": "I",
-                                          "width": 17,
-                                          "height": 17,
-                                          "icon": "lucide:sparkles",
-                                          "fill": "$ink"
-                                        }
-                                      ]
-                                    },
-                                    {
-                                      "type": "frame",
-                                      "id": "UwgWkA",
-                                      "name": "Activity",
-                                      "width": 36,
-                                      "height": 36,
-                                      "layout": "row",
-                                      "justify": "center",
-                                      "align": "center",
-                                      "fill": "#00000000",
-                                      "radius": 999,
-                                      "children": [
-                                        {
-                                          "type": "icon",
-                                          "id": "iQNT8H",
-                                          "name": "I",
-                                          "width": 17,
-                                          "height": 17,
-                                          "icon": "lucide:activity",
-                                          "fill": "$ink"
-                                        }
-                                      ]
-                                    },
-                                    {
-                                      "type": "frame",
-                                      "id": "W9XD0Z",
-                                      "name": "Settings",
-                                      "width": 36,
-                                      "height": 36,
-                                      "layout": "row",
-                                      "justify": "center",
-                                      "align": "center",
-                                      "fill": "#00000000",
-                                      "radius": 999,
-                                      "children": [
-                                        {
-                                          "type": "icon",
-                                          "id": "p7Z70M",
-                                          "name": "I",
-                                          "width": 17,
-                                          "height": 17,
-                                          "icon": "lucide:sliders-horizontal",
-                                          "fill": "$ink"
-                                        }
-                                      ]
-                                    }
-                                  ]
                                 }
                               ]
                             }
@@ -5516,10 +5528,11 @@
                                           "type": "text",
                                           "id": "cFBZcI",
                                           "name": "T",
-                                          "text": "YtAuto",
+                                          "text": "YTAUTO",
                                           "fontFamily": "$font.text",
                                           "fontSize": 13,
                                           "fontWeight": 800,
+                                          "letterSpacing": 1,
                                           "fill": "$ink"
                                         }
                                       ]
@@ -6842,18 +6855,24 @@
                           "y": 0,
                           "width": 290,
                           "height": 600,
+                          "layout": "column",
                           "padding": 8,
-                          "fill": "$night2",
+                          "fill": "$ink",
                           "stroke": {
                             "paint": "#4A433B",
-                            "width": 1.5
+                            "width": 1
                           },
                           "radius": 44,
                           "shadow": [
                             {
-                              "y": 36,
-                              "blur": 70,
-                              "color": "#1F1B1659"
+                              "y": 28,
+                              "blur": 56,
+                              "color": "#1F1B1633"
+                            },
+                            {
+                              "y": 2,
+                              "blur": 4,
+                              "color": "#1F1B161F"
                             }
                           ],
                           "children": [
@@ -6868,7 +6887,7 @@
                               "padding": [12, 12, 12, 12],
                               "clip": true,
                               "fill": "$bg",
-                              "radius": 36,
+                              "radius": 37,
                               "children": [
                                 {
                                   "type": "frame",
@@ -7396,18 +7415,24 @@
                           "y": 60,
                           "width": 290,
                           "height": 600,
+                          "layout": "column",
                           "padding": 8,
-                          "fill": "$night2",
+                          "fill": "$ink",
                           "stroke": {
                             "paint": "#4A433B",
-                            "width": 1.5
+                            "width": 1
                           },
                           "radius": 44,
                           "shadow": [
                             {
-                              "y": 36,
-                              "blur": 70,
-                              "color": "#1F1B1659"
+                              "y": 28,
+                              "blur": 56,
+                              "color": "#1F1B1633"
+                            },
+                            {
+                              "y": 2,
+                              "blur": 4,
+                              "color": "#1F1B161F"
                             }
                           ],
                           "children": [
@@ -7422,7 +7447,7 @@
                               "padding": [12, 12, 12, 12],
                               "clip": true,
                               "fill": "$bg",
-                              "radius": 36,
+                              "radius": 37,
                               "children": [
                                 {
                                   "type": "frame",
@@ -7477,6 +7502,69 @@
                                           "width": 12,
                                           "height": 12,
                                           "icon": "lucide:battery-full",
+                                          "fill": "$ink"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "G24uOh",
+                                  "name": "Top bar",
+                                  "width": "fill",
+                                  "layout": "row",
+                                  "justify": "between",
+                                  "align": "center",
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "976A4w",
+                                      "name": "Back",
+                                      "layout": "row",
+                                      "gap": 2,
+                                      "align": "center",
+                                      "children": [
+                                        {
+                                          "type": "icon",
+                                          "id": "nbtm6d",
+                                          "name": "I",
+                                          "width": 18,
+                                          "height": 18,
+                                          "icon": "lucide:chevron-left",
+                                          "fill": "$ink"
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "ym8L2T",
+                                          "name": "T",
+                                          "text": "Live videos",
+                                          "fontFamily": "$font.text",
+                                          "fontSize": 14,
+                                          "fontWeight": 700,
+                                          "fill": "$ink"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "ocCta2",
+                                      "name": "More",
+                                      "width": 30,
+                                      "height": 30,
+                                      "layout": "row",
+                                      "justify": "center",
+                                      "align": "center",
+                                      "fill": "$card",
+                                      "radius": 16,
+                                      "children": [
+                                        {
+                                          "type": "icon",
+                                          "id": "NlKEGS",
+                                          "name": "I",
+                                          "width": 15,
+                                          "height": 15,
+                                          "icon": "lucide:ellipsis",
                                           "fill": "$ink"
                                         }
                                       ]
@@ -7750,12 +7838,12 @@
                                       "type": "frame",
                                       "id": "7XLfBd",
                                       "name": "Videos",
-                                      "width": 36,
+                                      "width": 64,
                                       "height": 36,
                                       "layout": "row",
                                       "justify": "center",
                                       "align": "center",
-                                      "fill": "#00000000",
+                                      "fill": "$accent",
                                       "radius": 999,
                                       "children": [
                                         {
@@ -7819,12 +7907,12 @@
                                       "type": "frame",
                                       "id": "VyX9ps",
                                       "name": "Activity",
-                                      "width": 64,
+                                      "width": 36,
                                       "height": 36,
                                       "layout": "row",
                                       "justify": "center",
                                       "align": "center",
-                                      "fill": "$accent",
+                                      "fill": "#00000000",
                                       "radius": 999,
                                       "children": [
                                         {
@@ -9820,18 +9908,18 @@
             },
             {
               "type": "frame",
-              "id": "ilVViq",
+              "id": "PhJNNA",
               "name": "Section FAQ",
               "width": "fill",
               "layout": "row",
               "gap": 96,
-              "padding": [128, 160],
+              "padding": [120, 160],
               "align": "start",
               "fill": "$tint",
               "children": [
                 {
                   "type": "frame",
-                  "id": "GTAs5U",
+                  "id": "ZGW5Ms",
                   "name": "Head",
                   "width": 360,
                   "layout": "column",
@@ -9839,7 +9927,7 @@
                   "children": [
                     {
                       "type": "text",
-                      "id": "JQvfYJ",
+                      "id": "H8eEQp",
                       "name": "Eyebrow",
                       "text": "FAQ",
                       "fontFamily": "$font.text",
@@ -9848,7 +9936,7 @@
                     },
                     {
                       "type": "text",
-                      "id": "PNNz66",
+                      "id": "lQCPir",
                       "name": "H2",
                       "width": "fill",
                       "text": "Questions, answered.",
@@ -9858,238 +9946,754 @@
                     },
                     {
                       "type": "text",
-                      "id": "erIqbg",
+                      "id": "XYOAf4",
                       "name": "Lead",
                       "width": "fill",
-                      "text": "Still unsure? Ask us on Telegram — we usually reply within a few hours.",
+                      "text": "Straight answers about setup, publishing and pricing.",
                       "fontFamily": "$font.text",
                       "fontSize": 18,
-                      "style": "body",
-                      "fill": "$ink"
+                      "lineHeight": 1.55,
+                      "fill": "$soft"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "m93n3Z",
+                      "name": "Gap",
+                      "width": 1,
+                      "height": 8
+                    },
+                    {
+                      "type": "frame",
+                      "id": "Lo374T",
+                      "name": "Ask",
+                      "width": "fill",
+                      "layout": "column",
+                      "gap": 12,
+                      "padding": 20,
+                      "fill": "$card",
+                      "radius": 20,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "B6C74X",
+                          "name": "Head",
+                          "layout": "row",
+                          "gap": 10,
+                          "align": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "pT5CQE",
+                              "name": "I",
+                              "width": 36,
+                              "height": 36,
+                              "layout": "row",
+                              "justify": "center",
+                              "align": "center",
+                              "fill": "$accentSoft",
+                              "radius": 20,
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "25kwxf",
+                                  "name": "Ic",
+                                  "width": 17,
+                                  "height": 17,
+                                  "icon": "lucide:message-circle",
+                                  "fill": "$accentText"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "id": "QZEgsG",
+                              "name": "T",
+                              "text": "Still have a question?",
+                              "fontFamily": "$font.text",
+                              "fontSize": 15,
+                              "fontWeight": 700,
+                              "fill": "$ink"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "7etTGG",
+                          "name": "D",
+                          "width": "fill",
+                          "text": "We usually reply on Telegram within a few hours.",
+                          "fontFamily": "$font.text",
+                          "fontSize": 14,
+                          "lineHeight": 1.5,
+                          "fill": "$soft"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "suDYOZ",
+                          "name": "Btn",
+                          "width": "fill",
+                          "layout": "row",
+                          "gap": 8,
+                          "padding": [12, 0],
+                          "justify": "center",
+                          "align": "center",
+                          "fill": "$ink",
+                          "radius": 12,
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "j09mlq",
+                              "name": "I",
+                              "width": 15,
+                              "height": 15,
+                              "icon": "lucide:send",
+                              "fill": "$paper"
+                            },
+                            {
+                              "type": "text",
+                              "id": "0lkS4N",
+                              "name": "T",
+                              "text": "Message us on Telegram",
+                              "fontFamily": "$font.text",
+                              "fontSize": 14,
+                              "fontWeight": 700,
+                              "fill": "$paper"
+                            }
+                          ]
+                        }
+                      ]
                     }
                   ]
                 },
                 {
                   "type": "frame",
-                  "id": "D2p6su",
-                  "name": "List",
+                  "id": "EsrZXc",
+                  "name": "Groups",
                   "width": "fill",
                   "layout": "column",
+                  "gap": 40,
                   "children": [
                     {
                       "type": "frame",
-                      "id": "OKElHe",
-                      "name": "Q",
+                      "id": "hpfTE4",
+                      "name": "Group Getting started",
                       "width": "fill",
                       "layout": "column",
-                      "gap": 10,
-                      "padding": [24, 0],
-                      "stroke": {
-                        "paint": "$line",
-                        "width": [0, 0, 1, 0]
-                      },
                       "children": [
                         {
                           "type": "text",
-                          "id": "uc1otu",
-                          "name": "Question",
-                          "width": "fill",
-                          "text": "Do I need video editing skills?",
+                          "id": "Xybjme",
+                          "name": "Label",
+                          "text": "GETTING STARTED",
                           "fontFamily": "$font.text",
-                          "fontSize": 18,
-                          "style": "h3",
-                          "fill": "$ink"
+                          "fontSize": 12,
+                          "fontWeight": 700,
+                          "letterSpacing": 1.4,
+                          "fill": "$accentText"
                         },
                         {
-                          "type": "text",
-                          "id": "pCPxCI",
-                          "name": "Answer",
+                          "type": "frame",
+                          "id": "XLAaBq",
+                          "name": "Q",
                           "width": "fill",
-                          "text": "No. You choose a topic; YtAuto writes, narrates, edits, adds subtitles and uploads the video.",
-                          "fontFamily": "$font.text",
-                          "style": "body",
-                          "fill": "$ink"
+                          "layout": "column",
+                          "gap": 10,
+                          "padding": [24, 0],
+                          "stroke": {
+                            "paint": "$line",
+                            "width": [0, 0, 1, 0]
+                          },
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "PiFZaU",
+                              "name": "Row",
+                              "width": "fill",
+                              "layout": "row",
+                              "gap": 16,
+                              "justify": "between",
+                              "align": "start",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "yJy0PR",
+                                  "name": "Question",
+                                  "width": "fill",
+                                  "text": "Do I need video editing skills?",
+                                  "fontFamily": "$font.text",
+                                  "fontSize": 18,
+                                  "fontWeight": 700,
+                                  "lineHeight": 1.35,
+                                  "fill": "$ink"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "xQMZiu",
+                                  "name": "Toggle",
+                                  "width": 28,
+                                  "height": 28,
+                                  "layout": "row",
+                                  "justify": "center",
+                                  "align": "center",
+                                  "fill": "$tint",
+                                  "radius": 12,
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "9pzLwd",
+                                      "name": "I",
+                                      "width": 14,
+                                      "height": 14,
+                                      "icon": "lucide:minus",
+                                      "fill": "$ink"
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "id": "gYalJB",
+                              "name": "Answer",
+                              "width": "fill",
+                              "text": "No. You choose a topic in Telegram. YtAuto writes the script, records the voice-over, edits, adds subtitles and a thumbnail, and uploads the video.",
+                              "fontFamily": "$font.text",
+                              "fontSize": 15,
+                              "lineHeight": 1.6,
+                              "fill": "$soft"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "DmDSZV",
+                          "name": "Q",
+                          "width": "fill",
+                          "layout": "column",
+                          "gap": 10,
+                          "padding": [24, 0],
+                          "stroke": {
+                            "paint": "$line",
+                            "width": [0, 0, 1, 0]
+                          },
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "N7ilLm",
+                              "name": "Row",
+                              "width": "fill",
+                              "layout": "row",
+                              "gap": 16,
+                              "justify": "between",
+                              "align": "start",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "ATAtL1",
+                                  "name": "Question",
+                                  "width": "fill",
+                                  "text": "What do I need to run it?",
+                                  "fontFamily": "$font.text",
+                                  "fontSize": 18,
+                                  "fontWeight": 700,
+                                  "lineHeight": 1.35,
+                                  "fill": "$ink"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "3q4ckr",
+                                  "name": "Toggle",
+                                  "width": 28,
+                                  "height": 28,
+                                  "layout": "row",
+                                  "justify": "center",
+                                  "align": "center",
+                                  "fill": "$tint",
+                                  "radius": 12,
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "T4RdOr",
+                                      "name": "I",
+                                      "width": 14,
+                                      "height": 14,
+                                      "icon": "lucide:minus",
+                                      "fill": "$ink"
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "id": "f9SGCn",
+                              "name": "Answer",
+                              "width": "fill",
+                              "text": "A Windows 10 or 11 computer with at least 8 GB of RAM and about 20 GB of free disk space, an internet connection and Telegram. One setup button installs everything else.",
+                              "fontFamily": "$font.text",
+                              "fontSize": 15,
+                              "lineHeight": 1.6,
+                              "fill": "$soft"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "gU2Rei",
+                          "name": "Q",
+                          "width": "fill",
+                          "layout": "column",
+                          "gap": 10,
+                          "padding": [24, 0],
+                          "stroke": {
+                            "paint": "$line",
+                            "width": [0, 0, 1, 0]
+                          },
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "4eCX7J",
+                              "name": "Row",
+                              "width": "fill",
+                              "layout": "row",
+                              "gap": 16,
+                              "justify": "between",
+                              "align": "start",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "t018dm",
+                                  "name": "Question",
+                                  "width": "fill",
+                                  "text": "Does my computer have to stay on?",
+                                  "fontFamily": "$font.text",
+                                  "fontSize": 18,
+                                  "fontWeight": 700,
+                                  "lineHeight": 1.35,
+                                  "fill": "$ink"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "eW54zM",
+                                  "name": "Toggle",
+                                  "width": 28,
+                                  "height": 28,
+                                  "layout": "row",
+                                  "justify": "center",
+                                  "align": "center",
+                                  "fill": "$tint",
+                                  "radius": 12,
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "i0bslY",
+                                      "name": "I",
+                                      "width": 14,
+                                      "height": 14,
+                                      "icon": "lucide:minus",
+                                      "fill": "$ink"
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "id": "2spvCo",
+                              "name": "Answer",
+                              "width": "fill",
+                              "text": "Only during the work window you choose, for example 01:00–07:00. If it is off, videos wait in the queue and continue from the last finished step next time.",
+                              "fontFamily": "$font.text",
+                              "fontSize": 15,
+                              "lineHeight": 1.6,
+                              "fill": "$soft"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "z5wYuE",
+                          "name": "Q",
+                          "width": "fill",
+                          "layout": "column",
+                          "gap": 10,
+                          "padding": [24, 0],
+                          "stroke": {
+                            "paint": "$line",
+                            "width": [0, 0, 1, 0]
+                          },
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "P6q5HN",
+                              "name": "Row",
+                              "width": "fill",
+                              "layout": "row",
+                              "gap": 16,
+                              "justify": "between",
+                              "align": "start",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "iHmjSm",
+                                  "name": "Question",
+                                  "width": "fill",
+                                  "text": "Which languages are supported?",
+                                  "fontFamily": "$font.text",
+                                  "fontSize": 18,
+                                  "fontWeight": 700,
+                                  "lineHeight": 1.35,
+                                  "fill": "$ink"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "zHQFsC",
+                                  "name": "Toggle",
+                                  "width": 28,
+                                  "height": 28,
+                                  "layout": "row",
+                                  "justify": "center",
+                                  "align": "center",
+                                  "fill": "$tint",
+                                  "radius": 12,
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "iF65hg",
+                                      "name": "I",
+                                      "width": 14,
+                                      "height": 14,
+                                      "icon": "lucide:minus",
+                                      "fill": "$ink"
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "id": "GApkL0",
+                              "name": "Answer",
+                              "width": "fill",
+                              "text": "Videos, subtitles and YouTube titles are made in English. You can write your topics in any language — YtAuto translates them.",
+                              "fontFamily": "$font.text",
+                              "fontSize": 15,
+                              "lineHeight": 1.6,
+                              "fill": "$soft"
+                            }
+                          ]
                         }
                       ]
                     },
                     {
                       "type": "frame",
-                      "id": "QjiCWF",
-                      "name": "Q",
+                      "id": "ROr1yR",
+                      "name": "Group Publishing & plans",
                       "width": "fill",
                       "layout": "column",
-                      "gap": 10,
-                      "padding": [24, 0],
-                      "stroke": {
-                        "paint": "$line",
-                        "width": [0, 0, 1, 0]
-                      },
                       "children": [
                         {
                           "type": "text",
-                          "id": "2zCGjx",
-                          "name": "Question",
-                          "width": "fill",
-                          "text": "What runs on my computer?",
+                          "id": "4YHrGO",
+                          "name": "Label",
+                          "text": "PUBLISHING & PLANS",
                           "fontFamily": "$font.text",
-                          "fontSize": 18,
-                          "style": "h3",
-                          "fill": "$ink"
+                          "fontSize": 12,
+                          "fontWeight": 700,
+                          "letterSpacing": 1.4,
+                          "fill": "$accentText"
                         },
                         {
-                          "type": "text",
-                          "id": "oJYHwj",
-                          "name": "Answer",
+                          "type": "frame",
+                          "id": "UYh1dO",
+                          "name": "Q",
                           "width": "fill",
-                          "text": "Voice-over, subtitles and rendering run on your Windows PC overnight. Scripts, AI editing and the Telegram app run in the cloud.",
-                          "fontFamily": "$font.text",
-                          "style": "body",
-                          "fill": "$ink"
-                        }
-                      ]
-                    },
-                    {
-                      "type": "frame",
-                      "id": "2o7Wxx",
-                      "name": "Q",
-                      "width": "fill",
-                      "layout": "column",
-                      "gap": 10,
-                      "padding": [24, 0],
-                      "stroke": {
-                        "paint": "$line",
-                        "width": [0, 0, 1, 0]
-                      },
-                      "children": [
-                        {
-                          "type": "text",
-                          "id": "kkPKWA",
-                          "name": "Question",
-                          "width": "fill",
-                          "text": "What counts as a minute?",
-                          "fontFamily": "$font.text",
-                          "fontSize": 18,
-                          "style": "h3",
-                          "fill": "$ink"
+                          "layout": "column",
+                          "gap": 10,
+                          "padding": [24, 0],
+                          "stroke": {
+                            "paint": "$line",
+                            "width": [0, 0, 1, 0]
+                          },
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "nHr6yv",
+                              "name": "Row",
+                              "width": "fill",
+                              "layout": "row",
+                              "gap": 16,
+                              "justify": "between",
+                              "align": "start",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "WT5lIm",
+                                  "name": "Question",
+                                  "width": "fill",
+                                  "text": "How does it publish to my channel?",
+                                  "fontFamily": "$font.text",
+                                  "fontSize": 18,
+                                  "fontWeight": 700,
+                                  "lineHeight": 1.35,
+                                  "fill": "$ink"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "MdNtn4",
+                                  "name": "Toggle",
+                                  "width": 28,
+                                  "height": 28,
+                                  "layout": "row",
+                                  "justify": "center",
+                                  "align": "center",
+                                  "fill": "$tint",
+                                  "radius": 12,
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "hi3O2S",
+                                      "name": "I",
+                                      "width": 14,
+                                      "height": 14,
+                                      "icon": "lucide:minus",
+                                      "fill": "$ink"
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "id": "4DgMDQ",
+                              "name": "Answer",
+                              "width": "fill",
+                              "text": "Connect YouTube with your Google account in one tap. Each video is uploaded as private and becomes public at the time you set, so you can check it first. “Publish now” makes it live within about two minutes.",
+                              "fontFamily": "$font.text",
+                              "fontSize": 15,
+                              "lineHeight": 1.6,
+                              "fill": "$soft"
+                            }
+                          ]
                         },
                         {
-                          "type": "text",
-                          "id": "2it71z",
-                          "name": "Answer",
+                          "type": "frame",
+                          "id": "8DHaQP",
+                          "name": "Q",
                           "width": "fill",
-                          "text": "One minute of finished video that YtAuto renders for you. A 9-minute video uses 9 minutes of your plan.",
-                          "fontFamily": "$font.text",
-                          "numbers": "tabular",
-                          "style": "body",
-                          "fill": "$ink"
-                        }
-                      ]
-                    },
-                    {
-                      "type": "frame",
-                      "id": "598wBc",
-                      "name": "Q",
-                      "width": "fill",
-                      "layout": "column",
-                      "gap": 10,
-                      "padding": [24, 0],
-                      "stroke": {
-                        "paint": "$line",
-                        "width": [0, 0, 1, 0]
-                      },
-                      "children": [
-                        {
-                          "type": "text",
-                          "id": "BnZVi1",
-                          "name": "Question",
-                          "width": "fill",
-                          "text": "What if I run out of minutes?",
-                          "fontFamily": "$font.text",
-                          "fontSize": 18,
-                          "style": "h3",
-                          "fill": "$ink"
+                          "layout": "column",
+                          "gap": 10,
+                          "padding": [24, 0],
+                          "stroke": {
+                            "paint": "$line",
+                            "width": [0, 0, 1, 0]
+                          },
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "Z8AYms",
+                              "name": "Row",
+                              "width": "fill",
+                              "layout": "row",
+                              "gap": 16,
+                              "justify": "between",
+                              "align": "start",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "wDw2t4",
+                                  "name": "Question",
+                                  "width": "fill",
+                                  "text": "Can I use my own voice?",
+                                  "fontFamily": "$font.text",
+                                  "fontSize": 18,
+                                  "fontWeight": 700,
+                                  "lineHeight": 1.35,
+                                  "fill": "$ink"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "Pujn9A",
+                                  "name": "Toggle",
+                                  "width": 28,
+                                  "height": 28,
+                                  "layout": "row",
+                                  "justify": "center",
+                                  "align": "center",
+                                  "fill": "$tint",
+                                  "radius": 12,
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "wCPOrC",
+                                      "name": "I",
+                                      "width": 14,
+                                      "height": 14,
+                                      "icon": "lucide:minus",
+                                      "fill": "$ink"
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "id": "4gf37x",
+                              "name": "Answer",
+                              "width": "fill",
+                              "text": "Yes, on Creator and Pro. Record a short sample in the app once. Every voice-over is then generated on your computer in that voice.",
+                              "fontFamily": "$font.text",
+                              "fontSize": 15,
+                              "lineHeight": 1.6,
+                              "fill": "$soft"
+                            }
+                          ]
                         },
                         {
-                          "type": "text",
-                          "id": "U7AN4y",
-                          "name": "Answer",
+                          "type": "frame",
+                          "id": "qZWNoZ",
+                          "name": "Q",
                           "width": "fill",
-                          "text": "Videos keep publishing. Extra minutes are billed at your plan's rate at the end of the month, and you can set a limit.",
-                          "fontFamily": "$font.text",
-                          "style": "body",
-                          "fill": "$ink"
-                        }
-                      ]
-                    },
-                    {
-                      "type": "frame",
-                      "id": "XAcPG2",
-                      "name": "Q",
-                      "width": "fill",
-                      "layout": "column",
-                      "gap": 10,
-                      "padding": [24, 0],
-                      "stroke": {
-                        "paint": "$line",
-                        "width": [0, 0, 1, 0]
-                      },
-                      "children": [
-                        {
-                          "type": "text",
-                          "id": "uSAvfv",
-                          "name": "Question",
-                          "width": "fill",
-                          "text": "Can I use my own voice?",
-                          "fontFamily": "$font.text",
-                          "fontSize": 18,
-                          "style": "h3",
-                          "fill": "$ink"
+                          "layout": "column",
+                          "gap": 10,
+                          "padding": [24, 0],
+                          "stroke": {
+                            "paint": "$line",
+                            "width": [0, 0, 1, 0]
+                          },
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "0GGhVC",
+                              "name": "Row",
+                              "width": "fill",
+                              "layout": "row",
+                              "gap": 16,
+                              "justify": "between",
+                              "align": "start",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "ODemgV",
+                                  "name": "Question",
+                                  "width": "fill",
+                                  "text": "What counts as a minute?",
+                                  "fontFamily": "$font.text",
+                                  "fontSize": 18,
+                                  "fontWeight": 700,
+                                  "lineHeight": 1.35,
+                                  "fill": "$ink"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "PB5L6N",
+                                  "name": "Toggle",
+                                  "width": 28,
+                                  "height": 28,
+                                  "layout": "row",
+                                  "justify": "center",
+                                  "align": "center",
+                                  "fill": "$tint",
+                                  "radius": 12,
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "PlXDV7",
+                                      "name": "I",
+                                      "width": 14,
+                                      "height": 14,
+                                      "icon": "lucide:minus",
+                                      "fill": "$ink"
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "id": "qCdCdt",
+                              "name": "Answer",
+                              "width": "fill",
+                              "text": "One minute of finished video. A 9-minute video uses 9 minutes of your plan. If you run out, videos keep publishing and extra minutes are billed at your plan's rate at the end of the month.",
+                              "fontFamily": "$font.text",
+                              "fontSize": 15,
+                              "lineHeight": 1.6,
+                              "fill": "$soft"
+                            }
+                          ]
                         },
                         {
-                          "type": "text",
-                          "id": "fuK3ng",
-                          "name": "Answer",
+                          "type": "frame",
+                          "id": "grvt1L",
+                          "name": "Q",
                           "width": "fill",
-                          "text": "Yes, on Creator and Pro. Record a short sample once; your voice model stays on your computer.",
-                          "fontFamily": "$font.text",
-                          "style": "body",
-                          "fill": "$ink"
-                        }
-                      ]
-                    },
-                    {
-                      "type": "frame",
-                      "id": "FhSW9n",
-                      "name": "Q",
-                      "width": "fill",
-                      "layout": "column",
-                      "gap": 10,
-                      "padding": [24, 0],
-                      "stroke": {
-                        "paint": "$line",
-                        "width": [0, 0, 1, 0]
-                      },
-                      "children": [
-                        {
-                          "type": "text",
-                          "id": "pLhPLP",
-                          "name": "Question",
-                          "width": "fill",
-                          "text": "How do I get the free Pro trial?",
-                          "fontFamily": "$font.text",
-                          "fontSize": 18,
-                          "style": "h3",
-                          "fill": "$ink"
-                        },
-                        {
-                          "type": "text",
-                          "id": "4NulTT",
-                          "name": "Answer",
-                          "width": "fill",
-                          "text": "Message us on Telegram and we'll turn it on for your channel. No card needed.",
-                          "fontFamily": "$font.text",
-                          "style": "body",
-                          "fill": "$ink"
+                          "layout": "column",
+                          "gap": 10,
+                          "padding": [24, 0],
+                          "stroke": {
+                            "paint": "$line",
+                            "width": [0, 0, 1, 0]
+                          },
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "AP2J5H",
+                              "name": "Row",
+                              "width": "fill",
+                              "layout": "row",
+                              "gap": 16,
+                              "justify": "between",
+                              "align": "start",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "MCzweF",
+                                  "name": "Question",
+                                  "width": "fill",
+                                  "text": "How do I get the free Pro trial?",
+                                  "fontFamily": "$font.text",
+                                  "fontSize": 18,
+                                  "fontWeight": 700,
+                                  "lineHeight": 1.35,
+                                  "fill": "$ink"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "nXEsr9",
+                                  "name": "Toggle",
+                                  "width": 28,
+                                  "height": 28,
+                                  "layout": "row",
+                                  "justify": "center",
+                                  "align": "center",
+                                  "fill": "$tint",
+                                  "radius": 12,
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "RxVlOk",
+                                      "name": "I",
+                                      "width": 14,
+                                      "height": 14,
+                                      "icon": "lucide:minus",
+                                      "fill": "$ink"
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "id": "DjWQ86",
+                              "name": "Answer",
+                              "width": "fill",
+                              "text": "Message us on Telegram and we will turn on a free Pro trial for your channel. No card needed.",
+                              "fontFamily": "$font.text",
+                              "fontSize": 15,
+                              "lineHeight": 1.6,
+                              "fill": "$soft"
+                            }
+                          ]
                         }
                       ]
                     }
@@ -10296,10 +10900,11 @@
                               "type": "text",
                               "id": "bZx2VO",
                               "name": "Wordmark",
-                              "text": "YtAuto",
+                              "text": "YTAUTO",
                               "fontFamily": "$font.display",
                               "fontSize": 22,
                               "fontWeight": 800,
+                              "letterSpacing": 1,
                               "fill": "$paper"
                             }
                           ]
@@ -10557,10 +11162,11 @@
                       "type": "text",
                       "id": "MVGc9m",
                       "name": "Wordmark",
-                      "text": "YtAuto",
+                      "text": "YTAUTO",
                       "fontFamily": "$font.display",
                       "fontSize": 22,
                       "fontWeight": 800,
+                      "letterSpacing": 1,
                       "fill": "$paper"
                     }
                   ]
@@ -11377,10 +11983,11 @@
                       "type": "text",
                       "id": "ch3Fvc",
                       "name": "Wordmark",
-                      "text": "YtAuto",
+                      "text": "YTAUTO",
                       "fontFamily": "$font.display",
                       "fontSize": 22,
                       "fontWeight": 800,
+                      "letterSpacing": 1,
                       "fill": "$paper"
                     }
                   ]
@@ -12249,7 +12856,8 @@
                       "fontFamily": "$font.display",
                       "fontSize": 22,
                       "fontWeight": 800,
-                      "fill": "$paper"
+                      "fill": "$paper",
+                      "visible": false
                     }
                   ]
                 },
@@ -12972,7 +13580,8 @@
                       "fontFamily": "$font.display",
                       "fontSize": 22,
                       "fontWeight": 800,
-                      "fill": "$paper"
+                      "fill": "$paper",
+                      "visible": false
                     }
                   ]
                 },
@@ -13716,8 +14325,8 @@
                           "type": "image",
                           "id": "tKFsbI",
                           "name": "Logo",
-                          "width": 34,
-                          "height": 34,
+                          "width": 40,
+                          "height": 40,
                           "src": "images/logo.png",
                           "fit": "contain"
                         },
@@ -13729,7 +14338,8 @@
                           "fontFamily": "$font.text",
                           "fontSize": 20,
                           "fontWeight": 800,
-                          "fill": "$paper"
+                          "fill": "$paper",
+                          "visible": false
                         }
                       ]
                     },
@@ -13921,18 +14531,24 @@
                       "width": 300,
                       "height": 620,
                       "rotation": 0,
+                      "layout": "column",
                       "padding": 8,
-                      "fill": "$night2",
+                      "fill": "$ink",
                       "stroke": {
                         "paint": "#4A433B",
-                        "width": 1.5
+                        "width": 1
                       },
                       "radius": 44,
                       "shadow": [
                         {
-                          "y": 36,
-                          "blur": 70,
-                          "color": "#00000080"
+                          "y": 28,
+                          "blur": 56,
+                          "color": "#1F1B1633"
+                        },
+                        {
+                          "y": 2,
+                          "blur": 4,
+                          "color": "#1F1B161F"
                         }
                       ],
                       "children": [
@@ -13947,7 +14563,7 @@
                           "padding": [12, 12, 12, 12],
                           "clip": true,
                           "fill": "$bg",
-                          "radius": 36,
+                          "radius": 37,
                           "children": [
                             {
                               "type": "frame",
@@ -15265,18 +15881,24 @@
                       "position": "auto",
                       "width": 290,
                       "height": 600,
+                      "layout": "column",
                       "padding": 8,
-                      "fill": "$night2",
+                      "fill": "$ink",
                       "stroke": {
                         "paint": "#4A433B",
-                        "width": 1.5
+                        "width": 1
                       },
                       "radius": 44,
                       "shadow": [
                         {
-                          "y": 36,
-                          "blur": 70,
-                          "color": "#1F1B1659"
+                          "y": 28,
+                          "blur": 56,
+                          "color": "#1F1B1633"
+                        },
+                        {
+                          "y": 2,
+                          "blur": 4,
+                          "color": "#1F1B161F"
                         }
                       ],
                       "children": [
@@ -15291,7 +15913,7 @@
                           "padding": [12, 12, 12, 12],
                           "clip": true,
                           "fill": "$bg",
-                          "radius": 36,
+                          "radius": 37,
                           "children": [
                             {
                               "type": "frame",
@@ -15829,18 +16451,24 @@
                       "position": "auto",
                       "width": 290,
                       "height": 600,
+                      "layout": "column",
                       "padding": 8,
-                      "fill": "$night2",
+                      "fill": "$ink",
                       "stroke": {
                         "paint": "#4A433B",
-                        "width": 1.5
+                        "width": 1
                       },
                       "radius": 44,
                       "shadow": [
                         {
-                          "y": 36,
-                          "blur": 70,
-                          "color": "#1F1B1659"
+                          "y": 28,
+                          "blur": 56,
+                          "color": "#1F1B1633"
+                        },
+                        {
+                          "y": 2,
+                          "blur": 4,
+                          "color": "#1F1B161F"
                         }
                       ],
                       "children": [
@@ -15855,7 +16483,7 @@
                           "padding": [12, 12, 12, 12],
                           "clip": true,
                           "fill": "$bg",
-                          "radius": 36,
+                          "radius": 37,
                           "children": [
                             {
                               "type": "frame",
@@ -15910,6 +16538,69 @@
                                       "width": 12,
                                       "height": 12,
                                       "icon": "lucide:battery-full",
+                                      "fill": "$ink"
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "lNLrhL",
+                              "name": "Top bar",
+                              "width": "fill",
+                              "layout": "row",
+                              "justify": "between",
+                              "align": "center",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "eUk0I3",
+                                  "name": "Back",
+                                  "layout": "row",
+                                  "gap": 2,
+                                  "align": "center",
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "whfpIT",
+                                      "name": "I",
+                                      "width": 18,
+                                      "height": 18,
+                                      "icon": "lucide:chevron-left",
+                                      "fill": "$ink"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "hPO1Bo",
+                                      "name": "T",
+                                      "text": "Live videos",
+                                      "fontFamily": "$font.text",
+                                      "fontSize": 14,
+                                      "fontWeight": 700,
+                                      "fill": "$ink"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "AQBJa6",
+                                  "name": "More",
+                                  "width": 30,
+                                  "height": 30,
+                                  "layout": "row",
+                                  "justify": "center",
+                                  "align": "center",
+                                  "fill": "$card",
+                                  "radius": 14,
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "gbEFwu",
+                                      "name": "I",
+                                      "width": 15,
+                                      "height": 15,
+                                      "icon": "lucide:ellipsis",
                                       "fill": "$ink"
                                     }
                                   ]
@@ -16183,12 +16874,12 @@
                                   "type": "frame",
                                   "id": "WPXa5x",
                                   "name": "Videos",
-                                  "width": 36,
+                                  "width": 64,
                                   "height": 36,
                                   "layout": "row",
                                   "justify": "center",
                                   "align": "center",
-                                  "fill": "#00000000",
+                                  "fill": "$accent",
                                   "radius": 999,
                                   "children": [
                                     {
@@ -16252,12 +16943,12 @@
                                   "type": "frame",
                                   "id": "W7m4a1",
                                   "name": "Activity",
-                                  "width": 64,
+                                  "width": 36,
                                   "height": 36,
                                   "layout": "row",
                                   "justify": "center",
                                   "align": "center",
-                                  "fill": "$accent",
+                                  "fill": "#00000000",
                                   "radius": 999,
                                   "children": [
                                     {
@@ -17213,17 +17904,17 @@
             },
             {
               "type": "frame",
-              "id": "jrx8On",
-              "name": "FAQ",
+              "id": "ddkMG0",
+              "name": "Section FAQ",
               "width": "fill",
               "layout": "column",
-              "gap": 20,
+              "gap": 24,
               "padding": [56, 20],
-              "fill": "$bg",
+              "fill": "$tint",
               "children": [
                 {
                   "type": "text",
-                  "id": "rezn7D",
+                  "id": "ycIGQG",
                   "name": "Eyebrow",
                   "text": "FAQ",
                   "fontFamily": "$font.text",
@@ -17234,7 +17925,7 @@
                 },
                 {
                   "type": "text",
-                  "id": "JXYY0e",
+                  "id": "8BwJq2",
                   "name": "H2",
                   "width": "fill",
                   "text": "Questions, answered.",
@@ -17247,149 +17938,726 @@
                 },
                 {
                   "type": "frame",
-                  "id": "A7yf1a",
-                  "name": "Q",
+                  "id": "eyEJl8",
+                  "name": "Group Getting started",
                   "width": "fill",
                   "layout": "column",
-                  "gap": 6,
-                  "padding": [16, 0],
-                  "stroke": {
-                    "paint": "$line",
-                    "width": [0, 0, 1, 0]
-                  },
                   "children": [
                     {
                       "type": "text",
-                      "id": "71xPpt",
-                      "name": "Q",
-                      "width": "fill",
-                      "text": "Do I need editing skills?",
+                      "id": "IP6N4i",
+                      "name": "Label",
+                      "text": "GETTING STARTED",
                       "fontFamily": "$font.text",
-                      "fontSize": 17,
+                      "fontSize": 12,
                       "fontWeight": 700,
-                      "fill": "$ink"
+                      "letterSpacing": 1.4,
+                      "fill": "$accentText"
                     },
                     {
-                      "type": "text",
-                      "id": "jRGakS",
-                      "name": "Body",
+                      "type": "frame",
+                      "id": "vBhI5v",
+                      "name": "Q",
                       "width": "fill",
-                      "text": "No. You choose a topic; YtAuto does the rest.",
-                      "fontFamily": "$font.text",
-                      "fontSize": 15,
-                      "lineHeight": 1.55,
-                      "fill": "$soft"
+                      "layout": "column",
+                      "gap": 10,
+                      "padding": [20, 0],
+                      "stroke": {
+                        "paint": "$line",
+                        "width": [0, 0, 1, 0]
+                      },
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "F5wp4b",
+                          "name": "Row",
+                          "width": "fill",
+                          "layout": "row",
+                          "gap": 16,
+                          "justify": "between",
+                          "align": "start",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "gZX0uh",
+                              "name": "Question",
+                              "width": "fill",
+                              "text": "Do I need video editing skills?",
+                              "fontFamily": "$font.text",
+                              "fontSize": 15,
+                              "fontWeight": 700,
+                              "lineHeight": 1.35,
+                              "fill": "$ink"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "5bEZOG",
+                              "name": "Toggle",
+                              "width": 28,
+                              "height": 28,
+                              "layout": "row",
+                              "justify": "center",
+                              "align": "center",
+                              "fill": "$tint",
+                              "radius": 14,
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "Cbph4C",
+                                  "name": "I",
+                                  "width": 14,
+                                  "height": 14,
+                                  "icon": "lucide:minus",
+                                  "fill": "$ink"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "Cxgapy",
+                          "name": "Answer",
+                          "width": "fill",
+                          "text": "No. You choose a topic in Telegram. YtAuto writes the script, records the voice-over, edits, adds subtitles and a thumbnail, and uploads the video.",
+                          "fontFamily": "$font.text",
+                          "fontSize": 15,
+                          "lineHeight": 1.6,
+                          "fill": "$soft"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "U5JJZG",
+                      "name": "Q",
+                      "width": "fill",
+                      "layout": "column",
+                      "gap": 10,
+                      "padding": [20, 0],
+                      "stroke": {
+                        "paint": "$line",
+                        "width": [0, 0, 1, 0]
+                      },
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "JRvuyM",
+                          "name": "Row",
+                          "width": "fill",
+                          "layout": "row",
+                          "gap": 16,
+                          "justify": "between",
+                          "align": "start",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "4YWqxX",
+                              "name": "Question",
+                              "width": "fill",
+                              "text": "What do I need to run it?",
+                              "fontFamily": "$font.text",
+                              "fontSize": 15,
+                              "fontWeight": 700,
+                              "lineHeight": 1.35,
+                              "fill": "$ink"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "KZvA2x",
+                              "name": "Toggle",
+                              "width": 28,
+                              "height": 28,
+                              "layout": "row",
+                              "justify": "center",
+                              "align": "center",
+                              "fill": "$tint",
+                              "radius": 14,
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "7Hae4h",
+                                  "name": "I",
+                                  "width": 14,
+                                  "height": 14,
+                                  "icon": "lucide:minus",
+                                  "fill": "$ink"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "kUHiXF",
+                          "name": "Answer",
+                          "width": "fill",
+                          "text": "A Windows 10 or 11 computer with at least 8 GB of RAM and about 20 GB of free disk space, an internet connection and Telegram. One setup button installs everything else.",
+                          "fontFamily": "$font.text",
+                          "fontSize": 15,
+                          "lineHeight": 1.6,
+                          "fill": "$soft"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "qgz2nD",
+                      "name": "Q",
+                      "width": "fill",
+                      "layout": "column",
+                      "gap": 10,
+                      "padding": [20, 0],
+                      "stroke": {
+                        "paint": "$line",
+                        "width": [0, 0, 1, 0]
+                      },
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "DI46e4",
+                          "name": "Row",
+                          "width": "fill",
+                          "layout": "row",
+                          "gap": 16,
+                          "justify": "between",
+                          "align": "start",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "IfcItf",
+                              "name": "Question",
+                              "width": "fill",
+                              "text": "Does my computer have to stay on?",
+                              "fontFamily": "$font.text",
+                              "fontSize": 15,
+                              "fontWeight": 700,
+                              "lineHeight": 1.35,
+                              "fill": "$ink"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "3vm7ij",
+                              "name": "Toggle",
+                              "width": 28,
+                              "height": 28,
+                              "layout": "row",
+                              "justify": "center",
+                              "align": "center",
+                              "fill": "$tint",
+                              "radius": 14,
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "RZM5ne",
+                                  "name": "I",
+                                  "width": 14,
+                                  "height": 14,
+                                  "icon": "lucide:minus",
+                                  "fill": "$ink"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "JZRUfO",
+                          "name": "Answer",
+                          "width": "fill",
+                          "text": "Only during the work window you choose, for example 01:00–07:00. If it is off, videos wait in the queue and continue from the last finished step next time.",
+                          "fontFamily": "$font.text",
+                          "fontSize": 15,
+                          "lineHeight": 1.6,
+                          "fill": "$soft"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "VxogX6",
+                      "name": "Q",
+                      "width": "fill",
+                      "layout": "column",
+                      "gap": 10,
+                      "padding": [20, 0],
+                      "stroke": {
+                        "paint": "$line",
+                        "width": [0, 0, 1, 0]
+                      },
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "FvHHu0",
+                          "name": "Row",
+                          "width": "fill",
+                          "layout": "row",
+                          "gap": 16,
+                          "justify": "between",
+                          "align": "start",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "5hu8aa",
+                              "name": "Question",
+                              "width": "fill",
+                              "text": "Which languages are supported?",
+                              "fontFamily": "$font.text",
+                              "fontSize": 15,
+                              "fontWeight": 700,
+                              "lineHeight": 1.35,
+                              "fill": "$ink"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "XjagYe",
+                              "name": "Toggle",
+                              "width": 28,
+                              "height": 28,
+                              "layout": "row",
+                              "justify": "center",
+                              "align": "center",
+                              "fill": "$tint",
+                              "radius": 14,
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "aYTjJN",
+                                  "name": "I",
+                                  "width": 14,
+                                  "height": 14,
+                                  "icon": "lucide:minus",
+                                  "fill": "$ink"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "HrfxpS",
+                          "name": "Answer",
+                          "width": "fill",
+                          "text": "Videos, subtitles and YouTube titles are made in English. You can write your topics in any language — YtAuto translates them.",
+                          "fontFamily": "$font.text",
+                          "fontSize": 15,
+                          "lineHeight": 1.6,
+                          "fill": "$soft"
+                        }
+                      ]
                     }
                   ]
                 },
                 {
                   "type": "frame",
-                  "id": "VPOiXn",
-                  "name": "Q",
+                  "id": "kv3BK8",
+                  "name": "Group Publishing & plans",
                   "width": "fill",
                   "layout": "column",
-                  "gap": 6,
-                  "padding": [16, 0],
-                  "stroke": {
-                    "paint": "$line",
-                    "width": [0, 0, 1, 0]
-                  },
                   "children": [
                     {
                       "type": "text",
-                      "id": "m542gR",
-                      "name": "Q",
-                      "width": "fill",
-                      "text": "What counts as a minute?",
+                      "id": "FEVFjK",
+                      "name": "Label",
+                      "text": "PUBLISHING & PLANS",
                       "fontFamily": "$font.text",
-                      "fontSize": 17,
+                      "fontSize": 12,
                       "fontWeight": 700,
-                      "fill": "$ink"
+                      "letterSpacing": 1.4,
+                      "fill": "$accentText"
                     },
                     {
-                      "type": "text",
-                      "id": "XbLvI9",
-                      "name": "Body",
+                      "type": "frame",
+                      "id": "E3FSdx",
+                      "name": "Q",
                       "width": "fill",
-                      "text": "One minute of finished video. A 9-minute video uses 9 minutes.",
-                      "fontFamily": "$font.text",
-                      "fontSize": 15,
-                      "lineHeight": 1.55,
-                      "fill": "$soft"
+                      "layout": "column",
+                      "gap": 10,
+                      "padding": [20, 0],
+                      "stroke": {
+                        "paint": "$line",
+                        "width": [0, 0, 1, 0]
+                      },
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "LCPnWr",
+                          "name": "Row",
+                          "width": "fill",
+                          "layout": "row",
+                          "gap": 16,
+                          "justify": "between",
+                          "align": "start",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "LrCbYD",
+                              "name": "Question",
+                              "width": "fill",
+                              "text": "How does it publish to my channel?",
+                              "fontFamily": "$font.text",
+                              "fontSize": 15,
+                              "fontWeight": 700,
+                              "lineHeight": 1.35,
+                              "fill": "$ink"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "IYOgX1",
+                              "name": "Toggle",
+                              "width": 28,
+                              "height": 28,
+                              "layout": "row",
+                              "justify": "center",
+                              "align": "center",
+                              "fill": "$tint",
+                              "radius": 14,
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "1XZ4ut",
+                                  "name": "I",
+                                  "width": 14,
+                                  "height": 14,
+                                  "icon": "lucide:minus",
+                                  "fill": "$ink"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "zgXOAL",
+                          "name": "Answer",
+                          "width": "fill",
+                          "text": "Connect YouTube with your Google account in one tap. Each video is uploaded as private and becomes public at the time you set, so you can check it first. “Publish now” makes it live within about two minutes.",
+                          "fontFamily": "$font.text",
+                          "fontSize": 15,
+                          "lineHeight": 1.6,
+                          "fill": "$soft"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "rV7lC0",
+                      "name": "Q",
+                      "width": "fill",
+                      "layout": "column",
+                      "gap": 10,
+                      "padding": [20, 0],
+                      "stroke": {
+                        "paint": "$line",
+                        "width": [0, 0, 1, 0]
+                      },
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "ZkINlk",
+                          "name": "Row",
+                          "width": "fill",
+                          "layout": "row",
+                          "gap": 16,
+                          "justify": "between",
+                          "align": "start",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "Ke0Rju",
+                              "name": "Question",
+                              "width": "fill",
+                              "text": "Can I use my own voice?",
+                              "fontFamily": "$font.text",
+                              "fontSize": 15,
+                              "fontWeight": 700,
+                              "lineHeight": 1.35,
+                              "fill": "$ink"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "8UdmFI",
+                              "name": "Toggle",
+                              "width": 28,
+                              "height": 28,
+                              "layout": "row",
+                              "justify": "center",
+                              "align": "center",
+                              "fill": "$tint",
+                              "radius": 14,
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "i11FIJ",
+                                  "name": "I",
+                                  "width": 14,
+                                  "height": 14,
+                                  "icon": "lucide:minus",
+                                  "fill": "$ink"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "RdTU7H",
+                          "name": "Answer",
+                          "width": "fill",
+                          "text": "Yes, on Creator and Pro. Record a short sample in the app once. Every voice-over is then generated on your computer in that voice.",
+                          "fontFamily": "$font.text",
+                          "fontSize": 15,
+                          "lineHeight": 1.6,
+                          "fill": "$soft"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "EW1lA9",
+                      "name": "Q",
+                      "width": "fill",
+                      "layout": "column",
+                      "gap": 10,
+                      "padding": [20, 0],
+                      "stroke": {
+                        "paint": "$line",
+                        "width": [0, 0, 1, 0]
+                      },
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "r1gBxT",
+                          "name": "Row",
+                          "width": "fill",
+                          "layout": "row",
+                          "gap": 16,
+                          "justify": "between",
+                          "align": "start",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "qeQjyK",
+                              "name": "Question",
+                              "width": "fill",
+                              "text": "What counts as a minute?",
+                              "fontFamily": "$font.text",
+                              "fontSize": 15,
+                              "fontWeight": 700,
+                              "lineHeight": 1.35,
+                              "fill": "$ink"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "ZJP4Hk",
+                              "name": "Toggle",
+                              "width": 28,
+                              "height": 28,
+                              "layout": "row",
+                              "justify": "center",
+                              "align": "center",
+                              "fill": "$tint",
+                              "radius": 14,
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "JWaMeX",
+                                  "name": "I",
+                                  "width": 14,
+                                  "height": 14,
+                                  "icon": "lucide:minus",
+                                  "fill": "$ink"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "HaI5nC",
+                          "name": "Answer",
+                          "width": "fill",
+                          "text": "One minute of finished video. A 9-minute video uses 9 minutes of your plan. If you run out, videos keep publishing and extra minutes are billed at your plan's rate at the end of the month.",
+                          "fontFamily": "$font.text",
+                          "fontSize": 15,
+                          "lineHeight": 1.6,
+                          "fill": "$soft"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "HgEgTe",
+                      "name": "Q",
+                      "width": "fill",
+                      "layout": "column",
+                      "gap": 10,
+                      "padding": [20, 0],
+                      "stroke": {
+                        "paint": "$line",
+                        "width": [0, 0, 1, 0]
+                      },
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "XBIHFs",
+                          "name": "Row",
+                          "width": "fill",
+                          "layout": "row",
+                          "gap": 16,
+                          "justify": "between",
+                          "align": "start",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "RI123g",
+                              "name": "Question",
+                              "width": "fill",
+                              "text": "How do I get the free Pro trial?",
+                              "fontFamily": "$font.text",
+                              "fontSize": 15,
+                              "fontWeight": 700,
+                              "lineHeight": 1.35,
+                              "fill": "$ink"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "WqLHLb",
+                              "name": "Toggle",
+                              "width": 28,
+                              "height": 28,
+                              "layout": "row",
+                              "justify": "center",
+                              "align": "center",
+                              "fill": "$tint",
+                              "radius": 14,
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "iCnNZU",
+                                  "name": "I",
+                                  "width": 14,
+                                  "height": 14,
+                                  "icon": "lucide:minus",
+                                  "fill": "$ink"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "1VRDPL",
+                          "name": "Answer",
+                          "width": "fill",
+                          "text": "Message us on Telegram and we will turn on a free Pro trial for your channel. No card needed.",
+                          "fontFamily": "$font.text",
+                          "fontSize": 15,
+                          "lineHeight": 1.6,
+                          "fill": "$soft"
+                        }
+                      ]
                     }
                   ]
                 },
                 {
                   "type": "frame",
-                  "id": "5piRGC",
-                  "name": "Q",
+                  "id": "QLmBFB",
+                  "name": "Ask",
                   "width": "fill",
                   "layout": "column",
-                  "gap": 6,
-                  "padding": [16, 0],
-                  "stroke": {
-                    "paint": "$line",
-                    "width": [0, 0, 1, 0]
-                  },
+                  "gap": 12,
+                  "padding": 20,
+                  "fill": "$card",
+                  "radius": 20,
                   "children": [
                     {
-                      "type": "text",
-                      "id": "AbaRLB",
-                      "name": "Q",
-                      "width": "fill",
-                      "text": "What if I run out?",
-                      "fontFamily": "$font.text",
-                      "fontSize": 17,
-                      "fontWeight": 700,
-                      "fill": "$ink"
+                      "type": "frame",
+                      "id": "5nS0t5",
+                      "name": "Head",
+                      "layout": "row",
+                      "gap": 10,
+                      "align": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "z36pAU",
+                          "name": "I",
+                          "width": 36,
+                          "height": 36,
+                          "layout": "row",
+                          "justify": "center",
+                          "align": "center",
+                          "fill": "$accentSoft",
+                          "radius": 20,
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "WtY96S",
+                              "name": "Ic",
+                              "width": 17,
+                              "height": 17,
+                              "icon": "lucide:message-circle",
+                              "fill": "$accentText"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "qtIjO9",
+                          "name": "T",
+                          "text": "Still have a question?",
+                          "fontFamily": "$font.text",
+                          "fontSize": 15,
+                          "fontWeight": 700,
+                          "fill": "$ink"
+                        }
+                      ]
                     },
                     {
                       "type": "text",
-                      "id": "thIBPJ",
-                      "name": "Body",
+                      "id": "lvgqSz",
+                      "name": "D",
                       "width": "fill",
-                      "text": "Videos keep publishing; extra minutes are billed at your plan's rate.",
+                      "text": "We usually reply on Telegram within a few hours.",
                       "fontFamily": "$font.text",
-                      "fontSize": 15,
-                      "lineHeight": 1.55,
+                      "fontSize": 14,
+                      "lineHeight": 1.5,
                       "fill": "$soft"
-                    }
-                  ]
-                },
-                {
-                  "type": "frame",
-                  "id": "Ab6cSd",
-                  "name": "Q",
-                  "width": "fill",
-                  "layout": "column",
-                  "gap": 6,
-                  "padding": [16, 0],
-                  "stroke": {
-                    "paint": "$line",
-                    "width": [0, 0, 1, 0]
-                  },
-                  "children": [
-                    {
-                      "type": "text",
-                      "id": "vvBwZs",
-                      "name": "Q",
-                      "width": "fill",
-                      "text": "Can I use my own voice?",
-                      "fontFamily": "$font.text",
-                      "fontSize": 17,
-                      "fontWeight": 700,
-                      "fill": "$ink"
                     },
                     {
-                      "type": "text",
-                      "id": "XH3QvQ",
-                      "name": "Body",
+                      "type": "frame",
+                      "id": "aRQ9Xc",
+                      "name": "Btn",
                       "width": "fill",
-                      "text": "Yes, on Creator and Pro.",
-                      "fontFamily": "$font.text",
-                      "fontSize": 15,
-                      "lineHeight": 1.55,
-                      "fill": "$soft"
+                      "layout": "row",
+                      "gap": 8,
+                      "padding": [12, 0],
+                      "justify": "center",
+                      "align": "center",
+                      "fill": "$ink",
+                      "radius": 14,
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "BLyKWY",
+                          "name": "I",
+                          "width": 15,
+                          "height": 15,
+                          "icon": "lucide:send",
+                          "fill": "$paper"
+                        },
+                        {
+                          "type": "text",
+                          "id": "n8XRPc",
+                          "name": "T",
+                          "text": "Message us on Telegram",
+                          "fontFamily": "$font.text",
+                          "fontSize": 14,
+                          "fontWeight": 700,
+                          "fill": "$paper"
+                        }
+                      ]
                     }
                   ]
                 }
