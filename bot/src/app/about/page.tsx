@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Landing from "@/components/legal/Landing";
 
 export const metadata: Metadata = {
-  title: "YtAuto — automated YouTube videos",
-  description: "YtAuto plans, produces and publishes narrated videos to your own YouTube channel.",
+  title: "YtAuto — Type a topic. Get a published YouTube video.",
+  description: "YtAuto writes, narrates, edits and publishes YouTube videos to your channel on schedule. You only choose the topic.",
 };
 
 export default function About() {

@@ -1,40 +1,50 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
-import s from "./legal.module.css";
+import { SiteFooter, SiteNav } from "@/components/landing/Chrome";
+import { botUrl, contactEmail, UPDATED } from "@/components/landing/site";
+import s from "@/components/landing/landing.module.css";
 
-/** Ochiq sahifalar (Google OAuth Branding: bosh sahifa, maxfiylik siyosati, shartlar). Telegram'siz, auth'siz ochiladi. */
+/**
+ * Ochiq huquqiy sahifalar (/privacy, /terms) - Google OAuth Branding talab qiladi: Telegram'siz, auth'siz ochiladi.
+ * Landing bilan bir xil nav/footer; chapda mundarija, o'ngda bo'limlar.
+ */
 
-export const UPDATED = "2026-11-26";
+export { UPDATED };
 
-/** Aloqa: CONTACT_EMAIL (server env) - bo'lmasa Telegram bot orqali. */
+/** Aloqa: CONTACT_EMAIL (server env) - bo'lmasa Telegram bot. */
 export function Contact() {
-  const email = process.env.CONTACT_EMAIL?.trim();
-  return email ? <a href={`mailto:${email}`}>{email}</a> : <>a message to the YtAuto Telegram bot</>;
+  const email = contactEmail();
+  return email ? <a href={`mailto:${email}`}>{email}</a> : <a href={botUrl()}>a message to the YtAuto Telegram bot</a>;
 }
 
-export function LegalShell({ children }: { children: ReactNode }) {
+export type LegalSection = { id: string; title: string; body: ReactNode };
+
+export function LegalShell({ title, intro, sections }: { title: string; intro: ReactNode; sections: LegalSection[] }) {
   return (
-    <div className={s.page}>
-      <nav className={s.nav}>
-        <Link href="/about" className={s.brand}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo-120.png" alt="" width={36} height={36} />
-          YtAuto
-        </Link>
-        <div className={s.links}>
-          <Link href="/about">Home</Link>
-          <Link href="/privacy">Privacy Policy</Link>
-          <Link href="/terms">Terms of Service</Link>
+    <div className={s.legal}>
+      <div className={s.legalHero}><SiteNav back /></div>
+      <header className={s.legalHeader}>
+        <div className={s.container}>
+          <p className={s.eyebrow}>LEGAL</p>
+          <h1 className={s.legalTitle}>{title}</h1>
+          <p className={s.updated}>Last updated: {UPDATED}</p>
+          <p className={s.intro}>{intro}</p>
         </div>
-      </nav>
-      {children}
-      <footer className={s.footer}>
-        © {new Date(UPDATED).getFullYear()} YtAuto · Contact: <Contact /> ·{" "}
-        YtAuto uses YouTube API Services: <a href="https://www.youtube.com/t/terms">YouTube Terms of Service</a>,{" "}
-        <a href="https://policies.google.com/privacy">Google Privacy Policy</a>.
-      </footer>
+      </header>
+      <div className={`${s.container} ${s.legalBody}`}>
+        <nav className={s.toc} aria-label="On this page">
+          <p>On this page</p>
+          {sections.map((x, i) => <a key={x.id} href={`#${x.id}`}>{i + 1}. {x.title}</a>)}
+        </nav>
+        <div className={s.sections}>
+          {sections.map((x, i) => (
+            <section key={x.id} id={x.id}>
+              <h2>{i + 1}. {x.title}</h2>
+              {x.body}
+            </section>
+          ))}
+        </div>
+      </div>
+      <SiteFooter />
     </div>
   );
 }
-
-export { s as legalStyles };
