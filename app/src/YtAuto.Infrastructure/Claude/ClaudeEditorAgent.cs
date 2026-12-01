@@ -162,11 +162,35 @@ public sealed class ClaudeEditorAgent : IEditorAgent
                 cost = j?["total_cost_usd"]?.GetValue<double>();
                 denials = (j?["permission_denials"] as JsonArray)?.Count ?? 0;
                 denied = DescribeDenials(j?["permission_denials"] as JsonArray);
+                RecordUsage(j, s.Model, cost);
             }
         }
         catch (Exception e) { log.Warn($"Claude JSON natijasini o'qib bo'lmadi: {e.Message}", "Edit"); }
         if (r.LeftoverProcessesKilled > 0) log.Info($"Claude sessiyasidan qolgan {r.LeftoverProcessesKilled} ta child jarayon (masalan, OpenFilm Studio) yopildi.", "Edit");
         return new EditorRunResult { Run = r, IsError = isError, ResultText = Redactor.Redact(result), SessionId = session, CostUsd = cost, PermissionDenials = denials, DeniedActions = denied };
+    }
+
+    /// <summary>
+    /// Video xarajati uchun tokenlar: <c>modelUsage</c> (har model alohida: inputTokens, outputTokens, cacheReadInputTokens,
+    /// cacheCreationInputTokens), u bo'lmasa umumiy <c>usage</c> (model - sozlamadagi). Joriy video hisoblagichiga yoziladi.
+    /// </summary>
+    internal static void RecordUsage(JsonNode? j, string? configuredModel, double? reportedCost)
+    {
+        var u = UsageMeter.Current;
+        if (u is null || j is null) return;
+        static long L(JsonNode? n) { try { return n?.GetValue<long>() ?? 0; } catch { try { return (long)(n?.GetValue<double>() ?? 0); } catch { return 0; } } }
+        if (j["modelUsage"] is JsonObject per && per.Count > 0)
+        {
+            foreach (var (model, m) in per)
+                UsageMeter.Claude(model, L(m?["inputTokens"]), L(m?["outputTokens"]), L(m?["cacheReadInputTokens"]), L(m?["cacheCreationInputTokens"]));
+        }
+        else if (j["usage"] is JsonObject t)
+        {
+            UsageMeter.Claude(string.IsNullOrWhiteSpace(configuredModel) ? "claude" : configuredModel.Trim(),
+                L(t["input_tokens"]), L(t["output_tokens"]), L(t["cache_read_input_tokens"]), L(t["cache_creation_input_tokens"]));
+        }
+        else return;
+        if (reportedCost is double c) lock (u) u.ClaudeReportedUsd = Math.Round(u.ClaudeReportedUsd + c, 4);
     }
 
     /// <summary>

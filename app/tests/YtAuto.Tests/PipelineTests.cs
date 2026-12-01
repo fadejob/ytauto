@@ -119,6 +119,7 @@ internal sealed class FakeEditor : IEditorAgent
     public async Task<EditorRunResult> RunAsync(string dir, string prompt, TimeSpan timeout, string prefix, IReadOnlyList<string> extra, IJobLog log, CancellationToken ct)
     {
         Calls++;
+        UsageMeter.Claude("claude-test", 100, 50, 1000, 10); // haqiqiy agent JSON'dan yozadi
         var ins = Path.Combine(dir, "instructions.md");
         if (File.Exists(ins)) LastInstructions = File.ReadAllText(ins);
         var assetsDir = Path.Combine(dir, "film", "assets");
@@ -357,6 +358,11 @@ public class PipelineTests
         Assert.Equal(1, h.Uploader.Initiations);
         Assert.Null(h.Secrets.Get(SecretNames.UploadSessionPrefix + job.Id)); // sessiya URI tozalandi
         Assert.Equal("Why water boils", j.Title);
+        // Video xarajati: Claude tokenlari va ish vaqti shu videoga yozildi.
+        var usage = JobUsage.FromJson(h.Store.GetUsage(job.Id));
+        Assert.Equal(1, usage.Runs);
+        Assert.True(usage.Claude["claude-test"].Output >= 50);
+        Assert.NotNull(usage.LastFinishedAtUtc);
     }
 
     [Fact]

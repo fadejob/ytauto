@@ -295,6 +295,20 @@ SPOKEN TEXT:
         return copy;
     }
 
+    /// <summary>
+    /// Video xarajati uchun: kirish (keshdan tashqari), chiqish (fikrlash tokenlari bilan - Google ularni chiqish narxida hisoblaydi)
+    /// va keshdan o'qilgan tokenlar joriy video hisoblagichiga yoziladi.
+    /// </summary>
+    internal static void RecordUsage(string model, JsonNode? usage)
+    {
+        if (usage is null || UsageMeter.Current is null) return;
+        static long L(JsonNode? n) { try { return n?.GetValue<long>() ?? 0; } catch { return 0; } }
+        var prompt = L(usage["promptTokenCount"]);
+        var cached = L(usage["cachedContentTokenCount"]);
+        var output = L(usage["candidatesTokenCount"]) + L(usage["thoughtsTokenCount"]);
+        UsageMeter.Gemini(model, Math.Max(0, prompt - cached), output, cached);
+    }
+
     /// <summary>Bitta model bilan (eski chaqiruvlar va testlar uchun).</summary>
     internal async Task<(JsonNode Json, string Raw)> CallAsync(List<string> keys, string model, JsonObject body, TimeSpan timeout, IJobLog? log, CancellationToken ct)
     {
@@ -340,6 +354,7 @@ SPOKEN TEXT:
                     var r = await CallOnceAsync(keys[idx], model, body, timeout, ct).ConfigureAwait(false);
                     Volatile.Write(ref _active, idx);
                     Router.Success(keyIds[idx], model, display, r.Json["usageMetadata"]?["totalTokenCount"]?.GetValue<long>() ?? 0, keys.Count);
+                    RecordUsage(model, r.Json["usageMetadata"]);
                     if (first != display) log?.Info($"Gemini: {first} ishlatib bo'lmadi, so'rov {display} bilan bajarildi.", "Script");
                     return (r.Json, r.Raw, model);
                 }

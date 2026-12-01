@@ -101,7 +101,7 @@ public sealed class RunStatsSampler : IDisposable
     private const string OtherGroup = "Boshqa ichki jarayonlar";
 
     /// <summary>rootPid va uning barcha avlodlari (Toolhelp snapshot: ota-ona PID zanjiri).</summary>
-    private static HashSet<int> Descendants(int rootPid)
+    internal static HashSet<int> Descendants(int rootPid)
     {
         var parent = new Dictionary<int, int>();
         var snap = CreateToolhelp32Snapshot(0x2, 0);

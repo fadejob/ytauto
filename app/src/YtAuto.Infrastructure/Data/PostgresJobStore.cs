@@ -441,6 +441,20 @@ RETURNING {JobColumns}
         return Convert.ToInt32(cmd.ExecuteScalar());
     }
 
+    public string? GetUsage(long jobId)
+    {
+        using var c = Open();
+        using var cmd = Cmd(c, $"SELECT cost_json FROM {T("jobs")} WHERE id=@id", ("id", jobId));
+        return cmd.ExecuteScalar() as string;
+    }
+
+    /// <summary>updated_at_utc o'zgartirilmaydi: xarajat yozuvi bot ro'yxatida videoni "yangilangan" qilib ko'rsatmasin.</summary>
+    public void SaveUsage(long jobId, string json)
+    {
+        using var c = Open();
+        Exec(c, null, $"UPDATE {T("jobs")} SET cost_json=@v WHERE id=@id", ("v", json), ("id", jobId));
+    }
+
     public void SetDemoResult(long jobId, string json)
     {
         using var c = Open();

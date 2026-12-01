@@ -1,6 +1,7 @@
 import "server-only";
 import { addDays, parseLocal, utcToZoned, zonedToUtc } from "./time";
 import { checkHook } from "./video-rules";
+import { priceVideo, type VideoCost } from "./costs";
 import { Status, type Action, type ActionResult, type Catalog, type JobLogs, type Prompts, type Topic, type WorkerRun } from "./types";
 
 /**
@@ -87,6 +88,24 @@ export function demoRuns(): WorkerRun[] {
     mk(2, 60 * 44, "failed", 108, "scheduled", "Public vaqti o'tib ketgan — video arxivda."),
     mk(1, 60 * 68, "idle", null, "remote", "Navbat bo'sh."),
   ];
+}
+
+/** Demo: tayyorlangan videolar uchun namunaviy sarf (haqiqiy worker yozadiganga o'xshash). */
+export function demoCosts(): VideoCost[] {
+  return db().rows.filter((r) => r.made).map((r, i) => {
+    const k = 1 + (r.id % 5) * 0.15;
+    const end = new Date(Date.now() - (i + 1) * 26 * 3600_000);
+    const wall = Math.round((31 + (r.id % 7) * 4) * 60);
+    return priceVideo({ id: r.id, title: r.title ?? r.topic, status: r.status }, {
+      claude: { "claude-sonnet-5-5": { input: Math.round(40 * k), output: Math.round(14_000 * k), cacheRead: Math.round(260_000 * k), cacheWrite: Math.round(33_000 * k), calls: 1 + (r.id % 2) } },
+      gemini: {
+        "gemini-3.8-flash-preview-11-2026": { input: Math.round(18_500 * k), output: Math.round(6_200 * k), cacheRead: 4_000, cacheWrite: 0, calls: 3 },
+        "gemini-3.5-flash-lite": { input: Math.round(42_000 * k), output: Math.round(3_100 * k), cacheRead: 0, cacheWrite: 0, calls: 6 },
+      },
+      cpuSeconds: Math.round(wall * 3.4), ramGbSeconds: Math.round(wall * 5.2), peakRamMb: 7_800, wallSeconds: wall, runs: 1 + (r.id % 3 === 0 ? 1 : 0),
+      machine: "PC1", firstStartedAtUtc: new Date(end.getTime() - wall * 1000).toISOString(), lastFinishedAtUtc: end.toISOString(),
+    });
+  });
 }
 
 export function demoLogs(id: number): JobLogs | null {

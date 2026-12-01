@@ -206,3 +206,12 @@ tahrirlaydi/o'chiradi. Masalan: *«Kanalim uchun kiberxavfsizlik haqida 30 ta ma
 
 YouTube tool'lari faqat asosiy hisob tokeni bilan ishlaydi. Tahrirlash/o'chirish uchun `youtube.force-ssl` ruxsati kerak — bu
 o'zgarishdan oldin ulangan kanallar uchun botda **Sozlamalar → YouTube → kanalni qayta ulang** (aks holda tool shuni aytadi).
+
+### Video xarajatlari (Faoliyat → «Video xarajatlari»)
+
+Har video uchun: Claude Code va Gemini tokenlari (model bo'yicha), kompyuter resurslari (CPU vaqti, RAM×vaqt — VoiceStudio,
+OpenFilm, render ham shu yerda) va ish vaqti. Desktop worker sarfni `jobs.cost_json` ga yozadi; dollar summasini bot AI'siz,
+`src/lib/costs.ts` dagi narx jadvali bo'yicha hisoblaydi: Claude va Gemini — rasmiy API narxi, server — Contabo Cloud VPS 8
+narxiga solishtirilgan CPU/RAM. Narx o'zgarsa faqat shu faylni yangilang — eski videolar ham qayta hisoblanadi.
+
+Yangilash: `npm run db:migrate` (v9 → v10), botni deploy qiling, kompyuterlardagi YtAuto'ni yangilang (eski videolarda hisob yo'q).
