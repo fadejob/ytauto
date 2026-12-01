@@ -12,7 +12,7 @@ export const toDraft = (c: BotConfig): ConfigDraft => ({
   defaults: { ...c.defaults },
   youtube: { ...c.youtube, clientSecret: "" },
   openFilm: { ...c.openFilm },
-  visuals: { ...c.visuals, pexelsApiKey: "", pixabayApiKey: "" },
+  visuals: { ...c.visuals, pexelsApiKey: "", pixabayApiKey: "", unsplashAccessKey: "" },
   subtitles: { ...c.subtitles },
   claude: { ...c.claude },
   voice: { profiles: c.voice.profiles.map((p) => ({ ...p })), settings: { ...c.voice.settings } },

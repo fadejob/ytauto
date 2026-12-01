@@ -243,12 +243,13 @@ function DefaultsCard({ config, save, busy, catalog }: CardProps & { catalog: Ca
 
 type MediaDraft = {
   realMedia: boolean; maxMedia: number; stockImages: number; stockClips: number; liveAssets: boolean; max3dModels: number;
-  pexelsKeySet: boolean; pixabayKeySet: boolean; pexelsApiKey: string; pixabayApiKey: string;
+  pexelsKeySet: boolean; pixabayKeySet: boolean; unsplashKeySet: boolean; pexelsApiKey: string; pixabayApiKey: string; unsplashAccessKey: string;
 };
 const pickMedia = (c: BotConfig): MediaDraft => ({
   realMedia: c.visuals.realMedia, maxMedia: c.visuals.maxMedia, stockImages: c.visuals.stockImages, stockClips: c.visuals.stockClips,
   liveAssets: c.visuals.liveAssets, max3dModels: c.visuals.max3dModels,
-  pexelsKeySet: c.visuals.pexelsKeySet, pixabayKeySet: c.visuals.pixabayKeySet, pexelsApiKey: "", pixabayApiKey: "",
+  pexelsKeySet: c.visuals.pexelsKeySet, pixabayKeySet: c.visuals.pixabayKeySet, unsplashKeySet: c.visuals.unsplashKeySet ?? false,
+  pexelsApiKey: "", pixabayApiKey: "", unsplashAccessKey: "",
 });
 /** Server tekshiruvi bilan bir xil (lib/config.ts stockKey). */
 const KEY_RE = /^[A-Za-z0-9_-]{10,120}$/;
@@ -258,7 +259,7 @@ function MediaCard({ config, save, busy }: CardProps) {
   const { draft, setDraft, saved, dirty } = useDraft(config, pickMedia);
   const set = (p: Partial<MediaDraft>) => setDraft((d) => ({ ...d, ...p }));
   const badKey = (k: string) => !!k.trim() && !KEY_RE.test(k.trim());
-  const invalid = badKey(draft.pexelsApiKey) || badKey(draft.pixabayApiKey);
+  const invalid = badKey(draft.pexelsApiKey) || badKey(draft.pixabayApiKey) || badKey(draft.unsplashAccessKey);
 
   return (
     <Card title={TITLE} sub="Bepul, tijoratda ishlatsa bo'ladigan rasm, logo va ikonlar"
@@ -269,7 +270,7 @@ function MediaCard({ config, save, busy }: CardProps) {
 
       <hr className={s.divider} />
 
-      <ToggleRow title="Jonli manbalar va 3D" sub="Video paytida: Wikimedia, NASA fotolari, 3D ikonlar (3dicons, Icons8), aylanadigan 3D modellar (Poly Haven, Objaverse)"
+      <ToggleRow title="Jonli manbalar va 3D" sub="Video paytida: Unsplash, Wikimedia, PD12M, Met muzeyi, NASA fotolari, 3D ikonlar (3dicons, 3D emoji, Icons8), fonsiz buyumlar (S3OD), aylanadigan 3D modellar (Poly Haven, Objaverse)"
         on={draft.liveAssets} onChange={(v) => set({ liveAssets: v })} />
       <Row title="Aylanadigan 3D modellar" desc="bitta videoga, 0 – o'chiq">
         <Stepper label="3D modellar soni" value={draft.max3dModels} min={0} max={8} onChange={(v) => set({ max3dModels: v })} />
@@ -297,13 +298,15 @@ function MediaCard({ config, save, busy }: CardProps) {
           error={badKey(draft.pexelsApiKey)} onKeep={(v) => set({ pexelsKeySet: v, pexelsApiKey: "" })} onValue={(v) => set({ pexelsApiKey: v })} />
         <StockKey name="Pixabay" placeholderNew="Bepul: pixabay.com/api/docs" stored={saved.pixabayKeySet} keep={draft.pixabayKeySet} value={draft.pixabayApiKey}
           error={badKey(draft.pixabayApiKey)} onKeep={(v) => set({ pixabayKeySet: v, pixabayApiKey: "" })} onValue={(v) => set({ pixabayApiKey: v })} />
+        <StockKey name="Unsplash" placeholderNew="Bepul: unsplash.com/developers · Access Key" stored={saved.unsplashKeySet} keep={draft.unsplashKeySet} value={draft.unsplashAccessKey}
+          error={badKey(draft.unsplashAccessKey)} onKeep={(v) => set({ unsplashKeySet: v, unsplashAccessKey: "" })} onValue={(v) => set({ unsplashAccessKey: v })} />
       </div>
 
       <Foot hint="Kalit bo'lmasa — faqat ochiq manbalar" dirty={dirty} saving={busy.is(TITLE)} done={busy.done(TITLE)}
         dirtyHint={invalid ? "Kalitni tekshiring" : changed(draft, saved, {
           realMedia: "Real rasmlar", maxMedia: "Rasmlar soni", stockImages: "Rasm nomzodlari", stockClips: "Klip nomzodlari",
           liveAssets: "Jonli manbalar", max3dModels: "3D modellar",
-          pexelsKeySet: "Pexels kaliti", pexelsApiKey: "Pexels kaliti", pixabayKeySet: "Pixabay kaliti", pixabayApiKey: "Pixabay kaliti",
+          pexelsKeySet: "Pexels kaliti", pexelsApiKey: "Pexels kaliti", pixabayKeySet: "Pixabay kaliti", pixabayApiKey: "Pixabay kaliti", unsplashKeySet: "Unsplash kaliti", unsplashAccessKey: "Unsplash kaliti",
         })}
         onReset={() => setDraft(saved)}
         onSave={async () => {
@@ -313,8 +316,8 @@ function MediaCard({ config, save, busy }: CardProps) {
             visuals: {
               ...d.visuals, realMedia: draft.realMedia, maxMedia: draft.maxMedia, stockImages: draft.stockImages, stockClips: draft.stockClips,
               liveAssets: draft.liveAssets, max3dModels: draft.max3dModels,
-              pexelsKeySet: draft.pexelsKeySet, pixabayKeySet: draft.pixabayKeySet,
-              pexelsApiKey: draft.pexelsApiKey.trim(), pixabayApiKey: draft.pixabayApiKey.trim(),
+              pexelsKeySet: draft.pexelsKeySet, pixabayKeySet: draft.pixabayKeySet, unsplashKeySet: draft.unsplashKeySet,
+              pexelsApiKey: draft.pexelsApiKey.trim(), pixabayApiKey: draft.pixabayApiKey.trim(), unsplashAccessKey: draft.unsplashAccessKey.trim(),
             },
           }));
           if (r) setDraft(pickMedia(r));
