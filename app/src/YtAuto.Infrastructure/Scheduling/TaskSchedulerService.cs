@@ -34,7 +34,7 @@ public sealed class TaskSchedulerService
     public const int AgentWatchdogMinutes = 5;
     /// <summary>Agent vazifasi XML versiyasi: o'zgarsa mavjud o'rnatishlarda vazifa qayta yoziladi.</summary>
     public const int AgentTaskVersion = 1;
-    /// <summary>Bir ishga tushishda bir nechta video + har biridan keyin 15 daqiqa tanaffus: ish vaqti limiti kamida shuncha soat.</summary>
+    /// <summary>Bir ishga tushishda bir nechta video + har biridan keyin 10 daqiqa tanaffus: ish vaqti limiti kamida shuncha soat.</summary>
     public const int MinBatchExecutionHours = 10;
     private const int TASK_CREATE_OR_UPDATE = 6;
     private const int TASK_LOGON_INTERACTIVE_TOKEN = 3;

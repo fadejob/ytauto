@@ -21,8 +21,11 @@ import ChannelMenu from "./ChannelMenu";
 import s from "./Topics.module.css";
 
 type Group = "queue" | "work" | "done";
-/** Chiqqan va bekor qilingan - yakunlangan (navbatda turmaydi); kutayotgan/xato - navbat; qolgani - jarayonda. */
-const groupOf = (t: Topic): Group => ([11, 14].includes(t.status) ? "done" : [0, 12, 13].includes(t.status) && !t.claimed ? "queue" : "work");
+/**
+ * Chiqqan, YouTube'da rejalashtirilgan (10 - video tayyor, chiqish kunini kutadi) va bekor qilingan - yakunlangan; kutayotgan/xato -
+ * navbat; qolgani - jarayonda. Rejalashtirilgan video «Jarayonda»da turib qolgandek ko'rinmasin.
+ */
+const groupOf = (t: Topic): Group => ([10, 11, 14].includes(t.status) ? "done" : [0, 12, 13].includes(t.status) && !t.claimed ? "queue" : "work");
 
 // ------------------------------------------------------------------ bosqichlar chizig'i (holatdan)
 const STAGES = ["Ssenariy", "Ovoz", "Montaj", "Render", "YouTube"] as const;
@@ -32,7 +35,8 @@ const STAGE_OF: Record<number, number> = { 1: 0, 2: 1, 3: 1, 4: 2, 5: 3, 6: 3, 7
 export function stagesOf(t: Topic): { name: string; state: StageState }[] {
   const make = (fn: (i: number) => StageState) => STAGES.map((name, i) => ({ name, state: fn(i) }));
   const st = t.status;
-  if (st === 11) return make(() => "done");
+  // Chiqqan yoki YouTube'da rejalashtirilgan: hamma bosqich bajarilgan (worker keyingi videoga o'tgan).
+  if (st === 11 || st === 10) return make(() => "done");
   // Video tayyor (arxivda yoki YouTube'da): Render'gacha hammasi bajarilgan.
   const made = !!t.youtubeUrl || t.canUploadReady || t.canForceUpload || t.uploadRequested;
   if (st === 15) return make((i) => (i < 4 ? "done" : "todo"));
@@ -48,7 +52,7 @@ export function stagesOf(t: Topic): { name: string; state: StageState }[] {
 }
 
 function statusTone(t: Topic): "neutral" | "accent" | "ok" | "bad" {
-  if (t.status === 11) return "ok";
+  if (t.status === 11 || t.status === 10) return "ok";
   if (t.status === 12 || t.status === 13) return "bad";
   if (t.status === 14 || (t.status === 0 && !t.claimed)) return "neutral";
   return "accent";
@@ -237,7 +241,7 @@ export default function Topics({ state, loading, refresh, changed, run, locked, 
         items={[
           { key: "queue", label: "Navbatda", count: state ? counts.queue : undefined },
           { key: "work", label: "Jarayonda", count: state ? counts.work : undefined },
-          { key: "done", label: "Chiqqan", count: state ? counts.done : undefined },
+          { key: "done", label: "Tayyor", count: state ? counts.done : undefined },
         ]} />
 
       {!state && loading ? (
@@ -308,7 +312,7 @@ export default function Topics({ state, loading, refresh, changed, run, locked, 
         <div className={`group ${s.rows}`}>
           {rows.map((t) => {
             const meta = (group === "done"
-              ? [t.status === 14 ? null : "Chiqdi", t.publishLocal.time, formatShort(t.format)]
+              ? [t.status === 14 ? null : t.status === 10 ? `Rejalashtirildi · ${t.publishLocal.date}` : "Chiqdi", t.publishLocal.time, formatShort(t.format)]
               : [t.publishLocal.time, formatShort(t.format), sourceText(t), musicText(t, state)]).filter(Boolean).join(" · ");
             return (
               <div key={t.id} className={s.row}>

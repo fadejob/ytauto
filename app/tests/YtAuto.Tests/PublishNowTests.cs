@@ -18,7 +18,7 @@ public class BatchPlannerTests
     [Fact]
     public void Pause_IsAlways15Minutes_AfterEachVideo()
     {
-        Assert.Equal(TimeSpan.FromMinutes(15), BatchPlanner.PauseBetweenVideos);
+        Assert.Equal(TimeSpan.FromMinutes(10), BatchPlanner.PauseBetweenVideos);
         Assert.Equal(BatchPlanner.PauseBetweenVideos, BatchPlanner.PauseFor(1));
         Assert.Equal(BatchPlanner.PauseBetweenVideos, BatchPlanner.PauseFor(40)); // navbat uzun bo'lsa ham qisqarmaydi
     }

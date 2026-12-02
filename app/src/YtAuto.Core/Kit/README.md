@@ -8,7 +8,7 @@ Everything draws from `t` only (OpenFilm's rule). A page in `film/` loads them l
 <link rel="stylesheet" href="kit/kit.css"><link rel="stylesheet" href="style.css">
 </head><body>
 <div class="k-stage">
-  <div class="k-layer" id="bg"><img class="k-photo-bg" src="assets/stock/s03/img1.jpg"><img class="k-photo" src="assets/stock/s03/img1.jpg"></div>
+  <div class="k-card" id="bg" style="left:90px;top:330px;width:900px;height:600px"><img src="assets/stock/s03/img1.jpg"></div>
   <div class="k-layer" id="objs">
     <img class="k-cutout" src="assets/stock/s03/img2.png" data-x="300" data-y="900" data-r="-8" data-s="0.9" data-depth="0.8" style="width:520px">
     <img class="k-cutout" src="assets/stock/s03/img4.png" data-x="780" data-y="760" data-r="6" data-depth="0.5" style="width:420px">
@@ -76,5 +76,9 @@ At most 2 models in one page (each is a WebGL canvas). The background stays tran
 `.k-cutout` (contact shadow for PNG objects) `.k-glow` `.k-card` `.k-glass` `.k-polaroid` `.k-phone` + `.k-screen` (phone mockup)
 `.k-headline` `.k-kicker` `.k-accent` `.k-accent2` `.k-outline` `.k-label` (pill label) `.k-number` `.k-wall` `.k-vignette` `.k-grain` `.k-lightleak`.
 
-Colours and fonts are CSS variables (`--k-bg`, `--k-accent`, `--k-font`, ...): set them in `film/style.css` from the template so the kit
-follows the channel style. Do not edit files in `kit/`; copy a function into a page only if you need to change it.
+**White page (channel rule):** every scene sits on a white page (`--k-bg: #ffffff`): dark ink text, photos inside `.k-card` /
+`.k-polaroid` frames or as torn-paper / sticker cut-outs, objects with soft contact shadows. Keep `--k-bg` white even when the template is
+dark - take only its fonts, accent colours and layout. Text placed over a photo gets `.k-onphoto` (white with a shadow).
+
+Colours and fonts are CSS variables (`--k-bg`, `--k-accent`, `--k-font`, ...): set the accents and fonts in `film/style.css` from the
+template so the kit follows the channel style. Do not edit files in `kit/`; copy a function into a page only if you need to change it.

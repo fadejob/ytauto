@@ -269,6 +269,9 @@ recurring brand elements, readability, empty or unfinished-looking frames.
 Score 0-10 (10 = indistinguishable from the template's style and professionally finished; 6 = recognisably related but with clear deviations).
 List concrete problems a designer can fix in HTML/CSS, each starting with the timestamp, e.g. "12.0 s: headline uses blue #2563eb, template uses yellow #facc15".
 At most 10 problems. If the video already matches, return an empty list.
+Channel rule: every scene of the NEW video deliberately sits on a WHITE (or near-white) page with dark text, even when the template is dark.
+Do not count the white background or dark-on-white text as a deviation and do not lower the score for it; judge fonts, accents, layout,
+image treatment, motion and polish.
 
 STYLE GUIDE:
 {guide}
