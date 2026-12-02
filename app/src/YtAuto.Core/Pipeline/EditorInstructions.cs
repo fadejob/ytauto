@@ -244,7 +244,7 @@ internal static class EditorInstructions
               "(made for collages and layered depth - never put it on a flat box), `cutout` = a real object already cut out of its background (transparent PNG: " +
               "stack several as paper-cut stickers with a white outline and soft shadow, Vox-style), `icon3d` = a transparent 3D icon, " +
               "`emoji3d` = a glossy 3D emoji-style object on a plain WHITE square (use it as a white sticker card with rounded corners, tilt and shadow, " +
-              "or `mix-blend-mode: multiply` on a light background - never on a dark one), `model` (M1, M2) = a real 3D model that turns in the page " +
+              "or simply on the white page where its white square disappears), `model` (M1, M2) = a real 3D model that turns in the page " +
               "(its contact-sheet tile is only a preview; use the `.glb`/`.gltf` file with kit/model3d.js), `diagram` = an explanatory drawing."
             : $"OpenFilm searched the web for the scenes below and downloaded several candidates for each: up to {maxImg} photos (I1, I2, ...) and up to {maxClip} short video clips (V1, V2, ...).");
         sb.AppendLine("They are NOT all good. You are the art director: review every candidate, choose the best ones, and only then design with them.");
@@ -433,7 +433,12 @@ internal static class EditorInstructions
         sb.AppendLine("Use 3D where the scene shows a physical object: a video mixes real photos, cut-outs/3D icons and 1-4 turning 3D objects, so neighbouring scenes never look alike. " +
                       "Prefer a 3D icon, cut-out object or 3D model over a plain full-frame photo whenever the narration names a thing - a flat photo slideshow is boring; " +
                       "archive photos (`pd12m`, `met`) look best desaturated with grain, torn-paper edges and a marker-style highlight.");
-        sb.AppendLine($"Finish every page with `.k-vignette` and `.k-grain`. Load `kit/kit.css` first and `style.css` after it, and set the kit's colour/font variables in `style.css` from the template or the default design. Size everything for the {w}x{h} stage.");
+        sb.AppendLine("**White background (channel rule, overrides the template and the style guide):** every scene sits on a WHITE page " +
+                      "(`--k-bg: #ffffff`; a faint paper tone like #f7f6f2 is allowed for depth) - never a dark, black or coloured full-screen background, even if the template is dark. " +
+                      "Take only the template's fonts, accent colours, layout and motion. Text is dark ink on white; photos go inside cards, polaroids or torn-paper frames " +
+                      "on the white page (a full-bleed photo only for a short hero moment, and the next scene returns to white); transparent cut-outs and 3D icons stand " +
+                      "directly on the white with soft contact shadows; `emoji3d` and other white-background images blend into the page with no box. Text over a photo uses `.k-onphoto`.");
+        sb.AppendLine($"Finish every page with `.k-grain` (and the light `.k-vignette` if you like). Load `kit/kit.css` first and `style.css` after it, and set the kit's accent/font variables in `style.css` from the template or the default design (keep `--k-bg` white). Size everything for the {w}x{h} stage.");
         sb.AppendLine();
     }
 
