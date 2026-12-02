@@ -277,7 +277,7 @@ public static class Program
     /// Jadval bo'yicha ishga tushish: avval "hozir chiqarish" so'rovlari, so'ng bazadan sinxronlab navbatdagi BARCHA mavzular
     /// (<see cref="BatchPlanner"/>): chiqish vaqti uzoq bo'lsa ham video oldindan tayyorlanadi va YouTube'ga rejalashtirilgan holda yuklanadi.
     /// Navbat har videodan keyin qayta o'qiladi (ish paytida qo'shilgan mavzular ham kiradi). Ish oynasi tugasa yangi video boshlanmaydi.
-    /// Har video tayyor bo'lgach 15 daqiqa tanaffus (kompyuter sovib oladi); tanaffusda kelgan "hozir chiqarish" so'rovlari darhol bajariladi.
+    /// Har video tayyor bo'lgach 10 daqiqa tanaffus (kompyuter sovib oladi); tanaffusda kelgan "hozir chiqarish" so'rovlari darhol bajariladi.
     /// Vaqtinchalik xato (tarmoq, limit) bo'lsa, qolgan videolar keyingi jadvalga qoladi.
     /// </summary>
     private static async Task<List<RunSummary>> RunBatchAsync(AppServices svc, JobRunner runner, CancellationToken ct, bool respectWindow = false)
