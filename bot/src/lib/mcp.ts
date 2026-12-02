@@ -1,6 +1,7 @@
 import "server-only";
 import { createDemoVideo, DEMO_EFFECTS, McpToolError, MEDIA_LIMIT, publishVideo, requestMediaUpload, videoResult, videoResultLive, videoStatus, videoStatusLive } from "./demo-video";
 import { addTopics, deleteTopics, listTopicsTool, topicOptions, updateTopics } from "./mcp-topics";
+import { channelLogs, videoCosts, videoLogs } from "./mcp-insights";
 import { deleteYouTubeVideo, getYouTubeDefaults, getYouTubeVideo, listYouTubeVideos, updateYouTubeDefaults, updateYouTubeVideo, youtubeChannel } from "./mcp-youtube";
 import { MCP_MAX_TOPICS } from "./topics";
 
@@ -9,7 +10,7 @@ import { MCP_MAX_TOPICS } from "./topics";
  * Claude Code ulanadi: claude mcp add --transport http ytauto https://<bot>/api/mcp --header "Authorization: Bearer <token>".
  * Auth va hisob konteksti route.ts da; bu yerda - protokol va tool'lar.
  */
-export const SERVER_INFO = { name: "ytauto", title: "YtAuto", version: "1.3.0" };
+export const SERVER_INFO = { name: "ytauto", title: "YtAuto", version: "1.4.0" };
 const VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 
 export const INSTRUCTIONS = `YtAuto turns a software project into a narrated product demo / intro video. You (Claude Code) only study the project and capture visuals; YtAuto writes the script (Gemini), generates the voice (VoiceStudio, the user's chosen voice), edits (OpenFilm: camera moves, cuts, transitions, highlights, kinetic text, subtitles, music, SFX; only the product's own screenshots and recordings are shown, never decorative backgrounds), renders and optionally publishes to the user's main YouTube channel.
@@ -29,7 +30,9 @@ Topics (the regular video queue): each topic becomes one narrated video that YtA
 - list_topics / update_topics / delete_topics manage the queue. Only topics whose video is not made yet can be edited or deleted. Delete only when the user asked.
 
 YouTube channel (main account only; the channel this connection is bound to — or, for the plain ytauto server without ?channel, the channel currently active in the YtAuto bot): get_youtube_channel (name, logo, banner, stats), list_youtube_videos, get_youtube_video, update_youtube_video (title, description, tags, category, privacy, scheduled time, made for kids), delete_youtube_video. Edit or delete only when the user explicitly asks; deleting is permanent, so confirm the exact video with the user first.
-- Channel defaults: get_youtube_defaults / update_youtube_defaults read and change the default tags and description that YtAuto puts on every new video of this channel (empty = Gemini writes them per video). Change them only when the user asks.`;
+- Channel defaults: get_youtube_defaults / update_youtube_defaults read and change the default tags and description that YtAuto puts on every new video of this channel (empty = Gemini writes them per video). Change them only when the user asks.
+
+Costs and logs (read-only, this channel only): get_video_costs - what each video cost (Claude and Gemini tokens priced in USD, plus PC CPU/RAM time) with channel totals, or one video with job_id; get_channel_logs - the latest log events of this channel's videos (newest first, filter by level) and the worker runs that made them; get_video_logs - the full log of one video: every stage (state, attempts, duration, error) and its events oldest first, plus its cost. Use them to explain why a video failed, was slow or expensive.`;
 
 type Json = Record<string, unknown>;
 const obj = (properties: Json, required: string[] = []) => ({ type: "object", properties, required, additionalProperties: false });
@@ -263,6 +266,39 @@ export const TOOLS = [
     }),
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
+  {
+    name: "get_video_costs",
+    title: "Video costs",
+    description: "What the videos of this channel cost, newest first: total USD per video split into Claude (montage), Gemini (script, visuals, review) and server (CPU/RAM time on the user's PC), with tokens per model, work time and runs, plus channel totals and the price table date. Pass job_id for one video.",
+    inputSchema: obj({
+      job_id: { type: "integer", minimum: 1, description: "One video (topic id from list_topics); omit for the latest videos" },
+      limit: { type: "integer", minimum: 1, maximum: 100, description: "How many latest videos (default 30)" },
+    }),
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  {
+    name: "get_channel_logs",
+    title: "Channel logs",
+    description: "The latest log events of this channel's videos, newest first (time, level, video id and topic, stage, message), and the latest worker runs that made them (start/finish, outcome, trigger, machine). Filter by level: all, info (default; no debug), warn (warnings and errors) or error.",
+    inputSchema: obj({
+      limit: { type: "integer", minimum: 1, maximum: 500, description: "Events to return (default 150)" },
+      level: { type: "string", enum: ["all", "info", "warn", "error"], description: "Minimum level (default info)" },
+      runs: { type: "integer", minimum: 0, maximum: 50, description: "Worker runs to return (default 15, 0 = none)" },
+    }),
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  {
+    name: "get_video_logs",
+    title: "Logs of one video",
+    description: "Full log of one video (topic id from list_topics): every pipeline stage (script, voice, align, edit, render, validate, archive, upload) with state, attempts, duration and error, then the log events oldest first, and the video's cost.",
+    inputSchema: obj({
+      job_id: { type: "integer", minimum: 1, description: "Topic id from list_topics" },
+      limit: { type: "integer", minimum: 1, maximum: 2000, description: "Latest events to return (default 400)" },
+      level: { type: "string", enum: ["all", "info", "warn", "error"], description: "Minimum level (default info)" },
+      include_cost: { type: "boolean", description: "Add the video's cost (default true)" },
+    }, ["job_id"]),
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
 ] as const;
 
 type Run = <T>(fn: () => Promise<T>) => Promise<T>;
@@ -288,6 +324,9 @@ const HANDLERS: Record<string, (a: Json, run: Run) => Promise<unknown>> = {
   delete_youtube_video: deleteYouTubeVideo,
   get_youtube_defaults: getYouTubeDefaults,
   update_youtube_defaults: updateYouTubeDefaults,
+  get_video_costs: db(videoCosts),
+  get_channel_logs: db(channelLogs),
+  get_video_logs: db(videoLogs),
 };
 
 type RpcRequest = { jsonrpc?: string; id?: string | number | null; method?: string; params?: Json };
