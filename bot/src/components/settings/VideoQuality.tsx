@@ -338,6 +338,24 @@ const STYLES: { id: SubtitleStyle; name: string; sub: string }[] = [
 const MODERN: SubtitleStyle[] = ["stack", "editorial", "minimal", "marker", "neon"];
 
 /** Subtitr ko'rinishining jonli namunasi (worker'dagi captions.html uslubining soddalashtirilgani). */
+/** Rang yorug'ligi (0 - qora, 1 - oq), #RRGGBB. */
+function luminance(hex: string): number {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) return 0;
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/**
+ * Oq fonda o'qilmaydigan tanlov: konturi ham, plashkasi ham yo'q uslubda matn (yoki neon - doim oq) juda och.
+ * Qalin/Karaoke/Ikki qavat - qora kontur bor, Plashka - fon bor, Marker - so'z ostida rangli chiziq: ular o'qiladi.
+ */
+function lostOnWhite(v: SubtitleConfig): boolean {
+  if (v.style === "neon") return true;
+  if (["bold", "karaoke", "stack", "box", "marker"].includes(v.style)) return false;
+  return luminance(v.textColor) > 0.6;
+}
+
 function CaptionPreview({ v }: { v: SubtitleConfig }) {
   const st = v.style;
   const words = ["Bees", "see", "colours", "we", "can't"].slice(0, v.maxWords > 0 ? v.maxWords : 3);
@@ -371,6 +389,8 @@ function CaptionPreview({ v }: { v: SubtitleConfig }) {
   const n1 = words.length - Math.max(1, Math.round(words.length * 0.4)); // worker bilan bir xil: pastki qatorda 1-2 kalit so'z
   return (
     <div className={s.capPreview} aria-hidden>
+      <div className={s.capScene} />
+      <span className={s.capBadge}>Video foni: oq</span>
       <div className={s.capLine} style={{
         top, fontSize: size, fontWeight: st === "clean" ? 700 : st === "minimal" || st === "neon" ? 800 : 900, fontFamily: family,
         background: st === "box" ? `${v.boxColor}d9` : undefined, padding: st === "box" ? "3px 8px" : undefined, borderRadius: 8,
@@ -401,7 +421,7 @@ function SubtitleCard({ config, save, busy }: CardProps) {
   const { draft, setDraft, saved, dirty } = useDraft(config, (c) => ({ ...c.subtitles }));
   const set = (p: Partial<SubtitleConfig>) => setDraft((d) => ({ ...d, ...p }));
   return (
-    <Card title={TITLE} sub="Videoga qo'shiladigan subtitr: so'zma-so'z ovoz bilan yonadi"
+    <Card title={TITLE} sub="Videoga qo'shiladigan subtitr: so'zma-so'z ovoz bilan yonadi. Video foni doim oq - rangni namunada oq fon ustida tekshiring"
       action={<Toggle on={draft.designed} onChange={(v) => set({ designed: v })} label="Dizaynli subtitr" />}>
       <div className={s.capWrap}>
         <CaptionPreview v={draft} />
@@ -413,6 +433,12 @@ function SubtitleCard({ config, save, busy }: CardProps) {
             </button>
           ))}
         </div>
+        {draft.designed && lostOnWhite(draft) ? (
+          <div className={s.capWarn} role="note">
+            Bu rang oq fonda deyarli ko'rinmaydi: «{STYLES.find((x) => x.id === draft.style)?.name}» uslubida kontur yoki plashka yo'q.
+            Matn rangini to'qroq qiling yoki «Qalin» / «Plashka» uslubini tanlang.
+          </div>
+        ) : null}
       </div>
       <div className={s.fontPick}>
         <b className="label">Subtitr shrifti</b>
