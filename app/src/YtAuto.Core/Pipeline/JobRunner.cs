@@ -337,6 +337,8 @@ public sealed partial class JobRunner
         SettingsSnapshot snap;
         if (string.IsNullOrEmpty(job.SettingsSnapshotJson))
         {
+            // Shablon topilmasa video to'xtamaydi: snapshot olinishidan oldin zaxira shablon tanlanadi (TemplateFallback).
+            if (!job.IsDemo) ApplyTemplateFallback(job, current, null, log);
             snap = new SettingsSnapshot
             {
                 TakenAtUtc = _x.Clock.UtcNow,
@@ -353,7 +355,13 @@ public sealed partial class JobRunner
             _x.Store.Update(job);
             log.Info($"Sozlamalar, promptlar va shablon versiyasi snapshot qilindi (shablon: {(tpl?.Name ?? "yo'q")}, versiya {snap.TemplateVersion}).");
         }
-        else snap = SettingsSnapshot.FromJson(job.SettingsSnapshotJson);
+        else
+        {
+            snap = SettingsSnapshot.FromJson(job.SettingsSnapshotJson);
+            // Oldingi urinishda shablon topilmagan bo'lsa (yoki keyin o'chirilgan bo'lsa): zaxira shablon snapshot'ga ham yoziladi.
+            if (!job.IsDemo && !string.IsNullOrWhiteSpace(job.TemplateName) && !TemplateFallback.Usable(snap.Settings.FindTemplate(job.TemplateName)))
+                ApplyTemplateFallback(job, current, snap, log);
+        }
 
         var s = snap.Settings;
         if (string.IsNullOrWhiteSpace(s.Paths.WorkDir)) throw PipelineException.Config("workdir_missing", "Vaqtinchalik ish papkasi sozlanmagan.");
@@ -377,6 +385,24 @@ public sealed partial class JobRunner
         _x.Store.Update(job);
         log.Info($"Ish papkasi: {dir}. Bo'sh disk {free:0.0} GB, bo'sh RAM {_x.Resources.AvailableRamGb():0.0}/{_x.Resources.TotalRamGb():0.0} GB.");
         return ctx;
+    }
+
+    /// <summary>
+    /// Vazifa shabloni ishlamasa zaxirasini qo'yadi (joriy sozlamadagi shablonlardan): vazifaga yoziladi va, snapshot bo'lsa, unga ham
+    /// (shablon ro'yxatiga qo'shiladi, versiyasi yangilanadi) - keyingi bosqichlar shu shablonni ko'radi.
+    /// </summary>
+    private void ApplyTemplateFallback(VideoJob job, AppSettings current, SettingsSnapshot? snap, IJobLog log)
+    {
+        if (TemplateFallback.Resolve(job.TemplateName, current) is not { } fb) return;
+        job.TemplateName = fb.Template?.Name ?? "";
+        if (snap is not null)
+        {
+            if (fb.Template is not null && snap.Settings.FindTemplate(fb.Template.Name) is null) snap.Settings.Templates.Add(fb.Template);
+            snap.TemplateVersion = TemplateVersion(fb.Template);
+            job.SettingsSnapshotJson = snap.ToJson();
+        }
+        _x.Store.Update(job);
+        log.Warn($"Shablon: {fb.Reason}.");
     }
 
     private static string SafeVersion(Func<string> f) { try { return f(); } catch (Exception e) { return "unknown: " + e.Message; } }
