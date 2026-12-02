@@ -49,7 +49,15 @@
 
 /* ixcham qatorlar: oddiy navbat va chiqqanlar */
 .rows { display: grid; }
-.row { display: flex; align-items: center; gap: 4px; padding-right: 12px; }
+.row { position: relative; display: flex; align-items: center; gap: 4px; padding-right: 12px; }
+/* Hali chiqmagan (YouTube'da rejalashtirilgan) video: qachon chiqishi - o'ng tepada rangli belgi. */
+.release { position: absolute; top: 10px; right: 14px; z-index: 1; pointer-events: none; padding: 3px 10px; border-radius: 999px;
+  font-size: 12px; font-weight: 650; line-height: 1.4; white-space: nowrap; }
+.release.soon { background: var(--accent-soft); color: var(--accent-ink); }
+.release.later { background: #E3ECFA; color: #2B5FA8; }
+.release.late { background: var(--sunken); color: var(--muted); }
+:root[data-theme="dark"] .release.later { background: #1E2A3D; color: #8EB4F0; }
+.rowMain.withRelease { padding-top: 36px; }
 .rowMain { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; padding: 14px 4px 14px 16px; text-align: left; min-height: 72px; }
 .date {
   width: 48px; height: 52px; border-radius: var(--r-sm); background: var(--sunken); display: grid; place-content: center; justify-items: center;

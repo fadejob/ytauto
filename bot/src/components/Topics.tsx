@@ -51,6 +51,21 @@ export function stagesOf(t: Topic): { name: string; state: StageState }[] {
   return make((i) => (t.claimed && i === 0 ? "now" : "todo"));
 }
 
+/**
+ * YouTube'da rejalashtirilgan (hali chiqmagan) video: qachon chiqishi - qator o'ng tepasidagi rangli belgi uchun.
+ * Bugun/ertaga - yaqin (to'q sariq), keyingi kunlar - ko'k; chiqish vaqti o'tib ketgan bo'lsa YouTube holati hali yangilanmagan.
+ */
+export function releaseBadge(t: Topic, tz: string): { text: string; tone: "soon" | "later" | "late" } | null {
+  if (t.status !== 10) return null;
+  const today = todayIn(tz);
+  const tomorrow = new Date(Date.parse(`${today}T12:00:00Z`) + 86400000).toISOString().slice(0, 10);
+  const { date, time } = t.publishLocal;
+  if (new Date(t.publishAt).getTime() <= Date.now()) return { text: "Chiqishi kutilmoqda", tone: "late" };
+  if (date === today) return { text: `Bugun ${time} da chiqadi`, tone: "soon" };
+  if (date === tomorrow) return { text: `Ertaga ${time} da chiqadi`, tone: "soon" };
+  return { text: `${fmtWhen(t.publishLocal)} da chiqadi`, tone: "later" };
+}
+
 function statusTone(t: Topic): "neutral" | "accent" | "ok" | "bad" {
   if (t.status === 11 || t.status === 10) return "ok";
   if (t.status === 12 || t.status === 13) return "bad";
@@ -312,11 +327,13 @@ export default function Topics({ state, loading, refresh, changed, run, locked, 
         <div className={`group ${s.rows}`}>
           {rows.map((t) => {
             const meta = (group === "done"
-              ? [t.status === 14 ? null : t.status === 10 ? `Rejalashtirildi · ${t.publishLocal.date}` : "Chiqdi", t.publishLocal.time, formatShort(t.format)]
+              ? [t.status === 14 ? null : t.status === 10 ? "YouTube'da rejalashtirilgan" : "Chiqdi", t.status === 10 ? null : t.publishLocal.time, formatShort(t.format)]
               : [t.publishLocal.time, formatShort(t.format), sourceText(t), musicText(t, state)]).filter(Boolean).join(" · ");
+            const release = group === "done" ? releaseBadge(t, tz) : null;
             return (
               <div key={t.id} className={s.row}>
-                <button type="button" className={s.rowMain} onClick={() => open(t)}>
+                {release ? <span className={`${s.release} ${s[release.tone]}`}>{release.text}</span> : null}
+                <button type="button" className={`${s.rowMain} ${release ? s.withRelease : ""}`} onClick={() => open(t)}>
                   <span className={s.date}>
                     <b className="tnum">{Number(t.publishLocal.date.slice(8, 10))}</b>
                     <span>{MONTHS[Number(t.publishLocal.date.slice(5, 7)) - 1]}</span>
