@@ -37,6 +37,7 @@ function toNewTopic(t: Json, i: number): NewTopic {
     format: format(t.format),
     voice: str(t.voice, 200),
     music: str(t.music, 200),
+    tags: Array.isArray(t.tags) ? (t.tags as unknown[]).map(String) : undefined,
   };
 }
 
@@ -59,7 +60,7 @@ function view(t: Topic) {
     publish_at: `${t.publishLocal.date} ${t.publishLocal.time}`, publish_at_utc: t.publishAt,
     title: t.title ?? t.manualTitle ?? undefined,
     script_source: t.hasAudio ? "manual+audio" : t.manualScript ? "manual" : "gemini",
-    template: t.template, format: FORMAT_NAMES[t.format] ?? String(t.format), voice: t.voice, music: t.music || "auto",
+    template: t.template, format: FORMAT_NAMES[t.format] ?? String(t.format), voice: t.voice, music: t.music || "auto", tags: t.tags.length ? t.tags : "auto",
     youtube_url: t.youtubeUrl ?? undefined, error: t.error ?? undefined,
     can_edit: t.editable, can_delete: t.deletable,
   };
@@ -129,7 +130,7 @@ export async function updateTopics(args: Json) {
     const r = await applyAction({
       type: "update_topic", id,
       topic: u.topic !== undefined ? t.topic : undefined, notes: t.notes, title: t.title, script: t.script, publishAt: t.publishAt,
-      template: t.template, format: t.format, voice: t.voice, music: t.music,
+      template: t.template, format: t.format, voice: t.voice, music: t.music, tags: t.tags,
     });
     results.push({ id, ...r });
   }
