@@ -123,18 +123,19 @@ YouTube kanali ulangach bot kanalni o'zi o'rganadi (fonda, 1–3 daqiqa) va **«
   - Yangi mavzuning ovozi tanlanmagan bo'lsa, tavsiya etilgan ovoz profili olinadi.
   - AI yordamchi ham kontekstni ko'radi.
   - Botda o'chirib qo'yish mumkin.
-- **Yangilanish:**
-  - Video YouTube'da public bo'lganda worker `channel.context.stale` belgisini qo'yadi. Bot keyingi ochilishda yoki kunlik
-    cron'da kanalni qayta o'rganadi.
-  - Bundan tashqari 12 soatda bir marta arzon tekshiruv bo'ladi: eng yangi video o'zgarmagan bo'lsa Gemini chaqirilmaydi.
-- **Kunlik tavsiyalar:** har kuni kontekstdan 5 ta yangi mavzu taklif qilinadi. «Navbatga qo'shish» uni oddiy mavzu sifatida
-  qo'shadi, rad etilganlari qayta taklif qilinmaydi.
-- **Cron:** `bot/vercel.json` → `/api/cron/daily` (har kuni 03:00 UTC). Vercel'da `CRON_SECRET` (kamida 16 belgi) kiritilishi shart.
+- **Yangilanish:** faqat foydalanuvchi o'zi «Kanalni o'rganish» / «Qayta tahlil» ni bosganda. Bot ochilganda, kanal
+  ulanganda yoki kunlik cron'da avtomatik Gemini tahlili ishlamaydi.
+- **Auditoriya tahlili:** «Auditoriyani o'rganish» tugmasi bilan (avtomatik emas). Oxirgi 50 ta video statistikasidan eng ko'p
+  layk va izoh olgan videolar topiladi, Gemini ularni (video, muqova, izohlar) ko'rib chiqadi: auditoriyaga nima yoqishi, mavzu va
+  dizayn bo'yicha xulosalar, to'liq dizayn prompti va 2 ta yangi mavzu. Natija tahlil vaqti bilan saqlanadi; qayta o'rganilganda
+  eskisi to'liq almashtiriladi.
+- **5 ta g'oya:** auditoriya tahlili tugagach shu auditoriya talablari asosida 5 ta yangi mavzu taklif qilinadi (oldingi ko'rib
+  chiqilmagan g'oyalar o'rniga). «Navbatga qo'shish» uni oddiy mavzu sifatida qo'shadi, rad etilganlari qayta taklif qilinmaydi.
 
 Yangilash tartibi:
 
 1. `npm run db:migrate` (sxema v3 → v4).
-2. Vercel'ga `CRON_SECRET` qo'shib, botni deploy qiling.
+2. Botni deploy qiling.
 3. Kompyuterlardagi YtAuto'ni yangilang.
 
 Ilova yangilanmaguncha kontekst faqat AI yordamchi va mavzu tavsiyalarida ishlatiladi.

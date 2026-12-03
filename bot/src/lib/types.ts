@@ -190,6 +190,29 @@ export type ChannelContext = {
 
 export type Suggestion = { id: number; forDate: string; topic: string; notes: string; hook: string; reason: string; status: "new" | "accepted" | "dismissed" };
 
+// ------------------------------------------------------------------ auditoriya tahlili (faqat foydalanuvchi bosganda)
+/** Auditoriyaga eng yoqqan (layk/izoh) video: Gemini videoni, muqovasini va izohlarini ko'rib chiqqan. */
+export type AudienceVideo = {
+  videoId: string; title: string; publishedAt: string; durationSec: number; views: number; likes: number; comments: number; isShort: boolean;
+  /** (layk + izoh) / ko'rish, foizda. */
+  engagement: number;
+  source: "video" | "metadata";
+  topic: string; whyItWorked: string; titleFormula: string; hook: string;
+  thumbnail: string; visualStyle: string; commentThemes: string[];
+};
+export type AudienceIdea = { title: string; topic: string; notes: string; hook: string; reason: string; thumbnailPrompt: string };
+export type AudienceInsights = {
+  analyzedAt: string; videosScanned: number;
+  /** Aniq, lo'nda xulosalar (o'zbekcha). */
+  conclusions: string[];
+  audience: string; wants: string[]; avoid: string[]; winningTopics: string[];
+  /** Muqova va vizual uslub bo'yicha har taraflama dizayn prompti (inglizcha - rasm modellari uchun). */
+  designPrompt: string; designNotes: string[];
+  topVideos: AudienceVideo[];
+  ideas: AudienceIdea[];
+};
+export type AudienceState = { status: "none" | "idle" | "running" | "failed"; error: string | null; startedAt: string | null; insights: AudienceInsights | null };
+
 /** Botdagi «Kanal» sahifasi. status "none" - hali tahlil qilinmagan. */
 export type ChannelState = {
   connected: boolean; channelTitle: string;
@@ -200,6 +223,7 @@ export type ChannelState = {
   blocks: { script: string; montage: string; voiceProfile: string } | null;
   suggestions: Suggestion[];
   suggestionsPending: boolean;
+  audience: AudienceState;
 };
 
 /**

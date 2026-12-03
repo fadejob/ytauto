@@ -7,6 +7,7 @@ import {
 import { api, cache, confirmBox, haptic, openExternal } from "@/lib/client";
 import type { ActionResult, ChannelContext, ChannelState, State, Suggestion, VideoInsight } from "@/lib/types";
 import type { Run, Toast } from "./App";
+import Audience from "./Audience";
 import TopicSheet from "./TopicSheet";
 import { Alert, Btn, HookLine, HookSlab, Skel, SkelCard, Status, ToggleRow, useBusy } from "./ui";
 import s from "./Channel.module.css";
@@ -26,15 +27,15 @@ const initial = (t: string) => (t.trim()[0] ?? "K").toUpperCase();
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
 /**
- * «Kanal»: bugungi g'oyalar (boshlang'ich savol - asosiy), ulangan YouTube kanalining tahlili (oxirgi 3 video: montaj, ovoz,
- * subtitr, ssenariy) va promptlarga qo'shiladigan uslub. Tahlil fonda ishlaydi - tugaguncha sahifa o'zi yangilanadi.
+ * «Kanal»: auditoriya tahlili (eng ko'p layk/izoh olgan videolar, xulosalar, dizayn, 2 mavzu), shu tahlildan 5 ta g'oya va kanal uslubi
+ * (oxirgi 3 video: montaj, ovoz, subtitr, ssenariy). Hech bir tahlil avtomatik ishlamaydi - faqat foydalanuvchi bosganda, fonda.
  */
 export default function Channel({ state, run, toast, onTopicsChanged, openSettings }: {
   state: State | null; run: Run; toast: Toast; onTopicsChanged: () => void; openSettings: () => void;
 }) {
   const [st, setSt] = useState<ChannelState | null>(null);
   /** «Qo'shish» bosilgan g'oya: «Yangi video» oynasi mavzu va tushuntirish bilan to'ldirilib ochiladi, qolganini foydalanuvchi tanlaydi. */
-  const [adding, setAdding] = useState<Suggestion | null>(null);
+  const [adding, setAdding] = useState<{ topic: string; notes: string; suggestionId?: number } | null>(null);
   const busy = useBusy((m) => { haptic.fail(); toast(m, true); });
 
   const load = useCallback(async () => {
@@ -50,7 +51,7 @@ export default function Channel({ state, run, toast, onTopicsChanged, openSettin
   }, [load]);
 
   // Tahlil yoki g'oyalar tayyorlanayotganda har 8 soniyada yangilanadi.
-  const waiting = st?.status === "running" || !!st?.suggestionsPending;
+  const waiting = st?.status === "running" || st?.audience?.status === "running" || !!st?.suggestionsPending;
   useEffect(() => {
     if (!waiting) return;
     const t = window.setInterval(() => { if (document.visibilityState === "visible") void load(); }, 8000);
@@ -72,6 +73,11 @@ export default function Channel({ state, run, toast, onTopicsChanged, openSettin
   const reanalyze = async () => {
     if (!(await confirmBox("Kanal qayta o'rganilsinmi? Oxirgi 3 video Gemini bilan ko'rib chiqiladi (1–3 daqiqa, Gemini limitidan sarflanadi)."))) return;
     await act("analyze", { action: "analyze" });
+  };
+
+  const studyAudience = async () => {
+    if (!(await confirmBox("Auditoriya o'rganilsinmi? Eng ko'p layk va izoh olgan videolar Gemini bilan ko'rib chiqiladi, keyin 5 ta g'oya shu asosda yangilanadi (2–4 daqiqa, Gemini limitidan sarflanadi). Oldingi tahlil yangisi bilan almashtiriladi."))) return;
+    await act("audience", { action: "audience" });
   };
 
   const refresh = () => { haptic.tap(); void busy.run("refresh", load); };
@@ -101,7 +107,7 @@ export default function Channel({ state, run, toast, onTopicsChanged, openSettin
           <div className={s.ghostChip} aria-hidden><span className={s.ghostAvatar} /><span className={s.ghostName} /></div>
           <div className={s.emptyText}>
             <b>YouTube kanali ulanmagan</b>
-            <span>Ulangach bot kanalni o&apos;zi o&apos;rganadi: oxirgi 3 videoning montaji, ovozi, subtitri va ssenariysi. Promptlar va kunlik g&apos;oyalar shunga moslashadi.</span>
+            <span>Ulangach shu yerda auditoriyani o&apos;rganib, unga mos g&apos;oyalar olasiz. Tahlil faqat siz bosganda ishlaydi.</span>
           </div>
           <Btn block icon={LinkIcon} onClick={() => { haptic.tap(); openSettings(); }}>Sozlamalar → YouTube&apos;ni ulash</Btn>
         </section>
@@ -110,18 +116,18 @@ export default function Channel({ state, run, toast, onTopicsChanged, openSettin
 
   const c = st.context;
   const running = st.status === "running";
+  const aud = st.audience;
   const fresh = st.suggestions.filter((x) => x.status === "new");
   const accepted = st.suggestions.filter((x) => x.status === "accepted");
   const dismissed = st.suggestions.filter((x) => x.status === "dismissed");
-  const showIdeas = !!c || st.suggestions.length > 0;
   const title = st.channelTitle || c?.channel.title || "Kanal";
 
   const ideasSub = st.suggestions.length === 0
-    ? (st.suggestionsPending || running ? "G'oyalar tayyorlanmoqda…" : "Bugun uchun g'oya yo'q · ertaga yangilari chiqadi")
+    ? (aud.status === "running" ? "G'oyalar auditoriya tahlilidan tayyorlanmoqda…" : "")
     : fresh.length === 0
-      ? `Bugungi ${st.suggestions.length} g'oya ko'rib chiqildi · ertaga yangilari chiqadi`
+      ? `${st.suggestions.length} g'oya ko'rib chiqildi · yangilari uchun auditoriyani qayta o'rganing`
       : [accepted.length ? `${accepted.length} tasi navbatga qo'shildi` : "", dismissed.length ? `${dismissed.length} tasi kerak emas` : ""].filter(Boolean).join(", ")
-        || "Kanalingiz tahlilidan · yoqqanini navbatga qo'shing";
+        || "Auditoriya talablari asosida · yoqqanini navbatga qo'shing";
 
   const runningCard = (
     <section className="card" aria-busy="true" aria-live="polite">
@@ -147,7 +153,13 @@ export default function Channel({ state, run, toast, onTopicsChanged, openSettin
 
       <div className={s.cols}>
         <div className={s.col}>
-          {showIdeas ? (
+          <Audience a={aud} starting={busy.is("audience")} onRun={studyAudience} toast={toast}
+            onUseIdea={(i) => {
+              if (!state) { toast("Ma'lumotlar hali yuklanmoqda — bir soniyadan keyin qayta bosing.", true); return; }
+              setAdding({ topic: i.topic || i.title, notes: [i.title && i.title !== i.topic ? `Title: ${i.title}` : "", i.notes, i.hook ? `Hook: ${i.hook}` : ""].filter(Boolean).join("\n") });
+            }} />
+
+          {st.suggestions.length || aud.status === "running" ? (
             <>
               <div className={s.summary}>
                 <h1 className="focal">{fresh.length} <span className="dim">g&apos;oya kutmoqda</span></h1>
@@ -158,22 +170,20 @@ export default function Channel({ state, run, toast, onTopicsChanged, openSettin
                     {fresh.map((x) => <i key={x.id} />)}
                   </div>
                 ) : null}
-                <div className="sub" style={{ fontSize: 15 }}>{ideasSub}</div>
+                {ideasSub ? <div className="sub" style={{ fontSize: 15 }}>{ideasSub}</div> : null}
               </div>
 
-              {st.suggestions.length === 0 && (st.suggestionsPending || running) ? <SkelCard lines={2} /> : null}
+              {st.suggestions.length === 0 ? <SkelCard lines={2} /> : null}
 
               {fresh.map((x) => (
                 <IdeaCard key={x.id} x={x}
                   accepting={busy.is(`a${x.id}`)} dismissing={busy.is(`d${x.id}`)}
                   onAccept={() => {
                     if (!state) { toast("Ma'lumotlar hali yuklanmoqda — bir soniyadan keyin qayta bosing.", true); return; }
-                    haptic.tap(); setAdding(x);
+                    haptic.tap(); setAdding({ topic: x.topic, notes: x.notes, suggestionId: x.id });
                   }}
                   onDismiss={() => void act(`d${x.id}`, { action: "dismiss", id: x.id })} />
               ))}
-
-              {running ? runningCard : null}
 
               {accepted.length || dismissed.length ? (
                 <div className={s.handled} aria-label="Ko'rib chiqilgan g'oyalar">
@@ -182,37 +192,30 @@ export default function Channel({ state, run, toast, onTopicsChanged, openSettin
                 </div>
               ) : null}
             </>
-          ) : (
-            <>
-              <div className={s.summary}>
-                <h1 className={s.title}>{running ? "Kanal o'rganilmoqda" : "Kanal hali o'rganilmagan"}</h1>
-                <p className={s.explain}>Bot oxirgi 3 videoni ko&apos;rib chiqqach, kunlik g&apos;oyalar, ssenariy, montaj va ovoz kanalingizga moslashadi.</p>
-              </div>
-              {running ? runningCard : (
-                <section className="card">
-                  {st.error ? <Alert><b>Oxirgi tahlil xatosi</b><br />{st.error}</Alert> : null}
-                  <div style={{ display: "grid", gap: 8 }}>
-                    <Btn block icon={RotateCcw} loading={busy.is("analyze")} onClick={reanalyze}>{st.error ? "Qayta urinish" : "Kanalni o'rganish"}</Btn>
-                    <span className={s.actionHint}>1–3 daqiqa · Gemini limitidan sarflanadi</span>
-                  </div>
-                </section>
-              )}
-            </>
-          )}
+          ) : null}
         </div>
 
-        {c ? (
-          <div className={s.col}>
-            <div className={s.sectionHead}>
-              <h2 className={s.title}>Kanal qanday tushunilgan</h2>
-              <div className="sub" style={{ fontSize: 14 }}>Ssenariy, montaj va ovoz shunga moslashadi</div>
-            </div>
-            {running ? null : (
-              <Understanding st={st} c={c} analyzing={busy.is("analyze")} onReanalyze={reanalyze} />
-            )}
-            <StyleCard st={st} c={c} toggling={busy.is("toggle")} onToggle={(v) => void act("toggle", { action: "toggle", enabled: v })} />
+        <div className={s.col}>
+          <div className={s.sectionHead}>
+            <h2 className={s.title}>Kanal uslubi</h2>
+            <div className="sub" style={{ fontSize: 14 }}>Ssenariy, montaj va ovoz shunga moslashadi · faqat siz bosganda o&apos;rganiladi</div>
           </div>
-        ) : null}
+          {running ? runningCard : c ? (
+            <>
+              <Understanding st={st} c={c} analyzing={busy.is("analyze")} onReanalyze={reanalyze} />
+              <StyleCard st={st} c={c} toggling={busy.is("toggle")} onToggle={(v) => void act("toggle", { action: "toggle", enabled: v })} />
+            </>
+          ) : (
+            <section className="card">
+              {st.error ? <Alert><b>Oxirgi tahlil xatosi</b><br />{st.error}</Alert> : null}
+              <p className={s.explain}>Bot oxirgi 3 videoni ko&apos;rib chiqqach, ssenariy, montaj va ovoz kanalingizga moslashadi.</p>
+              <div style={{ display: "grid", gap: 8 }}>
+                <Btn block tone="secondary" icon={RotateCcw} loading={busy.is("analyze")} onClick={reanalyze}>{st.error ? "Qayta urinish" : "Kanal uslubini o'rganish"}</Btn>
+                <span className={s.actionHint}>1–3 daqiqa · Gemini limitidan sarflanadi</span>
+              </div>
+            </section>
+          )}
+        </div>
       </div>
 
       {adding && state ? (
@@ -224,9 +227,11 @@ export default function Channel({ state, run, toast, onTopicsChanged, openSettin
           run={run}
           close={() => setAdding(null)}
           onSaved={async (results) => {
-            // Mavzu yaratildi - g'oya shu videoga bog'lanib «qo'shildi» deb belgilanadi (qayta taklif qilinmaydi).
-            const jobId = Number(/#(\d+)/.exec(results.map((r) => r.message).join(" "))?.[1]) || undefined;
-            await act(`a${adding.id}`, { action: "accept", id: adding.id, jobId: jobId ?? 0 });
+            // G'oyadan mavzu yaratildi - g'oya shu videoga bog'lanib «qo'shildi» deb belgilanadi (qayta taklif qilinmaydi).
+            if (adding.suggestionId !== undefined) {
+              const jobId = Number(/#(\d+)/.exec(results.map((r) => r.message).join(" "))?.[1]) || undefined;
+              await act(`a${adding.suggestionId}`, { action: "accept", id: adding.suggestionId, jobId: jobId ?? 0 });
+            }
             onTopicsChanged();
           }}
         />
