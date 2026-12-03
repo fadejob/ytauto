@@ -1,6 +1,7 @@
 import "server-only";
 import { createDemoVideo, DEMO_EFFECTS, McpToolError, MEDIA_LIMIT, publishVideo, requestMediaUpload, videoResult, videoResultLive, videoStatus, videoStatusLive } from "./demo-video";
 import { addTopics, deleteTopics, listTopicsTool, topicOptions, updateTopics } from "./mcp-topics";
+import { BOT_HANDLERS, BOT_TOOLS } from "./mcp-bot";
 import { channelLogs, videoCosts, videoLogs } from "./mcp-insights";
 import { deleteYouTubeVideo, getYouTubeDefaults, getYouTubeVideo, listYouTubeVideos, updateYouTubeDefaults, updateYouTubeVideo, youtubeChannel } from "./mcp-youtube";
 import { MCP_MAX_TOPICS } from "./topics";
@@ -10,7 +11,7 @@ import { MCP_MAX_TOPICS } from "./topics";
  * Claude Code ulanadi: claude mcp add --transport http ytauto https://<bot>/api/mcp --header "Authorization: Bearer <token>".
  * Auth va hisob konteksti route.ts da; bu yerda - protokol va tool'lar.
  */
-export const SERVER_INFO = { name: "ytauto", title: "YtAuto", version: "1.4.0" };
+export const SERVER_INFO = { name: "ytauto", title: "YtAuto", version: "1.5.0" };
 const VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 
 export const INSTRUCTIONS = `YtAuto turns a software project into a narrated product demo / intro video. You (Claude Code) only study the project and capture visuals; YtAuto writes the script (Gemini), generates the voice (VoiceStudio, the user's chosen voice), edits (OpenFilm: camera moves, cuts, transitions, highlights, kinetic text, subtitles, music, SFX; only the product's own screenshots and recordings are shown, never decorative backgrounds), renders and optionally publishes to the user's main YouTube channel.
@@ -32,13 +33,23 @@ Topics (the regular video queue): each topic becomes one narrated video that YtA
 YouTube channel (main account only; the channel this connection is bound to — or, for the plain ytauto server without ?channel, the channel currently active in the YtAuto bot): get_youtube_channel (name, logo, banner, stats), list_youtube_videos, get_youtube_video, update_youtube_video (title, description, tags, category, privacy, scheduled time, made for kids), delete_youtube_video. Edit or delete only when the user explicitly asks; deleting is permanent, so confirm the exact video with the user first.
 - Channel defaults: get_youtube_defaults / update_youtube_defaults read and change the default tags and description that YtAuto puts on every new video of this channel (empty = Gemini writes them per video). Change them only when the user asks.
 
-Costs and logs (read-only, this channel only): get_video_costs - what each video cost (Claude and Gemini tokens priced in USD, plus PC CPU/RAM time) with channel totals, or one video with job_id; get_channel_logs - the latest log events of this channel's videos (newest first, filter by level) and the worker runs that made them; get_video_logs - the full log of one video: every stage (state, attempts, duration, error) and its events oldest first, plus its cost. Use them to explain why a video failed, was slow or expensive.`;
+Costs and logs (read-only, this channel only): get_video_costs - what each video cost (Claude and Gemini tokens priced in USD, plus PC CPU/RAM time) with channel totals, or one video with job_id; get_channel_logs - the latest log events of this channel's videos (newest first, filter by level) and the worker runs that made them; get_video_logs - the full log of one video: every stage (state, attempts, duration, error) and its events oldest first, plus its cost. Use them to explain why a video failed, was slow or expensive.
+
+Everything the user can do by hand in the YtAuto bot is also available here:
+- Video buttons: topic_action (publish_now, cancel_publish_now, upload_ready, cancel_upload_ready, retry, retry_settings, cancel, force_new_upload, reschedule).
+- Tags: every topic can have its own YouTube tags (tags in add_topics / update_topics; [] = automatic: channel default tags or Gemini). generate_tags asks Gemini for tags first.
+- Settings: get_settings / update_settings (patch), get_schedule / update_schedule (when the PC works), get_prompts / update_prompt (script and montage prompts).
+- Channel tab: get_channel_analysis, start_channel_analysis (style or audience; only when the user asks — it uses their Gemini quota), set_channel_context, idea_action (accept/dismiss the 5 ideas).
+- Library: get_music_library / music_action, get_templates_and_voices / assign_asset / delete_template.
+- Channels and PCs: list_channels / switch_channel, get_machines, get_worker_runs.
+Change or delete things only when the user asked; settings changes apply to new videos.`;
 
 type Json = Record<string, unknown>;
 const obj = (properties: Json, required: string[] = []) => ({ type: "object", properties, required, additionalProperties: false });
 const s = (description: string, extra: Json = {}) => ({ type: "string", description, ...extra });
 
 export const TOOLS = [
+  ...BOT_TOOLS,
   {
     name: "request_media_upload",
     title: "Get upload links for screenshots and recordings",
@@ -159,6 +170,7 @@ export const TOOLS = [
           format: { type: "string", enum: ["16:9", "9:16", "1:1"], description: "16:9 regular, 9:16 Shorts, 1:1 square (omit = default)" },
           voice: s("Voice profile from get_topic_options (omit = default)"),
           music: s("Background music: omit = automatic (this channel's tracks in turn), \"none\" = no music, or one track id from get_topic_options music.tracks (only this channel's tracks are allowed; choose the one that fits the topic's mood)"),
+          tags: { type: "array", items: { type: "string" }, description: "Optional YouTube tags for this video (all together under 500 chars). Omit = automatic: the channel's default tags, or Gemini writes them. generate_tags can suggest them" },
           title: s("Optional finished YouTube title (max 100 chars, no < >). Must be given together with script", { maxLength: 100 }),
           script: s("Optional exact narration / subtitle text. Must be given together with title; then Gemini is skipped", { maxLength: 30000 }),
         }, ["topic"]),
@@ -182,6 +194,7 @@ export const TOOLS = [
           format: { type: "string", enum: ["16:9", "9:16", "1:1"] },
           voice: s("Voice profile"),
           music: s("\"\" = automatic, \"none\" or a track id from get_topic_options music.tracks"),
+          tags: { type: "array", items: { type: "string" }, description: "This video's YouTube tags; [] = back to automatic. Changing only tags does not re-make the video" },
           title: s("Manual title (with script); send \"\" for both title and script to let Gemini write again", { maxLength: 100 }),
           script: s("Manual narration (with title)", { maxLength: 30000 }),
         }, ["id"]),
@@ -327,6 +340,7 @@ const HANDLERS: Record<string, (a: Json, run: Run) => Promise<unknown>> = {
   get_video_costs: db(videoCosts),
   get_channel_logs: db(channelLogs),
   get_video_logs: db(videoLogs),
+  ...BOT_HANDLERS,
 };
 
 type RpcRequest = { jsonrpc?: string; id?: string | number | null; method?: string; params?: Json };

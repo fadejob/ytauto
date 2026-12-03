@@ -1,6 +1,6 @@
 import "server-only";
 import { after } from "next/server";
-import { currentAccountId, isGuest } from "../db";
+import { currentAccountId, isGuest, scopedChannel } from "../db";
 import { isDemo } from "../demo";
 import { applyAction } from "../topics";
 import type { ActionResult, ChannelState } from "../types";
@@ -17,9 +17,10 @@ const RUNNING_TTL_MS = 10 * 60_000;
  * kanal ulanganda yoki cron'da avtomatik ishlamaydi. Hisob konteksti ichida chaqiriladi.
  */
 function runInBackground() {
-  const accountId = currentAccountId(), guest = isGuest();
+  // Kanal MCP'sida (yoki boshqa kanal-bog'langan kontekstda) aynan o'sha kanal tahlil qilinadi.
+  const accountId = currentAccountId(), guest = isGuest(), channel = scopedChannel();
   after(async () => {
-    try { await analyzeChannel(accountId, { force: true, guest }); }
+    try { await analyzeChannel(accountId, { force: true, guest, channel }); }
     catch (e) { console.error("[channel] fon ishi:", e instanceof Error ? e.message : e); }
   });
 }

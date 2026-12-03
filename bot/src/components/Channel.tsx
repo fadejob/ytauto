@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import {
-  Check, ChevronDown, ChevronUp, ChevronsUpDown, ExternalLink, Eye, FileText, Link as LinkIcon, Play, Plus, RotateCcw, RotateCw, Sparkles, X,
+  Check, ChevronDown, ChevronUp, ExternalLink, Eye, FileText, Link as LinkIcon, Play, Plus, RotateCcw, RotateCw, Sparkles, X,
 } from "lucide-react";
 import { api, cache, confirmBox, haptic, openExternal } from "@/lib/client";
 import type { ActionResult, ChannelContext, ChannelState, State, Suggestion, VideoInsight } from "@/lib/types";
@@ -30,8 +30,10 @@ const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).jo
  * «Kanal»: auditoriya tahlili (eng ko'p layk/izoh olgan videolar, xulosalar, dizayn, 2 mavzu), shu tahlildan 5 ta g'oya va kanal uslubi
  * (oxirgi 3 video: montaj, ovoz, subtitr, ssenariy). Hech bir tahlil avtomatik ishlamaydi - faqat foydalanuvchi bosganda, fonda.
  */
-export default function Channel({ state, run, toast, onTopicsChanged, openSettings }: {
+export default function Channel({ state, run, toast, onTopicsChanged, openSettings, channelMenu }: {
   state: State | null; run: Run; toast: Toast; onTopicsChanged: () => void; openSettings: () => void;
+  /** Umumiy kanal tanlash menyusi (App): shu yerning o'zida kanal almashadi, sahifa yangi kanal bilan qayta yuklanadi. */
+  channelMenu: React.ReactNode;
 }) {
   const [st, setSt] = useState<ChannelState | null>(null);
   /** «Qo'shish» bosilgan g'oya: «Yangi video» oynasi mavzu va tushuntirish bilan to'ldirilib ochiladi, qolganini foydalanuvchi tanlaydi. */
@@ -120,7 +122,6 @@ export default function Channel({ state, run, toast, onTopicsChanged, openSettin
   const fresh = st.suggestions.filter((x) => x.status === "new");
   const accepted = st.suggestions.filter((x) => x.status === "accepted");
   const dismissed = st.suggestions.filter((x) => x.status === "dismissed");
-  const title = st.channelTitle || c?.channel.title || "Kanal";
 
   const ideasSub = st.suggestions.length === 0
     ? (aud.status === "running" ? "G'oyalar auditoriya tahlilidan tayyorlanmoqda…" : "")
@@ -145,9 +146,7 @@ export default function Channel({ state, run, toast, onTopicsChanged, openSettin
   return (
     <div className="page">
       <div className={s.top}>
-        <button type="button" className={s.chip} onClick={() => { haptic.tap(); openSettings(); }} aria-label={`Kanal: ${title}. Almashtirish`}>
-          <span className={s.avatar}>{initial(title)}</span><span className={s.name}>{title}</span><ChevronsUpDown size={16} />
-        </button>
+        {channelMenu}
         {refreshBtn}
       </div>
 

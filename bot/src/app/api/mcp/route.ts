@@ -13,7 +13,8 @@ import { findChannel } from "@/lib/youtube";
  * YouTube videolari, demo videolar), botda qaysi kanal faol bo'lishidan qat'i nazar. Kanal hisobga ulanmagan bo'lsa - xato.
  * channel bo'lmasa - hisobning faol kanali (eski ulanishlar uchun).
  */
-export const maxDuration = 60;
+/** Kanal/auditoriya tahlili javobdan keyin fonda (after) shu chegarada ishlaydi (1–4 daqiqa). */
+export const maxDuration = 300;
 
 const json = (v: unknown, status = 200, extra: Record<string, string> = {}) =>
   Response.json(v, { status, headers: { "Cache-Control": "no-store", ...extra } });

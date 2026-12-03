@@ -7,12 +7,13 @@
  * Shablon, ovoz va musiqa - «ko'proq» bo'limida. Audio yuklanish foizi saqlash tugmasi ichida.
  */
 import { useEffect, useState } from "react";
-import { ArrowRight, Calendar, ChevronRight, CircleAlert, Clock, FileAudio, Image as ImageIcon, Info, Plus, RectangleHorizontal, RectangleVertical, SlidersHorizontal, Square, Trash2, X } from "lucide-react";
+import { ArrowRight, Calendar, ChevronRight, CircleAlert, Clock, FileAudio, Image as ImageIcon, Info, Plus, RectangleHorizontal, RectangleVertical, SlidersHorizontal, Sparkles, Square, Trash2, X } from "lucide-react";
 import { api, confirmBox, haptic, openExternal, putFile } from "@/lib/client";
 import { FormatText, type ActionResult, type Catalog, type PreparedAudio, type ScriptSource, type Topic } from "@/lib/types";
 import type { Run } from "./App";
 import { countWords, FormatLength, manualLengthProblem, TTS_WORDS_PER_SEC } from "@/lib/video-rules";
 import { Alert, Btn, Field, Segmented, Sheet, Status, type IconT } from "./ui";
+import TagInput, { joinTags, parseTags, TAGS_MAX_CHARS } from "./TagInput";
 import st from "./TopicSheet.module.css";
 
 // ------------------------------------------------------------------ umumiy yordamchilar (Topics ham ishlatadi)
@@ -101,9 +102,11 @@ export function RescheduleSheet({ topic, close, run }: { topic: Topic; close: ()
 // ------------------------------------------------------------------ yangi video / tahrirlash
 type Row = { topic: string; notes: string; hook: string; date: string; time: string; source: ScriptSource; title: string; script: string; file: File | null;
   /** Yangi muqova rasmi (tanlangan, hali yuklanmagan); coverRemoved - tahrirda mavjud muqovani olib tashlash. */
-  cover: File | null; coverRemoved: boolean };
+  cover: File | null; coverRemoved: boolean;
+  /** Teglar: "auto" - kanal standarti yoki Gemini (avvalgidek), "custom" - shu video uchun o'z teglari (qo'lda yoki Gemini bilan). */
+  tagMode: "auto" | "custom"; tags: string[]; tagsPending: string };
 
-const emptyRow = (): Row => ({ topic: "", notes: "", hook: "", date: "", time: "", source: "gemini", title: "", script: "", file: null, cover: null, coverRemoved: false });
+const emptyRow = (): Row => ({ topic: "", notes: "", hook: "", date: "", time: "", source: "gemini", title: "", script: "", file: null, cover: null, coverRemoved: false, tagMode: "auto", tags: [], tagsPending: "" });
 const AUDIO_ACCEPT = ".mp3,.wav,.m4a,.aac,.ogg,.opus,.flac,.webm,audio/*";
 const AUDIO_MAX_MB = 200;
 const MB = 1048576;
@@ -155,7 +158,7 @@ export default function TopicSheet({ sheet, catalog, channelTitle, close, run, c
       ? [{
           topic: edit.topic, notes: edit.notes, hook: edit.hook ?? "", date: edit.publishLocal.date, time: edit.publishLocal.time,
           source: edit.hasAudio ? "audio" : edit.manualScript ? "manual" : "gemini", title: edit.manualTitle ?? "", script: edit.manualScript ?? "", file: null,
-          cover: null, coverRemoved: false,
+          cover: null, coverRemoved: false, tagMode: edit.tags?.length ? "custom" : "auto", tags: edit.tags ?? [], tagsPending: "",
         }]
       : [prefill ? { ...emptyRow(), topic: prefill.topic, notes: prefill.notes } : emptyRow()],
   );
@@ -209,16 +212,18 @@ export default function TopicSheet({ sheet, catalog, channelTitle, close, run, c
       setProgress(null);
       setSaving("Saqlanmoqda…");
       const manual = (r: Row) => (r.source === "gemini" ? { script: "", title: "" } : { script: r.script, title: r.title });
+      // Teglar: o'z teglari (yozib turilgan, vergul bosilmagan matn ham qo'shiladi) yoki [] - avtomatik.
+      const tagsOf = (r: Row) => (r.tagMode === "custom" ? parseTags(joinTags([...r.tags, r.tagsPending])) : []);
       const results = await run(edit
         ? [{
             type: "update_topic", id: edit.id, topic: topicOf(filled[0]), notes: filled[0].notes, publishAt: at(filled[0]), template, format, voice, music, ...manual(filled[0]),
-            coverPath: coverPaths[0] ?? (filled[0].coverRemoved ? "" : undefined),
+            coverPath: coverPaths[0] ?? (filled[0].coverRemoved ? "" : undefined), tags: tagsOf(filled[0]),
           }]
         : [{
             type: "create_topics",
             topics: filled.map((r, i) => ({
               topic: topicOf(r), notes: r.source === "gemini" ? r.notes : "", publishAt: at(r), template, format, voice, music,
-              ...(r.source === "gemini" ? {} : { script: r.script, title: r.title }), audioPath: audioPaths[i], coverPath: coverPaths[i],
+              ...(r.source === "gemini" ? {} : { script: r.script, title: r.title }), audioPath: audioPaths[i], coverPath: coverPaths[i], tags: tagsOf(r),
             })),
           }]);
       if (results.every((r) => r.ok)) { await onSaved?.(results); close(); return; }
@@ -367,6 +372,8 @@ export default function TopicSheet({ sheet, catalog, channelTitle, close, run, c
             <CoverPick allowed={customCover} format={format} disabled={isSaving} file={r.cover}
               existing={i === 0 && edit && !r.coverRemoved ? edit.coverUrl : null}
               onPick={(cover) => set(i, { cover, coverRemoved: false })} onRemove={() => set(i, { cover: null, coverRemoved: true })} />
+
+            <TagsField r={r} disabled={isSaving} onChange={(patch) => set(i, patch)} />
 
             <div className="grid2">
               <PickerField type="date" label="Sana" value={r.date} placeholder="Avtomatik" iconSide="left" onChange={(v) => set(i, { date: v })} />
@@ -537,3 +544,45 @@ function CoverPick({ allowed, format, disabled, file, existing, onPick, onRemove
   );
 }
 
+
+// ------------------------------------------------------------------ teglar (shu video uchun)
+/**
+ * «Avtomatik» - avvalgidek: kanal standart teglari, ular bo'lmasa Gemini video matniga qarab yozadi. «O'z teglarim» - shu videoga
+ * maxsus teglar: qo'lda yoziladi yoki «Gemini bilan yaratish» mavzu (title, matn) bo'yicha taklif qiladi, keyin tahrirlanadi.
+ */
+function TagsField({ r, disabled, onChange }: { r: Row; disabled?: boolean; onChange: (p: Partial<Row>) => void }) {
+  const [gen, setGen] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const chars = joinTags(parseTags(joinTags([...r.tags, r.tagsPending]))).length;
+  async function generate() {
+    haptic.tap();
+    setGen(true); setErr(null);
+    try {
+      const res = await api<{ tags: string[] }>("/api/tags", { topic: r.topic, notes: r.notes, title: r.title, script: r.script });
+      haptic.ok();
+      // Qo'lda yozilganlari saqlanadi, Gemini takliflari ularga qo'shiladi (takrorlar tushib qoladi).
+      onChange({ tagMode: "custom", tags: parseTags(joinTags([...r.tags, ...res.tags])).filter((_, k, a) => joinTags(a.slice(0, k + 1)).length <= TAGS_MAX_CHARS) });
+    } catch (e) { haptic.fail(); setErr(e instanceof Error ? e.message : String(e)); }
+    finally { setGen(false); }
+  }
+  return (
+    <div style={{ display: "grid", gap: 8 }}>
+      <span className="label">Teglar (YouTube)</span>
+      <Segmented<"auto" | "custom"> label="Teglar" value={r.tagMode}
+        items={[{ key: "auto", label: "Avtomatik", disabled }, { key: "custom", label: "O'z teglarim", disabled }]}
+        onChange={(v) => { haptic.tap(); onChange({ tagMode: v }); }} />
+      {r.tagMode === "auto" ? (
+        <div className="hint">Kanal standart teglari, ular bo&apos;lmasa Gemini video matniga qarab o&apos;zi yozadi.</div>
+      ) : (
+        <Field right={`${chars}/${TAGS_MAX_CHARS}`} error={err ?? (chars > TAGS_MAX_CHARS ? "Teglar jami 500 belgidan oshmasin." : undefined)}
+          hint="Vergul yoki Enter bilan ajrating. Yuklashda kanal standart teglari o'rniga aynan shular qo'yiladi.">
+          <TagInput tags={r.tags} pending={r.tagsPending} disabled={disabled || gen} placeholder="black holes, space explained"
+            onTags={(tags) => onChange({ tags })} onPending={(tagsPending) => onChange({ tagsPending })} />
+          <Btn tone="secondary" size="sm" icon={Sparkles} loading={gen} disabled={disabled || !(r.topic.trim() || r.title.trim())} onClick={() => void generate()}>
+            Gemini bilan yaratish
+          </Btn>
+        </Field>
+      )}
+    </div>
+  );
+}

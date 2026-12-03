@@ -1,13 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Check, ChevronUp, Copy, History, KeyRound, Trash2 } from "lucide-react";
+import { Check, ChevronUp, Copy, History, Trash2 } from "lucide-react";
 import { api, confirmBox } from "@/lib/client";
 import { differs, useBotConfig } from "@/lib/settings-data";
 import type { BotConfig, State } from "@/lib/types";
 import TagInput, { joinTags, parseTags, TAGS_MAX_CHARS } from "../TagInput";
 import YouTubeChannels, { type YtStatus } from "../YouTubeChannels";
-import { Alert, Btn, Card, Field, PageHead, SaveBtn, SettingsRow, SkelCard, ToggleRow, useBusy } from "../ui";
+import { Alert, Btn, Card, Field, PageHead, SaveBtn, SkelCard, ToggleRow, useBusy } from "../ui";
 import type { SettingsPageProps } from "./types";
 import styles from "./Channels.module.css";
 
@@ -48,7 +48,6 @@ export default function Channels({ toast, back, onChanged }: SettingsPageProps) 
   const busy = useBusy((m) => toast(m, true));
   const [yt, setYt] = useState<YtStatus | null>(null);
   const [ytError, setYtError] = useState<string | null>(null);
-  const [googleOpen, setGoogleOpen] = useState(false);
   const ytRef = useRef<YtStatus | null>(null);
   const onChangedRef = useRef(onChanged);
   useEffect(() => { ytRef.current = yt; onChangedRef.current = onChanged; });
@@ -94,7 +93,6 @@ export default function Channels({ toast, back, onChanged }: SettingsPageProps) 
     const ok = await save("google", "YouTube ulanishi", clientSecret ? { clientId, clientSecret } : { clientId });
     if (!ok) return;
     google.reset();
-    setGoogleOpen(false);
     await loadYt(); // clientConfigured yangilanadi - kanal ulash tugmasi ochiladi
   }
 
@@ -109,7 +107,7 @@ export default function Channels({ toast, back, onChanged }: SettingsPageProps) 
   const googleCard = configLoading ? <SkelCard lines={4} /> : google.value ? (
     <GoogleCard value={google.value} set={google.set} dirty={google.dirty} busy={busy} secretSet={!!y?.clientSecretSet}
       redirectUri={yt?.redirectUri ?? null} toast={toast} onSave={() => void saveGoogle()}
-      onCollapse={configured ? () => { google.reset(); setGoogleOpen(false); } : undefined} />
+      onCollapse={configured ? () => google.reset() : undefined} />
   ) : null;
 
   return (
@@ -144,16 +142,8 @@ export default function Channels({ toast, back, onChanged }: SettingsPageProps) 
         </div>
       )}
 
-      {yt && configured && !configError ? (
-        <>
-          <div className="section-label"><span>Ulanish</span></div>
-          {googleOpen || google.dirty ? googleCard : (
-            <div className={styles.ulanish}>
-              <SettingsRow icon={KeyRound} title="YouTube ulanishi" summary={y?.clientSecretSet ? "O'z Client ID va Secret'ingiz saqlangan" : yt.globalClient ? "Umumiy YtAuto ilovasi · o'z client'ingiz ixtiyoriy" : "Client ID va Secret"} onClick={() => setGoogleOpen(true)} />
-            </div>
-          )}
-        </>
-      ) : null}
+      {/* Client ID/Secret bir martalik: saqlangach alohida qator ko'rsatilmaydi (faqat ochiq o'zgarishlar bo'lsa karta qoladi). */}
+      {yt && configured && !configError && google.dirty ? googleCard : null}
     </div>
   );
 }

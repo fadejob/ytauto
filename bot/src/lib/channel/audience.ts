@@ -184,7 +184,7 @@ export async function startAudience(ch: string): Promise<boolean> {
 
 /** Fon ishi (after): tahlil + 5 ta g'oyani yangilash. startAudience muvaffaqiyatli bo'lgandan keyin chaqiriladi. */
 export async function runAudience(accountId: string, ch: string, opts: { guest?: boolean } = {}): Promise<void> {
-  const prep = await withAccount(accountId, async () => ({ creds: await youtubeCredentials(), keys: await getGeminiKeys() }), { guest: opts.guest });
+  const prep = await withAccount(accountId, async () => ({ creds: await youtubeCredentials(), keys: await getGeminiKeys() }), { guest: opts.guest, channel: ch });
   try {
     if (!prep.creds || prep.creds.channelId !== ch) throw new Error("YouTube kanali ulanmagan yoki almashtirilgan.");
     if (!prep.keys.keys.length) throw new Error("Gemini API kaliti kiritilmagan (Sozlamalar → Gemini).");
@@ -196,7 +196,7 @@ export async function runAudience(accountId: string, ch: string, opts: { guest?:
     const topVideos = await Promise.all(top.map((v) => analyzeTop(v, token, prep.keys)));
     const synth = await synthesize(channel, all, topVideos, prep.keys);
     const insights: AudienceInsights = { analyzedAt: new Date().toISOString(), videosScanned: all.length, topVideos, ...synth };
-    await withAccount(accountId, () => writeAudience(ch, { status: "idle", error: null, startedAt: null, insights }), { guest: opts.guest });
+    await withAccount(accountId, () => writeAudience(ch, { status: "idle", error: null, startedAt: null, insights }), { guest: opts.guest, channel: ch });
     // 5 ta g'oya shu auditoriya talablari asosida yangilanadi (eski ko'rib chiqilmaganlar o'rniga).
     try { await generateSuggestions(accountId, { guest: opts.guest, channelId: ch, audience: insights }); }
     catch (e) { console.error("[audience] g'oyalar:", e instanceof Error ? e.message : e); }
@@ -206,6 +206,6 @@ export async function runAudience(accountId: string, ch: string, opts: { guest?:
     await withAccount(accountId, async () => {
       const cur = await readAudience(ch);
       await writeAudience(ch, { ...cur, status: "failed", error: msg.slice(0, 500), startedAt: null });
-    }, { guest: opts.guest }).catch(() => {});
+    }, { guest: opts.guest, channel: ch }).catch(() => {});
   }
 }

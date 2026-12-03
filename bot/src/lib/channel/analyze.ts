@@ -139,13 +139,13 @@ type ChannelMeta = Awaited<ReturnType<typeof fetchChannel>>;
  * Kanalda hali video yo'q: kontekst kanal nomi va tavsifidan tuziladi (basis "description"). last_video_id o'rniga nom+tavsif
  * izi saqlanadi - tavsif o'zgarmasa Gemini qayta chaqirilmaydi; birinchi video chiqqach izi mos kelmaydi va to'liq tahlil qilinadi.
  */
-async function analyzeFromDescription(accountId: string, prep: Prep, ch: ChannelMeta, opts: { force?: boolean; guest?: boolean }): Promise<AnalyzeResult> {
+async function analyzeFromDescription(accountId: string, prep: Prep, ch: ChannelMeta, opts: { force?: boolean; guest?: boolean; channel?: string }): Promise<AnalyzeResult> {
   const description = ch.description.trim();
   if (description.length < MIN_DESCRIPTION_CHARS)
     throw new Error("Kanalda hali video yo'q va tavsifi juda qisqa — YouTube'da kanal tavsifini yozing yoki birinchi video chiqqach tahlil qilinadi.");
   const mark = "desc:" + createHash("sha256").update(`${ch.title}\n${description}`).digest("hex").slice(0, 16);
   if (!opts.force && prep.profile?.last_video_id === mark && parseContext(prep.profile)) {
-    await withAccount(accountId, () => markChecked(prep.chId), { guest: opts.guest });
+    await withAccount(accountId, () => markChecked(prep.chId), { guest: opts.guest, channel: opts.channel });
     return { status: "unchanged", message: "Kanalda hali video yo'q, tavsif o'zgarmagan — kontekst o'zgarmadi." };
   }
   const a = await synthesize(ch, [], [], prep.keys);
@@ -156,7 +156,7 @@ async function analyzeFromDescription(accountId: string, prep: Prep, ch: Channel
     voice: { gender: g, style: a.voice?.style ?? "", pace: a.voice?.pace ?? "", recommendedProfile: pickVoiceProfile(g, prep.profiles) },
     videos: [], recentTitles: [], basis: "description",
   };
-  await withAccount(accountId, () => saveResult(prep.chId, ctx, mark, { script: scriptBlock(ctx), montage: montageBlock(ctx), voiceProfile: ctx.voice.recommendedProfile }), { guest: opts.guest });
+  await withAccount(accountId, () => saveResult(prep.chId, ctx, mark, { script: scriptBlock(ctx), montage: montageBlock(ctx), voiceProfile: ctx.voice.recommendedProfile }), { guest: opts.guest, channel: opts.channel });
   return { status: "analyzed", message: "Kanalda hali video yo'q — kontekst kanal nomi va tavsifidan tuzildi. Birinchi video chiqqach to'liq tahlil qilinadi." };
 }
 
@@ -164,7 +164,7 @@ async function analyzeFromDescription(accountId: string, prep: Prep, ch: Channel
  * Kanalni tahlil qiladi. force=false bo'lsa: eng yangi video o'zgarmagan va worker "yangi video" belgisini qo'ymagan bo'lsa
  * Gemini chaqirilmaydi (faqat 3 ta arzon YouTube so'rovi).
  */
-export async function analyzeChannel(accountId: string, opts: { force?: boolean; guest?: boolean } = {}): Promise<AnalyzeResult> {
+export async function analyzeChannel(accountId: string, opts: { force?: boolean; guest?: boolean; channel?: string } = {}): Promise<AnalyzeResult> {
   const prep = await withAccount(accountId, async () => {
     const creds = await youtubeCredentials();
     if (!creds) return null;
@@ -176,7 +176,7 @@ export async function analyzeChannel(accountId: string, opts: { force?: boolean;
     const own = await sql()`SELECT youtube_video_id AS id, manual_script AS script FROM ytauto.jobs
       WHERE channel_id = ${chId} AND youtube_video_id IS NOT NULL AND manual_script IS NOT NULL ORDER BY id DESC LIMIT 20`;
     return { chId, creds, profile, stale, keys, profiles: cfg.voice.profiles, scripts: new Map(own.map((r) => [r.id as string, r.script as string])) };
-  }, { guest: opts.guest });
+  }, { guest: opts.guest, channel: opts.channel });
   if (prep === null) return { status: "not_connected", message: "YouTube kanali ulanmagan." };
   if (prep === "busy") return { status: "busy", message: "Kanal hozir tahlil qilinmoqda." };
 
@@ -189,7 +189,7 @@ export async function analyzeChannel(accountId: string, opts: { force?: boolean;
     if (!ids.length) return await analyzeFromDescription(accountId, prep, ch, opts);
 
     if (!opts.force && !staleNewer && prep.profile?.last_video_id === ids[0] && parseContext(prep.profile)) {
-      await withAccount(accountId, () => markChecked(prep.chId), { guest: opts.guest });
+      await withAccount(accountId, () => markChecked(prep.chId), { guest: opts.guest, channel: opts.channel });
       return { status: "unchanged", message: "Yangi video yo'q — kontekst o'zgarmadi." };
     }
 
@@ -204,13 +204,13 @@ export async function analyzeChannel(accountId: string, opts: { force?: boolean;
       voice: { gender: g, style: a.voice?.style ?? "", pace: a.voice?.pace ?? "", recommendedProfile: pickVoiceProfile(g, prep.profiles) },
       videos, recentTitles: metas.map((m) => m.title), basis: "videos",
     };
-    await withAccount(accountId, () => saveResult(prep.chId, ctx, ids[0], { script: scriptBlock(ctx), montage: montageBlock(ctx), voiceProfile: ctx.voice.recommendedProfile }), { guest: opts.guest });
+    await withAccount(accountId, () => saveResult(prep.chId, ctx, ids[0], { script: scriptBlock(ctx), montage: montageBlock(ctx), voiceProfile: ctx.voice.recommendedProfile }), { guest: opts.guest, channel: opts.channel });
     const watched = videos.filter((v) => v.source === "video").length;
     return { status: "analyzed", message: `Kanal o'rganildi: ${videos.length} ta video (${watched} tasi ko'rib chiqildi).` };
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     console.error("[channel] tahlil xatosi:", msg);
-    await withAccount(accountId, () => saveError(prep.chId, msg), { guest: opts.guest }).catch(() => {});
+    await withAccount(accountId, () => saveError(prep.chId, msg), { guest: opts.guest, channel: opts.channel }).catch(() => {});
     return { status: "failed", message: msg };
   }
 }

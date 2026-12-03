@@ -27,6 +27,8 @@ export type Topic = {
   error: string | null;
   /** Fon musiqasi tanlovi: "" - avtomatik, "none" - musiqasiz, aks holda kutubxonadagi trek id. */
   music: string;
+  /** Video teglari (qo'lda yoki Gemini bilan). Bo'sh - avtomatik (kanal standarti yoki Gemini). */
+  tags: string[];
   /** Video hali tayyorlanmagan: tahrirlash/o'chirish mumkin. */
   editable: boolean;
   deletable: boolean;
@@ -269,12 +271,14 @@ export type NewTopic = {
   audioPath?: string;
   /** Fon musiqasi: "" yoki yo'q - avtomatik, "none" - musiqasiz, aks holda kutubxonadagi trek id. */
   music?: string;
+  /** Video teglari: berilsa yuklashda aynan shular (kanal standarti va Gemini o'rniga). */
+  tags?: string[];
 };
 
 /** UI va AI bir xil amallardan foydalanadi; AI taklifi foydalanuvchi ruxsat bermaguncha bajarilmaydi. */
 export type Action =
   | { type: "create_topics"; topics: NewTopic[] }
-  | { type: "update_topic"; id: number; topic?: string; notes?: string; hook?: string; publishAt?: string; template?: string; format?: number; voice?: string; script?: string; title?: string; music?: string; coverPath?: string /* "" - muqovani olib tashlash */ }
+  | { type: "update_topic"; id: number; topic?: string; notes?: string; hook?: string; publishAt?: string; template?: string; format?: number; voice?: string; script?: string; title?: string; music?: string; coverPath?: string /* "" - muqovani olib tashlash */; tags?: string[] /* [] - avtomatikka qaytarish */ }
   | { type: "delete_topic"; id: number }
   | { type: "publish_now"; id: number }
   | { type: "cancel_publish_now"; id: number }
