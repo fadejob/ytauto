@@ -8,6 +8,7 @@ import type { Action, ActionResult, State } from "@/lib/types";
 import Topics from "./Topics";
 import VideoDetail from "./VideoDetail";
 import Channel from "./Channel";
+import ChannelMenu from "./ChannelMenu";
 import Ai from "./Ai";
 import History from "./History";
 import TokenLogin from "./TokenLogin";
@@ -178,7 +179,9 @@ export default function App() {
   const go = (t: Tab) => {
     if (t === "ai" && geminiOff) { haptic.fail(); show("AI yordamchi uchun avval Sozlamalar → AI va promptlar'da Gemini kalitini qo'shing.", true); return; }
     haptic.tap();
-    if (t === tab) { if (t === "videos") setVideoId(null); if (t === "settings") setPage(null); }
+    if (t === tab && t === "videos") setVideoId(null);
+    // Sozlamalar tabi doim bosh sahifasidan ochiladi (oldin qaysi bo'limda qolgan bo'lsa ham).
+    if (t === "settings") setPage(null);
     setTab(t);
     window.scrollTo({ top: 0 });
   };
@@ -192,6 +195,14 @@ export default function App() {
     state, toast: show, run, back: () => { setPage(null); window.scrollTo({ top: 0 }); }, open: (p) => openSettings(p), onChanged: changed, onLogout: logout, setSubBack,
   };
   const Page = page ? PAGES[page] : null;
+  /** Kanal almashtirildi (istalgan tabdan): yangi holat javobda keladi; ochiq video boshqa kanalniki bo'lishi mumkin - yopiladi. */
+  const switched = (s?: State) => { setVideoId(null); changed(s); };
+  /** Kanal tanlash tugmasi: «Videolar» va «Kanal» o'z sarlavhasida, qolgan tablarda (AI, Faoliyat, Sozlamalar bosh sahifasi) shu yerda. */
+  const channelMenu = state ? (
+    <ChannelMenu title={state.channel?.title || null} total={state.channel?.total ?? 0} onSwitched={switched} onManage={() => openSettings("channels")} />
+  ) : null;
+  const channelKey = state?.channel?.id ?? "";
+  const topBar = channelMenu && (tab === "ai" || tab === "activity" || (tab === "settings" && !page)) ? <div className="topbar">{channelMenu}</div> : null;
 
   return (
     <main className="shell">
@@ -223,13 +234,14 @@ export default function App() {
         </Notice>
       ) : null}
 
+      {topBar}
       {tab === "videos" && videoId === null && (
-        <Topics state={state} loading={loading} refresh={refresh} changed={changed} run={run} locked={geminiOff} openVideo={(id) => { haptic.tap(); setVideoId(id); window.scrollTo({ top: 0 }); }} openSettings={openSettings} openAi={() => go("ai")} />
+        <Topics state={state} loading={loading} refresh={refresh} changed={switched} run={run} locked={geminiOff} openVideo={(id) => { haptic.tap(); setVideoId(id); window.scrollTo({ top: 0 }); }} openSettings={openSettings} openAi={() => go("ai")} />
       )}
       {tab === "videos" && videoId !== null && <VideoDetail state={state} id={videoId} back={() => setVideoId(null)} run={run} toast={show} refresh={refresh} />}
-      {tab === "channel" && <Channel state={state} run={run} toast={show} onTopicsChanged={() => void refresh()} openSettings={() => openSettings("channels")} />}
-      {tab === "ai" && !geminiOff && <Ai run={run} toast={show} />}
-      {tab === "activity" && <History state={state} toast={show} />}
+      {tab === "channel" && <Channel key={channelKey} channelMenu={channelMenu} state={state} run={run} toast={show} onTopicsChanged={() => void refresh()} openSettings={() => openSettings("channels")} />}
+      {tab === "ai" && !geminiOff && <Ai key={channelKey} run={run} toast={show} />}
+      {tab === "activity" && <History key={channelKey} state={state} toast={show} />}
       {tab === "settings" && (Page ? <Page {...pageProps} /> : <Hub state={state} open={(p) => openSettings(p)} />)}
 
       {toast ? (

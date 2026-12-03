@@ -375,3 +375,6 @@ html.in-app .root-switch > .landing-root,
 .root-switch[data-browser-app] > .landing-root { display: none; }
 html.in-app .root-switch > .app-root,
 .root-switch[data-browser-app] > .app-root { display: contents; }
+
+/* Kanal tanlash tugmasi (AI, Faoliyat, Sozlamalar bosh sahifasi tepasida). */
+.topbar { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; position: relative; z-index: 25; }
