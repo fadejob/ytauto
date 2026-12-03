@@ -81,7 +81,28 @@ public sealed class GeminiModelUsage
     public DateTimeOffset? LastUsedUtc { get; set; }
 }
 
-/// <summary>Sarf hujjati (shared_settings['gemini.usage.worker']): bir kun, zanjir tartibi va har model.</summary>
+/// <summary>Bitta kalitning bitta modeldagi bugungi sarfi: botda kalit bo'yicha qolgan limit shundan hisoblanadi.</summary>
+public sealed class GeminiKeyModelUsage
+{
+    public string Display { get; set; } = "";
+    public int Requests { get; set; }
+    public long Tokens { get; set; }
+    public int RateLimited { get; set; }
+    /// <summary>Shu kalit shu modelda limitda - qachongacha (kunlik limit - Tinch okeani yarim tuni).</summary>
+    public DateTimeOffset? LimitedUntil { get; set; }
+    public bool PerDay { get; set; }
+}
+
+/// <summary>Bitta kalitning bugungi sarfi (kalit sha256 boshi bo'yicha; kalitning o'zi yozilmaydi).</summary>
+public sealed class GeminiKeyUsage
+{
+    /// <summary>Kalit yaroqsiz (401/403) bo'lsa - sabab.</summary>
+    public string Invalid { get; set; } = "";
+    public DateTimeOffset? LastUsedUtc { get; set; }
+    public Dictionary<string, GeminiKeyModelUsage> Models { get; set; } = new();
+}
+
+/// <summary>Sarf hujjati (shared_settings['gemini.usage.worker']): bir kun, zanjir tartibi, har model va har kalit.</summary>
 public sealed class GeminiUsageSnapshot
 {
     public string Day { get; set; } = "";
@@ -89,6 +110,8 @@ public sealed class GeminiUsageSnapshot
     public int Keys { get; set; }
     public List<string> Chain { get; set; } = new();
     public Dictionary<string, GeminiModelUsage> Models { get; set; } = new();
+    /// <summary>Kalit id (sha256 boshi) → shu kalitning modellar bo'yicha sarfi. Qo'shimcha foydalanuvchi kalitlari ham yoziladi.</summary>
+    public Dictionary<string, GeminiKeyUsage> PerKey { get; set; } = new();
 }
 
 /// <summary>
@@ -239,6 +262,9 @@ public sealed class GeminiModelRouter
         lock (_gate)
         {
             _s.Cooldown.Remove(Pair(keyId, model));
+            var k = KeyUsageFor(keyId, model, display);
+            k.Requests++; k.Tokens += tokens; k.LimitedUntil = null; k.PerDay = false;
+            _s.Usage.PerKey[keyId].LastUsedUtc = Now(); _s.Usage.PerKey[keyId].Invalid = "";
             if (counts)
             {
                 var u = UsageFor(model, display, keys);
@@ -248,7 +274,7 @@ public sealed class GeminiModelRouter
                 Trim(u);
             }
         }
-        Save(counts);
+        Save();
     }
 
     public void RateLimited(string keyId, string model, string display, GeminiRateLimitException e, IReadOnlyList<string> allKeyIds)
@@ -258,6 +284,8 @@ public sealed class GeminiModelRouter
         {
             var until = e.PerDay ? NextPacificMidnight(Now()) : Now() + (e.RetryAfter is { } r && r > TimeSpan.Zero ? r : TimeSpan.FromSeconds(60));
             _s.Cooldown[Pair(keyId, model)] = until;
+            var k = KeyUsageFor(keyId, model, display);
+            k.RateLimited++; k.LimitedUntil = until; k.PerDay = e.PerDay;
             if (!counts) goto done;
             var u = UsageFor(model, display, allKeyIds.Count);
             u.RateLimited++;
@@ -270,7 +298,19 @@ public sealed class GeminiModelRouter
             }
         done:;
         }
-        Save(counts);
+        Save();
+    }
+
+    /// <summary>Kalit yaroqsiz (401/403): botda shu kalit qatorida ko'rsatiladi.</summary>
+    public void KeyInvalid(string keyId, string reason)
+    {
+        lock (_gate)
+        {
+            Roll();
+            if (!_s.Usage.PerKey.TryGetValue(keyId, out var k)) _s.Usage.PerKey[keyId] = k = new GeminiKeyUsage();
+            k.Invalid = string.IsNullOrWhiteSpace(reason) ? "kalit yaroqsiz" : reason.Length > 200 ? reason[..200] + "…" : reason;
+        }
+        Save();
     }
 
     public void MarkDown(string model, string display, TimeSpan forHow, string reason, int keys)
@@ -315,8 +355,19 @@ public sealed class GeminiModelRouter
         {
             Roll();
             foreach (var u in _s.Usage.Models.Values) Trim(u);
+            foreach (var u in _s.Usage.PerKey.Values.SelectMany(k => k.Models.Values))
+                if (u.LimitedUntil <= Now()) { u.LimitedUntil = null; u.PerDay = false; }
             return JsonSerializer.Deserialize<GeminiUsageSnapshot>(JsonSerializer.Serialize(_s.Usage))!;
         }
+    }
+
+    private GeminiKeyModelUsage KeyUsageFor(string keyId, string model, string display)
+    {
+        Roll();
+        if (!_s.Usage.PerKey.TryGetValue(keyId, out var k)) _s.Usage.PerKey[keyId] = k = new GeminiKeyUsage();
+        if (!k.Models.TryGetValue(model, out var u)) k.Models[model] = u = new GeminiKeyModelUsage();
+        if (!string.IsNullOrWhiteSpace(display)) u.Display = display;
+        return u;
     }
 
     private GeminiModelUsage UsageFor(string model, string display, int keys)

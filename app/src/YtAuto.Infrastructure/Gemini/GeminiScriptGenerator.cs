@@ -317,10 +317,11 @@ SPOKEN TEXT:
     }
 
     /// <summary>
-    /// Model router: zanjirdagi modellarni (vazifa turiga qarab tartiblangan) navbat bilan, har birini barcha kalitlar bilan sinaydi.
-    /// 429 - shu kalit+model juftligi sovutiladi (kunlik limit - Tinch okeani yarim tunigacha) va keyingi kalit/modelga o'tiladi;
-    /// 404 - model bu kalitda yo'q, 400 - model bu vazifani qila olmaydi, 5xx/tarmoq - model hozir javob bermayapti: keyingi model.
-    /// Hammasi limitda bo'lsa - Configuration xatosi (ish to'xtaydi, eng yaqin tiklanish vaqti aytiladi).
+    /// Model router, kalit bo'yicha: avval bitta kalit bilan zanjirdagi barcha modellar (vazifa turiga qarab tartiblangan) navbat bilan
+    /// sinaladi; shu kalitda hamma model limitda (429) bo'lsa yoki kalit yaroqsiz bo'lsa - keyingi kalitga o'tiladi va u ham xuddi shunday
+    /// sinaladi. Oxirgi ishlagan kalitdan boshlanadi, aylana bo'ylab. 429 - shu kalit+model juftligi sovutiladi (kunlik limit - Tinch okeani
+    /// yarim tunigacha); 404 - model yo'q, 400 - model bu vazifani qila olmaydi, 5xx/tarmoq - model javob bermayapti: bu model boshqa
+    /// kalitlarda ham urilmaydi. Hech bir kalitda ishlaydigan model qolmasa - Configuration xatosi (ish to'xtaydi).
     /// </summary>
     internal async Task<(JsonNode Json, string Raw, string Model)> CallAsync(List<string> keys, IReadOnlyList<string> names, GeminiTask task, JsonObject body, TimeSpan timeout, IJobLog? log, CancellationToken ct)
     {
@@ -329,7 +330,9 @@ SPOKEN TEXT:
         var keyIds = keys.Select(GeminiModelRouter.KeyId).ToList();
         var start = Math.Clamp(Volatile.Read(ref _active), 0, keys.Count - 1);
         PipelineException? lastAuth = null, lastOther = null; string? lastLimit = null; int limited = 0;
-        var badKeys = new HashSet<int>(); var skipped = new List<string>(); var tried = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var badKeys = new HashSet<int>(); var skipped = new List<string>();
+        // Model darajasidagi xato (404/400/5xx): kalitga bog'liq emas - boshqa kalitlarda ham urilmaydi.
+        var failedModels = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var catalogRetried = false;
         List<(string Id, string Display)> order;
     again:
@@ -338,24 +341,25 @@ SPOKEN TEXT:
         if (missing.Count > 0) log?.Debug($"Gemini: bu kalitlarda yo'q modellar o'tkazib yuborildi: {string.Join(", ", missing)}.", "Script");
         order = GeminiModelRouter.Order(chain, task);
         string? first = null;
-        foreach (var (model, display) in order)
+        for (int i = 0; i < keys.Count; i++)
         {
-            if (!tried.Add(model)) continue;
-            if (!Router.ModelUsable(model, task, out var why)) { skipped.Add($"{display}: {why}"); continue; }
-            first ??= display;
-            var modelFailed = false;
-            for (int i = 0; i < keys.Count && !modelFailed; i++)
+            var idx = (start + i) % keys.Count;
+            if (badKeys.Contains(idx)) continue;
+            var keyDead = false; var tried = 0;
+            foreach (var (model, display) in order)
             {
-                var idx = (start + i) % keys.Count;
-                if (badKeys.Contains(idx)) continue;
+                if (keyDead) break;
+                if (failedModels.Contains(model)) continue;
+                if (!Router.ModelUsable(model, task, out var why)) { var w = $"{display}: {why}"; if (!skipped.Contains(w)) skipped.Add(w); continue; }
                 if (!Router.PairReady(keyIds[idx], model, out _)) { limited++; continue; }
+                first ??= display; tried++;
                 try
                 {
                     var r = await CallOnceAsync(keys[idx], model, body, timeout, ct).ConfigureAwait(false);
                     Volatile.Write(ref _active, idx);
                     Router.Success(keyIds[idx], model, display, r.Json["usageMetadata"]?["totalTokenCount"]?.GetValue<long>() ?? 0, keys.Count);
                     RecordUsage(model, r.Json["usageMetadata"]);
-                    if (first != display) log?.Info($"Gemini: {first} ishlatib bo'lmadi, so'rov {display} bilan bajarildi.", "Script");
+                    if (first != display) log?.Info($"Gemini: {first} ishlatib bo'lmadi, so'rov {(keys.Count > 1 ? $"{idx + 1}-kalit, " : "")}{display} bilan bajarildi.", "Script");
                     return (r.Json, r.Raw, model);
                 }
                 catch (GeminiRateLimitException e)
@@ -363,41 +367,44 @@ SPOKEN TEXT:
                     limited++; lastLimit = e.Message;
                     Router.RateLimited(keyIds[idx], model, display, e, keyIds);
                     var why2 = e.PerDay ? "kunlik limiti tugadi (429)" : "limiti tugadi (429)";
-                    if (keys.Count > 1)
-                        log?.Warn(i + 1 < keys.Count ? $"Gemini {idx + 1}-kaliti {display} uchun {why2}, {(idx + 1) % keys.Count + 1}-kalit bilan davom etiladi."
-                                                     : $"Gemini {idx + 1}-kaliti ham {display} uchun {why2}.", "Script");
-                    else log?.Warn($"Gemini {display}: {why2}, keyingi model sinaladi.", "Script");
+                    log?.Warn(keys.Count > 1 ? $"Gemini {idx + 1}-kaliti: {display} {why2}, shu kalitda keyingi model sinaladi."
+                                             : $"Gemini {display}: {why2}, keyingi model sinaladi.", "Script");
                 }
                 catch (PipelineException e) when (e.Code == "gemini_auth")
                 {
-                    lastAuth = e; badKeys.Add(idx);
-                    if (i + 1 < keys.Count) log?.Warn($"Gemini {idx + 1}-kaliti yaroqsiz, {(idx + 1) % keys.Count + 1}-kalit bilan davom etiladi.", "Script");
+                    lastAuth = e; badKeys.Add(idx); keyDead = true;
+                    Router.KeyInvalid(keyIds[idx], e.Message);
+                    if (keys.Count > 1) log?.Warn($"Gemini {idx + 1}-kaliti yaroqsiz, keyingi kalitga o'tiladi.", "Script");
                 }
                 catch (PipelineException e) when (e.Code == "gemini_model")
                 {
-                    lastOther = e; modelFailed = true;
+                    lastOther = e;
                     if (!catalogRetried && !Router.CatalogFresh)
                     {
                         // Nom taxmin qilingan id bo'lishi mumkin (masalan -preview qo'shimchasisiz): ro'yxatni olib qayta aniqlaymiz.
                         catalogRetried = true;
                         await RefreshCatalogAsync(keys, log, ct).ConfigureAwait(false);
-                        if (Router.CatalogFresh) { tried.Remove(model); goto again; }
+                        if (Router.CatalogFresh) goto again;
                     }
+                    failedModels.Add(model);
                     Router.MarkDown(model, display, TimeSpan.FromHours(6), "bu kalitda mavjud emas", keys.Count);
                     log?.Warn($"Gemini {display} topilmadi, keyingi model sinaladi.", "Script");
                 }
                 catch (PipelineException e) when (e.Code == "gemini_request")
                 {
-                    lastOther = e; modelFailed = true;
+                    lastOther = e; failedModels.Add(model);
                     Router.MarkUnsupported(model, task);
                     log?.Warn($"Gemini {display} bu so'rovni qabul qilmadi ({e.Message}); keyingi model sinaladi.", "Script");
                 }
                 catch (PipelineException e) when (e.Code is "gemini_server" or "gemini_timeout" or "gemini_network" or "gemini_empty")
                 {
-                    lastOther = e; modelFailed = true;
+                    lastOther = e; failedModels.Add(model);
                     log?.Warn($"Gemini {display} hozir javob bermayapti ({e.Message}); keyingi model sinaladi.", "Script");
                 }
             }
+            var next = Enumerable.Range(1, keys.Count - 1).Select(d => (idx + d) % keys.Count).FirstOrDefault(k => !badKeys.Contains(k), -1);
+            if (!keyDead && i + 1 < keys.Count && next >= 0)
+                log?.Warn($"Gemini {idx + 1}-kalitida barcha modellarning limiti tugadi, {next + 1}-kalitga o'tiladi.", "Script");
         }
         if (badKeys.Count == keys.Count && lastAuth is not null) throw lastAuth;
         if (limited > 0 && lastOther is not { Category: ErrorCategory.Transient })

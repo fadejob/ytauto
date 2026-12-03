@@ -4,7 +4,7 @@ import { assetScope, assignAsset, assignToActive, forgetAssets, setActiveDefault
 import { currentAccountId, isGuest, sql } from "./db";
 import { isDemo } from "./demo";
 import { DEFAULT_GEMINI_CHAIN, modelChain } from "./gemini-models";
-import { limitedModels, readUsageDocs } from "./gemini-usage";
+import { limitedModels, limitedPairs, readUsageDocs } from "./gemini-usage";
 import { HEADLINE_FONT_IDS, SUBTITLE_STYLES, type BotConfig, type BotConfigInput, type GeminiKeyInfo } from "./types";
 
 const KEY = "config";
@@ -16,7 +16,7 @@ const KEY = "config";
  */
 type Stored = {
   /** apiKeys - kalitlar tartib bilan; apiKey - eski (bitta kalit) format, o'qiladi va eski desktoplar uchun birinchi kalit yoziladi. */
-  gemini?: Partial<Omit<BotConfig["gemini"], "apiKeys">> & { apiKey?: string; apiKeys?: string[] };
+  gemini?: Partial<Omit<BotConfig["gemini"], "apiKeys">> & { apiKey?: string; apiKeys?: string[]; /** kalit id → nomi */ keyNames?: Record<string, string> };
   limits?: Partial<BotConfig["limits"]>;
   defaults?: Partial<BotConfig["defaults"]>;
   youtube?: Partial<BotConfig["youtube"]> & { clientSecret?: string };
@@ -65,7 +65,10 @@ function storedKeys(s: Stored): string[] {
   return [...new Set(all)];
 }
 const keyId = (k: string) => createHash("sha256").update(k).digest("hex").slice(0, 12);
-const keyInfo = (k: string): GeminiKeyInfo => ({ id: keyId(k), hint: k.length > 12 ? `${k.slice(0, 4)}…${k.slice(-4)}` : "…" });
+/** Nomsiz (eski) kalit - tartib raqami bilan. */
+const keyInfo = (k: string, i: number, names?: Record<string, string>): GeminiKeyInfo =>
+  ({ id: keyId(k), hint: k.length > 12 ? `${k.slice(0, 4)}…${k.slice(-4)}` : "…", name: names?.[keyId(k)]?.trim() || `Kalit ${i + 1}` });
+const MAX_NAME = 40;
 
 /**
  * Faqat server ichida: shu hisobning Gemini kalitlari (AI yordamchi uchun). Brauzerga qaytarilmaydi.
@@ -79,6 +82,8 @@ export type GeminiKeys = {
   account: { id: string; guest: boolean } | null;
   /** Bugun limiti tugagan modellar (worker va bot sarf yozuvlaridan): id → qachongacha (ms). */
   limited: Map<string, number>;
+  /** Limitda turgan kalit+model juftliklari ("kalitId|model" → qachongacha, ms): worker urgani ham. */
+  pairs: Map<string, number>;
 };
 
 export async function getGeminiKeys(): Promise<GeminiKeys> {
@@ -87,12 +92,16 @@ export async function getGeminiKeys(): Promise<GeminiKeys> {
   const env = isDemo() ? process.env.GEMINI_API_KEY?.trim() : undefined;
   const model = s.gemini?.model?.trim() || DEF.gemini.model;
   let account: GeminiKeys["account"] = null;
-  let limited = new Map<string, number>();
+  let limited = new Map<string, number>(), pairs = new Map<string, number>();
   if (!isDemo()) {
     try { account = { id: currentAccountId(), guest: isGuest() }; } catch { /* hisob kontekstisiz */ }
-    if (account && !account.guest) try { limited = limitedModels(await readUsageDocs()); } catch { /* yozuv yo'q */ }
+    if (account) try {
+      const docs = await readUsageDocs();
+      pairs = limitedPairs(docs);
+      if (!account.guest) limited = limitedModels(docs);
+    } catch { /* yozuv yo'q */ }
   }
-  return { keys: keys.length ? keys : env ? [env] : [], model, models: modelChain(s.gemini?.models, model), account, limited };
+  return { keys: keys.length ? keys : env ? [env] : [], model, models: modelChain(s.gemini?.models, model), account, limited, pairs };
 }
 
 /** Gemini kaliti kiritilganmi: yo'q bo'lsa mavzu qo'shib bo'lmaydi, AI yordamchi o'chiq, mavjud mavzular muzlatilgan. */
@@ -104,11 +113,11 @@ export const GEMINI_REQUIRED = "Gemini kaliti kiritilmagan: avval Sozlamalar →
 
 function view(s: Stored): BotConfig {
   const g = { ...(s.gemini ?? {}) };
-  delete g.apiKey; delete g.apiKeys; // sirlar brauzerga qaytarilmaydi
+  delete g.apiKey; delete g.apiKeys; delete g.keyNames; // sirlar brauzerga qaytarilmaydi; nomlar apiKeys ichida
   const { clientSecret, ...y } = s.youtube ?? {};
   const { pexelsApiKey, pixabayApiKey, unsplashAccessKey, ...vis } = s.visuals ?? {}; // stok foto kalitlari ham brauzerga qaytarilmaydi
   return {
-    gemini: { ...DEF.gemini, ...g, apiKeys: storedKeys(s).map(keyInfo) },
+    gemini: { ...DEF.gemini, ...g, apiKeys: storedKeys(s).map((k, i) => keyInfo(k, i, s.gemini?.keyNames)) },
     limits: { ...DEF.limits, ...(s.limits ?? {}) },
     defaults: { ...DEF.defaults, ...(s.defaults ?? {}) },
     youtube: { ...DEF.youtube, ...y, clientSecretSet: !!clientSecret },
@@ -212,21 +221,41 @@ export async function saveConfig(input: BotConfigInput): Promise<BotConfig> {
   if (![0, 1, 2].includes(Number(d.format))) throw new Error("Format noto'g'ri.");
   // Kalitlar: qoldirilganlari (id bo'yicha, kelgan tartibda) + yangilari. Hech biri brauzerdan to'liq kelmaydi.
   const byId = new Map(storedKeys(cur).map((k) => [keyId(k), k]));
-  const keys: string[] = [];
-  for (const k of g.apiKeys ?? []) { const v = byId.get(String(k?.id ?? "")); if (v && !keys.includes(v)) keys.push(v); }
+  // Nomlar: kelgan nom, bo'lmasa saqlangani (eski klient nom yubormasa ham yo'qolmaydi).
+  const oldNames = cur.gemini?.keyNames ?? {};
+  const keys: string[] = [], names: Record<string, string> = {};
+  const setName = (k: string, raw: unknown) => {
+    const n = String(raw ?? "").replace(/\s+/g, " ").trim();
+    if (n.length > MAX_NAME) throw new Error(`Kalit nomi ${MAX_NAME} belgidan oshmasin.`);
+    if (n) names[keyId(k)] = n;
+    else if (oldNames[keyId(k)]) names[keyId(k)] = oldNames[keyId(k)];
+  };
+  for (const k of g.apiKeys ?? []) {
+    const v = byId.get(String(k?.id ?? ""));
+    if (v && !keys.includes(v)) { keys.push(v); setName(v, k?.name); }
+  }
   for (const raw of g.newApiKeys ?? []) {
-    const k = String(raw ?? "").trim();
+    const k = String((typeof raw === "string" ? raw : raw?.key) ?? "").trim();
     if (!k) continue;
     if (k.length < 20 || /\s/.test(k)) throw new Error("Gemini kaliti noto'g'ri ko'rinishda (AIza… bilan boshlanadigan uzun satr bo'lishi kerak).");
     if (!keys.includes(k)) keys.push(k);
+    if (typeof raw !== "string") setName(k, raw?.name);
   }
   if (keys.length > 50) throw new Error("Gemini kalitlari 50 tadan oshmasin.");
+  const taken = new Map<string, number>();
+  for (const k of keys) {
+    const n = names[keyId(k)]?.toLowerCase();
+    if (!n) continue;
+    if (taken.has(n)) throw new Error(`«${names[keyId(k)]}» nomli kalit allaqachon bor: har kalitga boshqa nom bering.`);
+    taken.set(n, 1);
+  }
   const next: Stored = {
     gemini: {
       // model - eski desktop versiyalari uchun bitta model (o'zgarmaydi); models - router zanjiri (bo'sh - standart).
       model: (g.model ?? "").trim() || cur.gemini?.model || DEF.gemini.model, models: models.length ? models : [...DEFAULT_GEMINI_CHAIN],
       temperature: num(g.temperature, 0, 2, "Temperature"), useSearchGrounding: !!g.useSearchGrounding,
       apiKeys: keys, apiKey: keys[0], // apiKey - faqat eski desktop versiyalari uchun
+      keyNames: names,
       timeoutSec: Math.round(num(g.timeoutSec ?? 180, 30, 1800, "Gemini timeout")),
     },
     claude: {

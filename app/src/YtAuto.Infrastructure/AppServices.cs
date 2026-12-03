@@ -75,15 +75,22 @@ public sealed class AppServices
         YouTubeAuth.Broker = ytBroker.GetAsync;
         Uploader = new YouTubeUploader(YouTubeAuth, Http);
         Gemini = new GeminiScriptGenerator(Secrets) { RemoteKeys = () => Settings.Load().Gemini.RemoteApiKeys, LocalKeyAllowed = () => !Store.InGuestScope };
-        // Model router: limit holati faylda (worker qayta ishga tushsa ham limiti tugagan modelni qayta urmaydi). Sarf botga - faqat
-        // asosiy hisob egasining kalitlari bo'yicha (qo'shimcha foydalanuvchi vazifalari o'z kalitlari bilan, hisobga kirmaydi).
+        // Model router: limit holati faylda (worker qayta ishga tushsa ham limiti tugagan modelni qayta urmaydi). Model bo'yicha sarf -
+        // faqat asosiy hisob egasining kalitlari bo'yicha (qo'shimcha foydalanuvchi vazifalari hisobga kirmaydi). Kalit bo'yicha sarf esa
+        // har hisobga o'z kalitlari bilan yoziladi: har foydalanuvchi botda o'z kalitlarining qolgan limitini ko'radi.
         Gemini.Router = new GeminiModelRouter(Path.Combine(Paths.DataRoot, "gemini-router.json"))
         {
             Counting = () => !Store.InGuestScope,
             UsageChanged = snap =>
             {
-                if (!IsOnline || Store.InGuestScope) return;
-                try { Store.SetSetting(GeminiUsageKey, System.Text.Json.JsonSerializer.Serialize(snap, GeminiUsageJson)); }
+                if (!IsOnline) return;
+                try
+                {
+                    var mine = Gemini.KeysForCall().Select(GeminiModelRouter.KeyId).ToHashSet();
+                    snap.PerKey = snap.PerKey.Where(kv => mine.Contains(kv.Key)).ToDictionary(kv => kv.Key, kv => kv.Value);
+                    if (Store.InGuestScope) snap.Models = new();
+                    Store.SetSetting(GeminiUsageKey, System.Text.Json.JsonSerializer.Serialize(snap, GeminiUsageJson));
+                }
                 catch (Exception e) { Log.Debug("Gemini sarfi botga yozilmadi: " + e.Message); }
             },
         };

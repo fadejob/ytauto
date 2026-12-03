@@ -110,14 +110,18 @@ export type SubtitleConfig = {
 export const HEADLINE_FONT_IDS = ["", "fraunces", "recursive", "rubik-glitch", "shantell-sans",
   "montserrat", "anton", "poppins", "bangers", "lilita-one", "playfair"] as const;
 export type HeadlineFontId = (typeof HEADLINE_FONT_IDS)[number];
-export type GeminiKeyInfo = { id: string; hint: string };
+/** Saqlangan Gemini kaliti: id (sha256 boshi), qisqa ko'rinish ("AIza…Qx7f") va foydalanuvchi bergan nom. */
+export type GeminiKeyInfo = { id: string; hint: string; name: string };
+/** Yangi kalit: satr (eski format, nomsiz) yoki kalit + nom. */
+export type NewGeminiKey = string | { key: string; name?: string };
 /**
- * Saqlashda yuboriladi. gemini.apiKeys - qoldiriladigan kalitlar (id bo'yicha, shu tartibda), newApiKeys - qo'shiladigan yangi kalitlar.
+ * Saqlashda yuboriladi. gemini.apiKeys - qoldiriladigan kalitlar (id bo'yicha, shu tartibda; name - yangi nomi), newApiKeys -
+ * qo'shiladigan yangi kalitlar (nomi bilan).
  * clientSecret bo'sh bo'lsa mavjud sir o'zgarmaydi. visuals.pexelsApiKey/pixabayApiKey/unsplashAccessKey - yangi kalit; bo'sh bo'lsa
  * pexelsKeySet/pixabayKeySet/unsplashKeySet true bo'lganda mavjud kalit qoladi, false bo'lsa o'chiriladi.
  */
 export type BotConfigInput = {
-  gemini: BotConfig["gemini"] & { newApiKeys?: string[] };
+  gemini: Omit<BotConfig["gemini"], "apiKeys"> & { apiKeys: (Omit<GeminiKeyInfo, "name"> & { name?: string })[]; newApiKeys?: NewGeminiKey[] };
   limits: BotConfig["limits"];
   defaults: BotConfig["defaults"];
   youtube: BotConfig["youtube"] & { clientSecret?: string };
