@@ -72,6 +72,11 @@ public sealed class VideoJob
     public string? Hook { get; set; }
     /// <summary>Botda shu video uchun berilgan teglar (vergul bilan; qo'lda yoki Gemini bilan). Berilgan bo'lsa yuklashda kanal standarti va Gemini teglari o'rniga aynan shular. Faqat bot yozadi.</summary>
     public string? ManualTags { get; set; }
+    /// <summary>
+    /// Botda «Gemini yozsin» tanlangan: teglarni ssenariy bilan bitta so'rovda Gemini shu video uchun yozadi, yuklashda FAQAT ular
+    /// (kanal standart teglari olinmaydi). ManualTags berilgan bo'lsa u ustun. Faqat bot yozadi.
+    /// </summary>
+    public bool GeminiTags { get; set; }
     public bool HasHook => !string.IsNullOrWhiteSpace(Hook) && !HasManualScript && !IsDemo;
 
     public bool HasManualScript => !string.IsNullOrWhiteSpace(ManualScript) && !string.IsNullOrWhiteSpace(ManualTitle);

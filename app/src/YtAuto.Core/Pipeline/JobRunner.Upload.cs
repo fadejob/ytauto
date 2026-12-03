@@ -48,9 +48,9 @@ public sealed partial class JobRunner
         rec.State = StageState.Running; rec.Attempts++; rec.StartedAtUtc = _x.Clock.UtcNow; rec.ErrorCode = null; rec.ErrorMessage = null;
         _x.Store.SaveStage(rec);
         var sw = System.Diagnostics.Stopwatch.StartNew();
-        var tags = ComposeTags(script.Tags, c.S.YouTube.DefaultTags, c.Job.ManualTags);
+        var tags = ComposeTags(script.Tags, c.S.YouTube.DefaultTags, c.Job.ManualTags, c.Job.GeminiTags);
         var description = ComposeDescription(c.Job.Description, JoinCredits(MediaCreditsBlock(c), MusicCreditsBlock(c)), c.S.YouTube.DefaultDescription);
-        c.Log.Info(DescribeMetadataSources(ScriptValidator.CleanTags(script.Tags, DefaultPrompts.TagsPerVideo).Count, !string.IsNullOrWhiteSpace(c.Job.Description), c.S.YouTube.DefaultTags, c.S.YouTube.DefaultDescription, c.Job.ManualTags), "Upload");
+        c.Log.Info(DescribeMetadataSources(ScriptValidator.CleanTags(script.Tags, DefaultPrompts.TagsPerVideo).Count, !string.IsNullOrWhiteSpace(c.Job.Description), c.S.YouTube.DefaultTags, c.S.YouTube.DefaultDescription, c.Job.ManualTags, c.Job.GeminiTags), "Upload");
         var req = new UploadRequest
         {
             VideoPath = c.Job.VideoArchivePath!, Title = Trunc(c.Job.DisplayTitle, 100), Description = description,
@@ -273,15 +273,17 @@ public sealed partial class JobRunner
     private const int MaxTagChars = 500;
 
     /// <summary>
-    /// Taglar: botda shu video uchun teglar berilgan bo'lsa (qo'lda yoki Gemini bilan) - FAQAT ular; aks holda kanalda standart taglar
-    /// bo'lsa (Sozlamalar → YouTube, vergul bilan) - ular; bo'lmasa - ssenariy bilan Gemini yozgan 5 ta tag. Takrorlar olib tashlanadi;
-    /// YouTube 500 belgi chegarasidan oshganlari tashlanadi.
+    /// Taglar: botda shu video uchun teglar berilgan bo'lsa (qo'lda yoki Gemini bilan) - FAQAT ular; «Gemini yozsin» tanlangan bo'lsa -
+    /// FAQAT ssenariy bilan Gemini yozgan taglar (kanal standarti olinmaydi; Gemini yozmagan bo'lsa - zaxira sifatida standart);
+    /// aks holda kanalda standart taglar bo'lsa (Sozlamalar → YouTube, vergul bilan) - ular; bo'lmasa - ssenariy bilan Gemini yozgan 5 ta
+    /// tag. Takrorlar olib tashlanadi; YouTube 500 belgi chegarasidan oshganlari tashlanadi.
     /// </summary>
-    internal static List<string> ComposeTags(IEnumerable<string>? scriptTags, string? channelDefaults, string? manualTags = null)
+    internal static List<string> ComposeTags(IEnumerable<string>? scriptTags, string? channelDefaults, string? manualTags = null, bool geminiTags = false)
     {
         var manual = ScriptValidator.CleanTags((manualTags ?? "").Split(','), 100);
         var defaults = ScriptValidator.CleanTags((channelDefaults ?? "").Split(','), 100);
-        var source = manual.Count > 0 ? manual : defaults.Count > 0 ? defaults : ScriptValidator.CleanTags(scriptTags, DefaultPrompts.TagsPerVideo);
+        var generated = ScriptValidator.CleanTags(scriptTags, DefaultPrompts.TagsPerVideo);
+        var source = manual.Count > 0 ? manual : geminiTags && generated.Count > 0 ? generated : defaults.Count > 0 ? defaults : generated;
         var list = new List<string>(); var used = 0;
         foreach (var t in source)
         {
@@ -293,11 +295,14 @@ public sealed partial class JobRunner
     }
 
     /// <summary>Logda: tavsif va taglar qayerdan olindi (kanal standarti yoki Gemini).</summary>
-    internal static string DescribeMetadataSources(int scriptTags, bool scriptDescription, string? defaultTags, string? defaultDescription, string? manualTags = null)
+    internal static string DescribeMetadataSources(int scriptTags, bool scriptDescription, string? defaultTags, string? defaultDescription, string? manualTags = null, bool geminiTags = false)
     {
         var defTags = ScriptValidator.CleanTags((defaultTags ?? "").Split(','), 100).Count;
         var ownTags = ScriptValidator.CleanTags((manualTags ?? "").Split(','), 100).Count;
-        var tags = ownTags > 0 ? $"shu video uchun berilgan ({ownTags} ta)" : defTags > 0 ? $"kanal standarti ({defTags} ta)" : scriptTags > 0 ? $"Gemini yozgan ({scriptTags} ta)" : "yo'q";
+        var tags = ownTags > 0 ? $"shu video uchun berilgan ({ownTags} ta)"
+            : geminiTags && scriptTags > 0 ? $"Gemini shu video uchun yozgan ({scriptTags} ta)"
+            : geminiTags && defTags > 0 ? $"Gemini yozmagan - kanal standarti ({defTags} ta)"
+            : defTags > 0 ? $"kanal standarti ({defTags} ta)" : scriptTags > 0 ? $"Gemini yozgan ({scriptTags} ta)" : "yo'q";
         var desc = !string.IsNullOrWhiteSpace(defaultDescription) ? "kanal standarti" : scriptDescription ? "Gemini yozgan" : "yo'q";
         return $"Taglar: {tags}; tavsif: {desc}.";
     }

@@ -104,7 +104,8 @@ type Row = { topic: string; notes: string; hook: string; date: string; time: str
   /** Yangi muqova rasmi (tanlangan, hali yuklanmagan); coverRemoved - tahrirda mavjud muqovani olib tashlash. */
   cover: File | null; coverRemoved: boolean;
   /** Teglar: "auto" - kanal standarti yoki Gemini (avvalgidek), "custom" - shu video uchun o'z teglari (qo'lda yoki Gemini bilan). */
-  tagMode: "auto" | "custom"; tags: string[]; tagsPending: string };
+  tagMode: TagMode; tags: string[]; tagsPending: string };
+type TagMode = "auto" | "gemini" | "custom";
 
 const emptyRow = (): Row => ({ topic: "", notes: "", hook: "", date: "", time: "", source: "gemini", title: "", script: "", file: null, cover: null, coverRemoved: false, tagMode: "auto", tags: [], tagsPending: "" });
 const AUDIO_ACCEPT = ".mp3,.wav,.m4a,.aac,.ogg,.opus,.flac,.webm,audio/*";
@@ -158,7 +159,7 @@ export default function TopicSheet({ sheet, catalog, channelTitle, close, run, c
       ? [{
           topic: edit.topic, notes: edit.notes, hook: edit.hook ?? "", date: edit.publishLocal.date, time: edit.publishLocal.time,
           source: edit.hasAudio ? "audio" : edit.manualScript ? "manual" : "gemini", title: edit.manualTitle ?? "", script: edit.manualScript ?? "", file: null,
-          cover: null, coverRemoved: false, tagMode: edit.tags?.length ? "custom" : "auto", tags: edit.tags ?? [], tagsPending: "",
+          cover: null, coverRemoved: false, tagMode: edit.tags?.length ? "custom" : edit.geminiTags ? "gemini" : "auto", tags: edit.tags ?? [], tagsPending: "",
         }]
       : [prefill ? { ...emptyRow(), topic: prefill.topic, notes: prefill.notes } : emptyRow()],
   );
@@ -214,16 +215,17 @@ export default function TopicSheet({ sheet, catalog, channelTitle, close, run, c
       const manual = (r: Row) => (r.source === "gemini" ? { script: "", title: "" } : { script: r.script, title: r.title });
       // Teglar: o'z teglari (yozib turilgan, vergul bosilmagan matn ham qo'shiladi) yoki [] - avtomatik.
       const tagsOf = (r: Row) => (r.tagMode === "custom" ? parseTags(joinTags([...r.tags, r.tagsPending])) : []);
+      const geminiOf = (r: Row) => r.tagMode === "gemini";
       const results = await run(edit
         ? [{
             type: "update_topic", id: edit.id, topic: topicOf(filled[0]), notes: filled[0].notes, publishAt: at(filled[0]), template, format, voice, music, ...manual(filled[0]),
-            coverPath: coverPaths[0] ?? (filled[0].coverRemoved ? "" : undefined), tags: tagsOf(filled[0]),
+            coverPath: coverPaths[0] ?? (filled[0].coverRemoved ? "" : undefined), tags: tagsOf(filled[0]), geminiTags: geminiOf(filled[0]),
           }]
         : [{
             type: "create_topics",
             topics: filled.map((r, i) => ({
               topic: topicOf(r), notes: r.source === "gemini" ? r.notes : "", publishAt: at(r), template, format, voice, music,
-              ...(r.source === "gemini" ? {} : { script: r.script, title: r.title }), audioPath: audioPaths[i], coverPath: coverPaths[i], tags: tagsOf(r),
+              ...(r.source === "gemini" ? {} : { script: r.script, title: r.title }), audioPath: audioPaths[i], coverPath: coverPaths[i], tags: tagsOf(r), geminiTags: geminiOf(r),
             })),
           }]);
       if (results.every((r) => r.ok)) { await onSaved?.(results); close(); return; }
@@ -547,7 +549,8 @@ function CoverPick({ allowed, format, disabled, file, existing, onPick, onRemove
 
 // ------------------------------------------------------------------ teglar (shu video uchun)
 /**
- * «Avtomatik» - avvalgidek: kanal standart teglari, ular bo'lmasa Gemini video matniga qarab yozadi. «O'z teglarim» - shu videoga
+ * «Avtomatik» - avvalgidek: kanal standart teglari, ular bo'lmasa Gemini video matniga qarab yozadi. «Gemini yozadi» - ssenariy bilan bitta
+ * so'rovda Gemini shu video uchun dolzarb teglarni yozadi, faqat ular qo'yiladi (kanal standarti olinmaydi). «O'z teglarim» - shu videoga
  * maxsus teglar: qo'lda yoziladi yoki «Gemini bilan yaratish» mavzu (title, matn) bo'yicha taklif qiladi, keyin tahrirlanadi.
  */
 function TagsField({ r, disabled, onChange }: { r: Row; disabled?: boolean; onChange: (p: Partial<Row>) => void }) {
@@ -568,11 +571,13 @@ function TagsField({ r, disabled, onChange }: { r: Row; disabled?: boolean; onCh
   return (
     <div style={{ display: "grid", gap: 8 }}>
       <span className="label">Teglar (YouTube)</span>
-      <Segmented<"auto" | "custom"> label="Teglar" value={r.tagMode}
-        items={[{ key: "auto", label: "Avtomatik", disabled }, { key: "custom", label: "O'z teglarim", disabled }]}
+      <Segmented<TagMode> label="Teglar" value={r.tagMode}
+        items={[{ key: "auto", label: "Avtomatik", disabled }, { key: "gemini", label: "Gemini yozadi", disabled }, { key: "custom", label: "O'z teglarim", disabled }]}
         onChange={(v) => { haptic.tap(); onChange({ tagMode: v }); }} />
       {r.tagMode === "auto" ? (
         <div className="hint">Kanal standart teglari, ular bo&apos;lmasa Gemini video matniga qarab o&apos;zi yozadi.</div>
+      ) : r.tagMode === "gemini" ? (
+        <div className="hint">Ssenariy yozilayotganda Gemini shu video uchun dolzarb teglarni o&apos;zi tayyorlaydi. Kanal standart teglari ishlatilmaydi.</div>
       ) : (
         <Field right={`${chars}/${TAGS_MAX_CHARS}`} error={err ?? (chars > TAGS_MAX_CHARS ? "Teglar jami 500 belgidan oshmasin." : undefined)}
           hint="Vergul yoki Enter bilan ajrating. Yuklashda kanal standart teglari o'rniga aynan shular qo'yiladi.">

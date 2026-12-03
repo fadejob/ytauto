@@ -128,7 +128,7 @@ public sealed class GeminiScriptGenerator : IScriptGenerator
             ? "- The channel has NO default description: write youtube_description (2 short paragraphs summarising this video, no < or > characters).\n"
             : "- The channel has its own default description: do NOT write youtube_description.\n");
         sb.Append(writeTags
-            ? $"- The channel has NO default tags: write exactly {DefaultPrompts.TagsPerVideo} tags for this video (1-3 words each, no # sign, most specific first).\n"
+            ? $"- Tags: write exactly {DefaultPrompts.TagsPerVideo} tags for this specific video: the relevant search terms people actually use for this exact topic right now (1-3 words each, no # sign, most specific first, no generic channel words).\n"
             : "- The channel has its own default tags: do NOT write tags.\n");
         return sb.ToString();
     }

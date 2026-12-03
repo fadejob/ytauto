@@ -28,6 +28,11 @@ public sealed partial class JobRunner
     internal static bool WriteDescription(JobContext c) => string.IsNullOrWhiteSpace(c.S.YouTube.DefaultDescription);
     /// <summary>Kanalda standart taglar yo'q - Gemini videoga 5 ta tag yozadi (bor bo'lsa standartlar ishlatiladi).</summary>
     internal static bool WriteTags(JobContext c) => ScriptValidator.CleanTags((c.S.YouTube.DefaultTags ?? "").Split(','), 100).Count == 0;
+    /// <summary>
+    /// Gemini ssenariy bilan birga teglar yozsinmi: kanalda standart taglar yo'q YOKI botda shu video uchun «Gemini yozsin» tanlangan.
+    /// Hash'ga kirmaydi (WriteTags kiradi): tanlov keyin o'zgarsa tayyor ssenariy qayta yozilmaydi.
+    /// </summary>
+    internal static bool WantTags(JobContext c) => WriteTags(c) || c.Job.GeminiTags;
 
     /// <summary>Format uzunlik oralig'i (16:9 - 2-3 daqiqa, Shorts/kvadrat - 55 soniyagacha): format o'zgarsa ssenariy qayta yoziladi.</summary>
     private static string LengthHashSuffix(JobContext c) => ScriptWindow(c) is { } w ? $":len-v1-{w.MinSec}-{w.MaxAudioSec}" : "";
@@ -88,7 +93,7 @@ public sealed partial class JobRunner
     {
         if (c.Job.IsDemo) return await DemoScriptStageAsync(c).ConfigureAwait(false);
         if (c.Job.HasManualScript) return await ManualScriptStageAsync(c).ConfigureAwait(false);
-        bool writeDesc = WriteDescription(c), writeTags = WriteTags(c);
+        bool writeDesc = WriteDescription(c), writeTags = WantTags(c);
         // Format uzunligi (16:9 - 2-3 daqiqa, Shorts/kvadrat - 55 soniyagacha) va foydalanuvchining boshlang'ich savoli.
         var window = ScriptWindow(c);
         var hook = c.Job.HasHook ? HookRule.Normalize(c.Job.Hook) : "";
@@ -173,7 +178,7 @@ public sealed partial class JobRunner
         foreach (var p in problems.Except(fatal)) c.Log.Warn("Qo'lda kiritilgan matn: " + p, "Script");
 
         // Matn va title foydalanuvchiniki; kanalda standart tavsif/taglar bo'lmasa Gemini faqat ularni yozadi (matn o'zgarmaydi).
-        bool writeDesc = WriteDescription(c), writeTags = WriteTags(c);
+        bool writeDesc = WriteDescription(c), writeTags = WantTags(c);
         if (writeDesc || writeTags)
         {
             try
@@ -221,7 +226,7 @@ public sealed partial class JobRunner
         if (!writeTags) script.Tags.Clear();
         if (writeDesc && script.YouTubeDescription.Length == 0) c.Log.Warn("Kanalda standart tavsif yo'q, Gemini ham tavsif yozmadi - video tavsifsiz yuklanadi.", "Script");
         if (writeTags && script.Tags.Count < DefaultPrompts.TagsPerVideo)
-            c.Log.Warn($"Kanalda standart taglar yo'q, Gemini {script.Tags.Count} ta tag yozdi ({DefaultPrompts.TagsPerVideo} ta kutilgan).", "Script");
+            c.Log.Warn($"Gemini {script.Tags.Count} ta tag yozdi ({DefaultPrompts.TagsPerVideo} ta kutilgan).", "Script");
         c.Log.Info($"Tavsif: {(writeDesc ? "Gemini yozdi" : "kanal standarti ishlatiladi")}; taglar: {(writeTags ? $"Gemini yozdi ({script.Tags.Count} ta)" : "kanal standarti ishlatiladi")}.", "Script");
     }
 

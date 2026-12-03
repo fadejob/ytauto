@@ -29,6 +29,8 @@ export type Topic = {
   music: string;
   /** Video teglari (qo'lda yoki Gemini bilan). Bo'sh - avtomatik (kanal standarti yoki Gemini). */
   tags: string[];
+  /** «Gemini yozadi»: teglarni ssenariy bilan birga Gemini shu video uchun yozadi (kanal standarti olinmaydi). tags bo'lsa u ustun. */
+  geminiTags: boolean;
   /** Video hali tayyorlanmagan: tahrirlash/o'chirish mumkin. */
   editable: boolean;
   deletable: boolean;
@@ -273,12 +275,14 @@ export type NewTopic = {
   music?: string;
   /** Video teglari: berilsa yuklashda aynan shular (kanal standarti va Gemini o'rniga). */
   tags?: string[];
+  /** true - teglarni ssenariy bilan birga Gemini yozadi, kanal standart teglari olinmaydi (tags berilsa e'tiborsiz). */
+  geminiTags?: boolean;
 };
 
 /** UI va AI bir xil amallardan foydalanadi; AI taklifi foydalanuvchi ruxsat bermaguncha bajarilmaydi. */
 export type Action =
   | { type: "create_topics"; topics: NewTopic[] }
-  | { type: "update_topic"; id: number; topic?: string; notes?: string; hook?: string; publishAt?: string; template?: string; format?: number; voice?: string; script?: string; title?: string; music?: string; coverPath?: string /* "" - muqovani olib tashlash */; tags?: string[] /* [] - avtomatikka qaytarish */ }
+  | { type: "update_topic"; id: number; topic?: string; notes?: string; hook?: string; publishAt?: string; template?: string; format?: number; voice?: string; script?: string; title?: string; music?: string; coverPath?: string /* "" - muqovani olib tashlash */; tags?: string[] /* [] - avtomatikka qaytarish */; geminiTags?: boolean }
   | { type: "delete_topic"; id: number }
   | { type: "publish_now"; id: number }
   | { type: "cancel_publish_now"; id: number }

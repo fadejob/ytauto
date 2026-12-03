@@ -36,6 +36,21 @@ public class UploadMetadataTests
     }
 
     [Fact]
+    public void Tags_GeminiMode_UsesOnlyGeminiTags_IgnoringChannelDefaults()
+    {
+        // «Gemini yozsin»: kanal standarti olinmaydi, faqat ssenariy bilan Gemini yozganlari.
+        Assert.Equal(new[] { "a", "b", "c", "d", "e" }, JobRunner.ComposeTags(new[] { "a", "b", "c", "d", "e", "f" }, "channel, shorts", null, geminiTags: true));
+        // O'z teglari baribir ustun.
+        Assert.Equal(new[] { "mine" }, JobRunner.ComposeTags(new[] { "a" }, "channel", "mine", geminiTags: true));
+        // Ssenariy tanlovdan oldin yozilgan bo'lsa (Gemini teg yozmagan) - zaxira: kanal standarti.
+        Assert.Equal(new[] { "channel" }, JobRunner.ComposeTags(Array.Empty<string>(), "channel", null, geminiTags: true));
+        Assert.Equal("Taglar: Gemini shu video uchun yozgan (5 ta); tavsif: kanal standarti.",
+            JobRunner.DescribeMetadataSources(5, false, "channel", "links", null, geminiTags: true));
+        Assert.Equal("Taglar: Gemini yozmagan - kanal standarti (1 ta); tavsif: kanal standarti.",
+            JobRunner.DescribeMetadataSources(0, false, "channel", "links", null, geminiTags: true));
+    }
+
+    [Fact]
     public void Tags_GeneratedFive_WhenNoDefaults()
     {
         Assert.Equal(new[] { "a", "b", "c", "d", "e" }, JobRunner.ComposeTags(new[] { "a", "b", "c", "d", "e", "f" }, " , "));

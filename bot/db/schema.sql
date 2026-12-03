@@ -1,4 +1,4 @@
--- ytauto-schema-version: 11
+-- ytauto-schema-version: 12
 -- YtAuto online bazasi (Supabase PostgreSQL, "ytauto" sxemasi) - YAGONA manba. Bot (bot/src/lib/schema.ts) ham, desktop ilova
 -- (PostgresJobStore, egasi huquqi bilan ulanganda) ham shu faylni ishga tushiradi. Fayl idempotent: qayta ishga tushirish xavfsiz.
 -- Yuqoridagi versiya o'zgarmasa, fayl qayta bajarilmaydi (ytauto.schema_meta). O'zgartirganda versiyani oshiring.
@@ -133,6 +133,9 @@ ALTER TABLE ytauto.topic_suggestions ADD COLUMN IF NOT EXISTS hook TEXT NOT NULL
 -- Video teglari: foydalanuvchi qo'lda yoki Gemini bilan bergan (vergul bilan, jami 500 belgigacha). Bo'sh/NULL - avvalgidek:
 -- kanal standart teglari, ular bo'lmasa Gemini video matniga qarab yozadi. Berilgan bo'lsa yuklashda aynan shular ishlatiladi.
 ALTER TABLE ytauto.jobs ADD COLUMN IF NOT EXISTS manual_tags TEXT;
+-- «Gemini yozsin»: teglarni ssenariy bilan bitta so'rovda Gemini shu video uchun yozadi, yuklashda faqat ular (kanal standart
+-- teglari olinmaydi). manual_tags berilgan bo'lsa u ustun.
+ALTER TABLE ytauto.jobs ADD COLUMN IF NOT EXISTS gemini_tags BOOLEAN NOT NULL DEFAULT false;
 
 -- ------------------------------------------------------------------ v9: umumiy rasm kutubxonasi
 -- Kutubxona zavodi (library/ - Python) litsenziyasi tekshirilgan tiniq rasmlarni (Wikimedia Quality/Featured, NASA, Poly Haven
@@ -406,4 +409,4 @@ GRANT SELECT ON ytauto.assets TO ytauto_device, ytauto_bot;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA ytauto TO ytauto_device, ytauto_bot;
 REVOKE ALL ON ytauto.accounts, ytauto.account_roles, ytauto.telegram_links, ytauto.login_attempts, ytauto.schema_meta, ytauto.mcp_tokens FROM ytauto_device, ytauto_bot;
 
-INSERT INTO ytauto.schema_meta(key, value) VALUES ('version', '11') ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value;
+INSERT INTO ytauto.schema_meta(key, value) VALUES ('version', '12') ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value;
