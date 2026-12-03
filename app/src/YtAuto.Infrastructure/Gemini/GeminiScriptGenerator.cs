@@ -356,6 +356,7 @@ SPOKEN TEXT:
                 catch (PipelineException e) when (e.Code == "gemini_auth")
                 {
                     lastAuth = e; badKeys.Add(idx);
+                    Router.KeyInvalid(keyIds[idx], e.Message);
                     if (i + 1 < keys.Count) log?.Warn($"Gemini {idx + 1}-kaliti yaroqsiz, {(idx + 1) % keys.Count + 1}-kalit bilan davom etiladi.", "Script");
                 }
                 catch (PipelineException e) when (e.Code == "gemini_model")

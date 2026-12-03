@@ -77,10 +77,13 @@ export async function geminiGenerate(
 
   const ids = keys.map(keyId);
   const chain = models.map((m) => m.id);
-  const record = (ev: Parameters<typeof recordBotUsage>[3]) => recordBotUsage(cfg.account, keys.length, chain, ev);
+  const record = (idx: number, ev: Parameters<typeof recordBotUsage>[4]) => recordBotUsage(cfg.account, ids[idx], keys.length, chain, ev);
+  /** Juftlik limitda: shu jarayonda olingan 429 yoki worker/bot sarf yozuvidagisi. */
+  const pairUntil = (idx: number, model: string) => Math.max(cooldown.get(`${ids[idx]}|${model}`) ?? 0, cfg.pairs?.get(`${ids[idx]}|${model.toLowerCase()}`) ?? 0);
   const start = Math.min(active, keys.length - 1);
   let limited = 0, lastError = "", authFailed = 0;
   let first: string | null = null;
+  const bad = new Set<number>(); // yaroqsiz kalitlar: boshqa modellarda qayta urilmaydi
   for (const m of models) {
     const sharedUntil = cfg.limited.get(m.id.toLowerCase()) ?? 0; // worker yoki bot bugun shu modelni limitga urgan
     if (sharedUntil > Date.now()) { limited++; continue; }
@@ -89,7 +92,8 @@ export async function geminiGenerate(
     for (let i = 0; i < keys.length && !nextModel; i++) {
       const idx = (start + i) % keys.length;
       const pair = `${ids[idx]}|${m.id}`;
-      if ((cooldown.get(pair) ?? 0) > Date.now()) { limited++; continue; }
+      if (bad.has(idx)) continue;
+      if (pairUntil(idx, m.id) > Date.now()) { limited++; continue; }
       let res: Response;
       try {
         res = await fetch(`${BASE}models/${encodeURIComponent(m.id)}:generateContent`, {
@@ -106,7 +110,7 @@ export async function geminiGenerate(
         active = idx;
         const data = (await res.json()) as GeminiResponse;
         if (first !== m.display) console.info(`[gemini] ${first} ishlatib bo'lmadi, so'rov ${m.display} bilan bajarildi.`);
-        await record({ model: m.id, display: m.display, ok: true, tokens: data.usageMetadata?.totalTokenCount ?? 0 });
+        await record(idx, { model: m.id, display: m.display, ok: true, tokens: data.usageMetadata?.totalTokenCount ?? 0 });
         return { data, model: m.id };
       }
       const raw = await res.text();
@@ -116,13 +120,13 @@ export async function geminiGenerate(
         limited++; lastError = msg;
         const rl = parseRateLimit(raw);
         cooldown.set(pair, rl.until);
-        const all = ids.every((k) => (cooldown.get(`${k}|${m.id}`) ?? 0) > Date.now());
-        await record({ model: m.id, display: m.display, ok: false, limitedUntil: rl.until, perDay: rl.perDay, allKeysLimited: all });
+        const all = ids.every((_, j) => pairUntil(j, m.id) > Date.now());
+        await record(idx, { model: m.id, display: m.display, ok: false, limitedUntil: rl.until, perDay: rl.perDay, allKeysLimited: all });
         continue;
       }
-      if (badKey) { lastError = msg; authFailed++; continue; }
+      if (badKey) { lastError = msg; authFailed++; bad.add(idx); await record(idx, { model: m.id, display: m.display, ok: false, invalid: msg }); continue; }
       lastError = `Gemini xatosi (${m.display}, HTTP ${res.status}): ${msg}`;
-      if (res.status === 404) await record({ model: m.id, display: m.display, ok: false, unavailable: "bu kalitda mavjud emas" });
+      if (res.status === 404) await record(idx, { model: m.id, display: m.display, ok: false, unavailable: "bu kalitda mavjud emas" });
       nextModel = true; // 404, 400, 5xx - keyingi model
     }
   }

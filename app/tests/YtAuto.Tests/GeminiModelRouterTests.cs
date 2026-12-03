@@ -164,6 +164,29 @@ public class GeminiModelRouterTests
     }
 
     [Fact]
+    public async Task PerKeyUsage_TracksRequestsLimitsAndInvalidKeys()
+    {
+        var published = new List<GeminiUsageSnapshot>();
+        var router = new GeminiModelRouter { UsageChanged = published.Add };
+        var (gen, api, _) = Make(new[] { "K1", "K2" }, router);
+        api.Fail["K1|gemini-3.8-flash-preview-11-2026"] = "day";
+        await gen.GenerateAsync(Req(Chain3), new NullLog(), CancellationToken.None);
+        var snap = published.Last();
+        var k1 = snap.PerKey[GeminiModelRouter.KeyId("K1")].Models["gemini-3.8-flash-preview-11-2026"];
+        var k2 = snap.PerKey[GeminiModelRouter.KeyId("K2")].Models["gemini-3.8-flash-preview-11-2026"];
+        Assert.Equal(0, k1.Requests);
+        Assert.Equal(1, k1.RateLimited);
+        Assert.True(k1.PerDay);
+        Assert.Equal(GeminiModelRouter.NextPacificMidnight(DateTimeOffset.UtcNow), k1.LimitedUntil);
+        Assert.Equal(1, k2.Requests);
+        Assert.Null(k2.LimitedUntil);
+        Assert.NotNull(snap.PerKey[GeminiModelRouter.KeyId("K2")].LastUsedUtc);
+
+        router.KeyInvalid(GeminiModelRouter.KeyId("K1"), "API key not valid");
+        Assert.Equal("API key not valid", published.Last().PerKey[GeminiModelRouter.KeyId("K1")].Invalid);
+    }
+
+    [Fact]
     public async Task GuestCalls_KeepLimitState_ButAreNotCountedForOwner()
     {
         var published = new List<GeminiUsageSnapshot>();
@@ -171,8 +194,9 @@ public class GeminiModelRouterTests
         var router = new GeminiModelRouter { Counting = () => !guest, UsageChanged = published.Add };
         var (gen, _, _) = Make(new[] { "K" }, router);
         await gen.GenerateAsync(Req(Chain3), new NullLog(), CancellationToken.None);
-        Assert.Empty(published);
+        // Mehmon: model bo'yicha jamiga qo'shilmaydi, lekin o'z kaliti bo'yicha sarf e'lon qilinadi (botda o'z limitini ko'radi).
         Assert.Equal(0, router.Snapshot().Models.Values.Sum(m => m.Requests));
+        Assert.Equal(1, published.Last().PerKey[GeminiModelRouter.KeyId("K")].Models["gemini-3.8-flash-preview-11-2026"].Requests);
         guest = false;
         await gen.GenerateAsync(Req(Chain3), new NullLog(), CancellationToken.None);
         var snap = published.Last();

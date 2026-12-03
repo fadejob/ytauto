@@ -4,12 +4,12 @@ import { isDemo } from "@/lib/demo";
 import { buildUsageView, readUsageDocs, type GeminiUsageView } from "@/lib/gemini-usage";
 
 /**
- * Har Gemini modeli bo'yicha bugungi sarf va limit holati (worker + bot). Faqat asosiy hisob egasi ko'radi: qo'shimcha foydalanuvchilar
- * o'z kalitlari bilan ishlaydi, ularning sarfi bu yerga yozilmaydi va ularga bu jadval ko'rsatilmaydi.
+ * Bugungi Gemini sarfi (worker + bot). Har foydalanuvchi o'z kalitlari bo'yicha qolgan limitni ko'radi (keyRows). Model bo'yicha jami
+ * (rows) - faqat asosiy hisob egasiga: qo'shimcha foydalanuvchilarning model sarfi u yerga yozilmaydi.
  */
 export const GET = handler(async (_req, viewer): Promise<GeminiUsageView> => {
-  if (viewer.guest) throw new Error("Model limitlarini faqat asosiy hisob egasi ko'radi.");
   const cfg = await getConfig();
-  if (isDemo()) return buildUsageView([], cfg.gemini, cfg.gemini.apiKeys.length);
-  return buildUsageView(await readUsageDocs(), cfg.gemini, cfg.gemini.apiKeys.length);
+  const keys = cfg.gemini.apiKeys;
+  const view = buildUsageView(isDemo() ? [] : await readUsageDocs(), cfg.gemini, keys.length, Date.now(), keys);
+  return viewer.guest ? { ...view, rows: [] } : view;
 });

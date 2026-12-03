@@ -4,7 +4,7 @@ import { assetScope, assignAsset, assignToActive, forgetAssets, setActiveDefault
 import { currentAccountId, isGuest, sql } from "./db";
 import { isDemo } from "./demo";
 import { DEFAULT_GEMINI_CHAIN, modelChain } from "./gemini-models";
-import { limitedModels, readUsageDocs } from "./gemini-usage";
+import { limitedModels, limitedPairs, readUsageDocs } from "./gemini-usage";
 import { HEADLINE_FONT_IDS, SUBTITLE_STYLES, type BotConfig, type BotConfigInput, type GeminiKeyInfo } from "./types";
 
 const KEY = "config";
@@ -79,6 +79,8 @@ export type GeminiKeys = {
   account: { id: string; guest: boolean } | null;
   /** Bugun limiti tugagan modellar (worker va bot sarf yozuvlaridan): id → qachongacha (ms). */
   limited: Map<string, number>;
+  /** Limitda turgan kalit+model juftliklari ("kalitId|model" → qachongacha, ms): worker urgani ham. */
+  pairs: Map<string, number>;
 };
 
 export async function getGeminiKeys(): Promise<GeminiKeys> {
@@ -87,12 +89,16 @@ export async function getGeminiKeys(): Promise<GeminiKeys> {
   const env = isDemo() ? process.env.GEMINI_API_KEY?.trim() : undefined;
   const model = s.gemini?.model?.trim() || DEF.gemini.model;
   let account: GeminiKeys["account"] = null;
-  let limited = new Map<string, number>();
+  let limited = new Map<string, number>(), pairs = new Map<string, number>();
   if (!isDemo()) {
     try { account = { id: currentAccountId(), guest: isGuest() }; } catch { /* hisob kontekstisiz */ }
-    if (account && !account.guest) try { limited = limitedModels(await readUsageDocs()); } catch { /* yozuv yo'q */ }
+    if (account) try {
+      const docs = await readUsageDocs();
+      pairs = limitedPairs(docs);
+      if (!account.guest) limited = limitedModels(docs);
+    } catch { /* yozuv yo'q */ }
   }
-  return { keys: keys.length ? keys : env ? [env] : [], model, models: modelChain(s.gemini?.models, model), account, limited };
+  return { keys: keys.length ? keys : env ? [env] : [], model, models: modelChain(s.gemini?.models, model), account, limited, pairs };
 }
 
 /** Gemini kaliti kiritilganmi: yo'q bo'lsa mavzu qo'shib bo'lmaydi, AI yordamchi o'chiq, mavjud mavzular muzlatilgan. */
