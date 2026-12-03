@@ -87,23 +87,41 @@ public class GeminiModelRouterTests
     }
 
     [Fact]
-    public async Task PrimaryDailyLimit_OnAllKeys_FallsBackToNextModel_AndSkipsItAfterwards()
+    public async Task KeyFirst_PrimaryLimitedOnKey_TriesNextModelOnSameKey_AndSkipsItAfterwards()
     {
         var (gen, api, log) = Make(new[] { "A", "B" });
         api.Fail["*|gemini-3.8-flash-preview-11-2026"] = "day";
         var r = await gen.GenerateAsync(Req(Chain3), log, CancellationToken.None);
-        Assert.Equal(new[] { "A:gemini-3.8-flash-preview-11-2026", "B:gemini-3.8-flash-preview-11-2026", "A:gemini-3-flash" }, api.Calls);
+        // Avval shu kalitning barcha modellari: B kalitga o'tilmaydi.
+        Assert.Equal(new[] { "A:gemini-3.8-flash-preview-11-2026", "A:gemini-3-flash" }, api.Calls);
         Assert.Equal("gemini-3-flash", r.ModelUsed);
-        Assert.Contains(log.Lines, l => l.Contains("Gemini 3.8 Flash ishlatib bo'lmadi, so'rov Gemini 3 Flash bilan bajarildi"));
+        Assert.Contains(log.Lines, l => l.Contains("Gemini 3.8 Flash ishlatib bo'lmadi, so'rov 1-kalit, Gemini 3 Flash bilan bajarildi"));
 
         api.Calls.Clear();
         await gen.GenerateAsync(Req(Chain3), log, CancellationToken.None);
-        Assert.Equal(new[] { "A:gemini-3-flash" }, api.Calls); // kunlik limitdagi model qayta urilmaydi
+        Assert.Equal(new[] { "A:gemini-3-flash" }, api.Calls); // kunlik limitdagi juftlik qayta urilmaydi
 
         var u = gen.Router.Snapshot().Models["gemini-3.8-flash-preview-11-2026"];
-        Assert.Equal(2, u.RateLimited);
-        Assert.NotNull(u.DayLimitedUntil);
+        Assert.Equal(1, u.RateLimited);
+        Assert.Null(u.DayLimitedUntil); // B kalitda hali tugamagan
         Assert.Equal(2, gen.Router.Snapshot().Models["gemini-3-flash"].Requests);
+    }
+
+    [Fact]
+    public async Task KeyFirst_AllModelsLimitedOnKey_SwitchesToNextKeyFromPrimaryModel()
+    {
+        var (gen, api, log) = Make(new[] { "A", "B" });
+        foreach (var (id, _) in Catalog) api.Fail["A|" + id] = "day";
+        var r = await gen.GenerateAsync(Req(Chain3), log, CancellationToken.None);
+        Assert.Equal("B:gemini-3.8-flash-preview-11-2026", api.Calls.Last());
+        Assert.All(api.Calls.SkipLast(1), c => Assert.StartsWith("A:", c));
+        Assert.Equal("gemini-3.8-flash-preview-11-2026", r.ModelUsed);
+        Assert.Contains(log.Lines, l => l.Contains("1-kalitida barcha modellarning limiti tugadi, 2-kalitga o'tiladi"));
+
+        // Keyingi chaqiruv ishlagan B kalitdan boshlanadi.
+        api.Calls.Clear();
+        await gen.GenerateAsync(Req(Chain3), log, CancellationToken.None);
+        Assert.Equal(new[] { "B:gemini-3.8-flash-preview-11-2026" }, api.Calls);
     }
 
     [Fact]
@@ -169,7 +187,7 @@ public class GeminiModelRouterTests
         var published = new List<GeminiUsageSnapshot>();
         var router = new GeminiModelRouter { UsageChanged = published.Add };
         var (gen, api, _) = Make(new[] { "K1", "K2" }, router);
-        api.Fail["K1|gemini-3.8-flash-preview-11-2026"] = "day";
+        foreach (var (id, _) in Catalog) api.Fail["K1|" + id] = "day";
         await gen.GenerateAsync(Req(Chain3), new NullLog(), CancellationToken.None);
         var snap = published.Last();
         var k1 = snap.PerKey[GeminiModelRouter.KeyId("K1")].Models["gemini-3.8-flash-preview-11-2026"];

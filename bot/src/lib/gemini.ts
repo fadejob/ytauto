@@ -52,9 +52,11 @@ async function loadCatalog(keys: string[]): Promise<void> {
 }
 
 /**
- * Gemini generateContent, model router bilan: zanjirdagi modellarni (asosiy, keyin zaxiralar) navbat bilan, har birini barcha kalitlar
- * bilan sinaydi. 429 - kalit+model juftligi sovutiladi (kunlik limit - Tinch okeani yarim tunigacha) va keyingisiga o'tiladi;
- * 404 (model yo'q), 400 (bu so'rovni qila olmaydi), 5xx va tarmoq xatosi - keyingi model. Hammasi limitda bo'lsa xato bilan to'xtaydi.
+ * Gemini generateContent, kalit bo'yicha router: avval bitta kalit bilan zanjirdagi barcha modellar (asosiy, keyin zaxiralar) navbat
+ * bilan sinaladi; shu kalitda hammasi limitda (429) bo'lsa yoki kalit yaroqsiz bo'lsa - keyingi kalit, u ham xuddi shunday (oxirgi
+ * ishlagan kalitdan boshlab, aylana bo'ylab). 429 - kalit+model juftligi sovutiladi (kunlik limit - Tinch okeani yarim tunigacha);
+ * 404 (model yo'q), 400 (bu so'rovni qila olmaydi), 5xx va tarmoq xatosi - bu model boshqa kalitlarda ham urilmaydi.
+ * Hech bir kalitda ishlaydigan model qolmasa xato bilan to'xtaydi (worker'dagi GeminiScriptGenerator.CallAsync bilan bir xil tartib).
  */
 export async function geminiGenerate(
   body: Record<string, unknown>,
@@ -83,17 +85,16 @@ export async function geminiGenerate(
   const start = Math.min(active, keys.length - 1);
   let limited = 0, lastError = "", authFailed = 0;
   let first: string | null = null;
-  const bad = new Set<number>(); // yaroqsiz kalitlar: boshqa modellarda qayta urilmaydi
-  for (const m of models) {
-    const sharedUntil = cfg.limited.get(m.id.toLowerCase()) ?? 0; // worker yoki bot bugun shu modelni limitga urgan
-    if (sharedUntil > Date.now()) { limited++; continue; }
-    first ??= m.display;
-    let nextModel = false;
-    for (let i = 0; i < keys.length && !nextModel; i++) {
-      const idx = (start + i) % keys.length;
-      const pair = `${ids[idx]}|${m.id}`;
-      if (bad.has(idx)) continue;
+  const failed = new Set<string>(); // model darajasidagi xato (404/400/5xx/tarmoq): kalitga bog'liq emas
+  for (let i = 0; i < keys.length; i++) {
+    const idx = (start + i) % keys.length;
+    let keyDead = false;
+    for (const m of models) {
+      if (keyDead) break;
+      if (failed.has(m.id)) continue;
+      if ((cfg.limited.get(m.id.toLowerCase()) ?? 0) > Date.now()) { limited++; continue; } // bugun barcha kalitlarda limitda
       if (pairUntil(idx, m.id) > Date.now()) { limited++; continue; }
+      first ??= m.display;
       let res: Response;
       try {
         res = await fetch(`${BASE}models/${encodeURIComponent(m.id)}:generateContent`, {
@@ -104,12 +105,12 @@ export async function geminiGenerate(
         });
       } catch (e) {
         lastError = `Gemini bilan aloqa yo'q (${m.display}): ${e instanceof Error ? e.message : String(e)}`;
-        nextModel = true; continue;
+        failed.add(m.id); continue;
       }
       if (res.ok) {
         active = idx;
         const data = (await res.json()) as GeminiResponse;
-        if (first !== m.display) console.info(`[gemini] ${first} ishlatib bo'lmadi, so'rov ${m.display} bilan bajarildi.`);
+        if (first !== m.display) console.info(`[gemini] ${first} ishlatib bo'lmadi, so'rov ${keys.length > 1 ? `${idx + 1}-kalit, ` : ""}${m.display} bilan bajarildi.`);
         await record(idx, { model: m.id, display: m.display, ok: true, tokens: data.usageMetadata?.totalTokenCount ?? 0 });
         return { data, model: m.id };
       }
@@ -119,16 +120,17 @@ export async function geminiGenerate(
       if (res.status === 429) {
         limited++; lastError = msg;
         const rl = parseRateLimit(raw);
-        cooldown.set(pair, rl.until);
+        cooldown.set(`${ids[idx]}|${m.id}`, rl.until);
         const all = ids.every((_, j) => pairUntil(j, m.id) > Date.now());
         await record(idx, { model: m.id, display: m.display, ok: false, limitedUntil: rl.until, perDay: rl.perDay, allKeysLimited: all });
-        continue;
+        continue; // shu kalitda keyingi model
       }
-      if (badKey) { lastError = msg; authFailed++; bad.add(idx); await record(idx, { model: m.id, display: m.display, ok: false, invalid: msg }); continue; }
+      if (badKey) { lastError = msg; authFailed++; keyDead = true; await record(idx, { model: m.id, display: m.display, ok: false, invalid: msg }); continue; }
       lastError = `Gemini xatosi (${m.display}, HTTP ${res.status}): ${msg}`;
       if (res.status === 404) await record(idx, { model: m.id, display: m.display, ok: false, unavailable: "bu kalitda mavjud emas" });
-      nextModel = true; // 404, 400, 5xx - keyingi model
+      failed.add(m.id); // 404, 400, 5xx - keyingi model
     }
+    if (keys.length > 1 && i + 1 < keys.length) console.warn(`[gemini] ${idx + 1}-kalit${keyDead ? " yaroqsiz" : "da barcha modellarning limiti tugadi"}, keyingi kalitga o'tiladi.`);
   }
   if (authFailed === keys.length && limited === 0) throw new Error(`Gemini kaliti yaroqsiz: ${lastError}`);
   if (limited > 0)
