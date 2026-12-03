@@ -37,7 +37,7 @@ Costs and logs (read-only, this channel only): get_video_costs - what each video
 
 Everything the user can do by hand in the YtAuto bot is also available here:
 - Video buttons: topic_action (publish_now, cancel_publish_now, upload_ready, cancel_upload_ready, retry, retry_settings, cancel, force_new_upload, reschedule).
-- Tags: every topic can have its own YouTube tags (tags in add_topics / update_topics; [] = automatic: channel default tags or Gemini). generate_tags asks Gemini for tags first.
+- Tags: every topic can have its own YouTube tags (tags in add_topics / update_topics; [] = automatic: channel default tags or Gemini). gemini_tags: true = Gemini writes this video's relevant tags together with the script and only those are used (channel default tags ignored). generate_tags asks Gemini for tags first.
 - Settings: get_settings / update_settings (patch), get_schedule / update_schedule (when the PC works), get_prompts / update_prompt (script and montage prompts).
 - Channel tab: get_channel_analysis, start_channel_analysis (style or audience; only when the user asks — it uses their Gemini quota), set_channel_context, idea_action (accept/dismiss the 5 ideas).
 - Library: get_music_library / music_action, get_templates_and_voices / assign_asset / delete_template.
@@ -171,6 +171,7 @@ export const TOOLS = [
           voice: s("Voice profile from get_topic_options (omit = default)"),
           music: s("Background music: omit = automatic (this channel's tracks in turn), \"none\" = no music, or one track id from get_topic_options music.tracks (only this channel's tracks are allowed; choose the one that fits the topic's mood)"),
           tags: { type: "array", items: { type: "string" }, description: "Optional YouTube tags for this video (all together under 500 chars). Omit = automatic: the channel's default tags, or Gemini writes them. generate_tags can suggest them" },
+          gemini_tags: { type: "boolean", description: "true = Gemini writes this video's relevant tags in the same step as the script, and only those are uploaded (the channel's default tags are ignored). Ignored when tags is given" },
           title: s("Optional finished YouTube title (max 100 chars, no < >). Must be given together with script", { maxLength: 100 }),
           script: s("Optional exact narration / subtitle text. Must be given together with title; then Gemini is skipped", { maxLength: 30000 }),
         }, ["topic"]),
@@ -195,6 +196,7 @@ export const TOOLS = [
           voice: s("Voice profile"),
           music: s("\"\" = automatic, \"none\" or a track id from get_topic_options music.tracks"),
           tags: { type: "array", items: { type: "string" }, description: "This video's YouTube tags; [] = back to automatic. Changing only tags does not re-make the video" },
+          gemini_tags: { type: "boolean", description: "true = Gemini writes the tags together with the script (channel default tags ignored); false = automatic. Takes effect only if the script is not written yet. Ignored when non-empty tags are given" },
           title: s("Manual title (with script); send \"\" for both title and script to let Gemini write again", { maxLength: 100 }),
           script: s("Manual narration (with title)", { maxLength: 30000 }),
         }, ["id"]),
