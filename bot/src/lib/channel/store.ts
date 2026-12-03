@@ -99,9 +99,10 @@ const toSug = (r: SugRow): Suggestion => ({
   id: r.id, forDate: typeof r.for_date === "string" ? r.for_date : r.for_date.toISOString().slice(0, 10), topic: r.topic, notes: r.notes, hook: r.hook, reason: r.reason, status: r.status,
 });
 
-export async function listSuggestions(ch: string, date: string): Promise<Suggestion[]> {
+/** Eng oxirgi g'oyalar to'plami (oxirgi auditoriya tahlilidan; kunga bog'lanmagan - keyingi tahlilgacha turadi). */
+export async function listSuggestions(ch: string): Promise<Suggestion[]> {
   const rows = await sql()<SugRow[]>`SELECT id::int AS id, for_date::text AS for_date, topic, notes, hook, reason, status FROM ytauto.topic_suggestions
-    WHERE channel_id = ${ch} AND for_date = ${date}::date ORDER BY id`;
+    WHERE channel_id = ${ch} AND for_date = (SELECT max(for_date) FROM ytauto.topic_suggestions WHERE channel_id = ${ch}) ORDER BY id`;
   return rows.map(toSug);
 }
 
@@ -120,11 +121,15 @@ export async function recentSuggestionTopics(ch: string): Promise<{ dismissed: s
   return { dismissed: rows.filter((r) => r.status === "dismissed").map((r) => r.topic as string), accepted: rows.filter((r) => r.status === "accepted").map((r) => r.topic as string) };
 }
 
-/** Bugungi tavsiyalar kanalga bir marta: boshqa jarayon allaqachon yozgan bo'lsa yozilmaydi. */
-export async function insertSuggestions(ch: string, date: string, items: { topic: string; notes: string; hook: string; reason: string }[]): Promise<boolean> {
-  const [x] = await sql()`SELECT count(*)::int AS n FROM ytauto.topic_suggestions WHERE channel_id = ${ch} AND for_date = ${date}::date`;
-  if ((x?.n as number) > 0) return false;
+/**
+ * Yangi auditoriya tahlilidan keyin: ko'rib chiqilmagan eski g'oyalar o'chiriladi va yangilari yoziladi. Qabul qilingan/rad
+ * etilganlar tarix sifatida qoladi (takrorlamaslik uchun). Bir kunda qayta tahlil qilinsa ham yangi to'plam ko'rinadi.
+ */
+export async function replaceSuggestions(ch: string, date: string, items: { topic: string; notes: string; hook: string; reason: string }[]): Promise<boolean> {
   if (!items.length) return false;
+  await sql()`DELETE FROM ytauto.topic_suggestions WHERE channel_id = ${ch} AND status = 'new'`;
+  // Shu kunning ko'rib chiqilganlari eski to'plamga o'tadi - yangi to'plam alohida ko'rinadi.
+  await sql()`UPDATE ytauto.topic_suggestions SET for_date = for_date - 1 WHERE channel_id = ${ch} AND for_date >= ${date}::date`;
   await sql()`INSERT INTO ytauto.topic_suggestions ${sql()(items.map((i) => ({
     channel_id: ch, for_date: date, topic: i.topic.slice(0, 300), notes: i.notes.slice(0, 2000), hook: i.hook.slice(0, 300), reason: i.reason.slice(0, 500),
   })))}`;

@@ -4,11 +4,10 @@ import { sql, withAccount } from "../db";
 import { geminiGenerate, responseJson } from "../gemini";
 import { utcToZoned } from "../time";
 import { getCatalog } from "../topics";
-import { Status } from "../types";
-import { activeChannelId } from "../youtube";
-import { insertSuggestions, listSuggestions, parseContext, readProfile, recentSuggestionTopics } from "./store";
+import { Status, type AudienceInsights } from "../types";
+import { parseContext, readProfile, recentSuggestionTopics, replaceSuggestions } from "./store";
 
-/** Kunlik mavzu tavsiyalari: kanal konteksti asosida 5 ta yangi inglizcha mavzu (kuniga bir marta). */
+/** Mavzu tavsiyalari: auditoriya tahlili asosida 5 ta yangi inglizcha mavzu. */
 const COUNT = 5;
 
 const SCHEMA = {
@@ -36,34 +35,35 @@ export async function todayLocal(): Promise<string> {
   return utcToZoned(new Date(), (await getCatalog()).youtube.timeZone).date;
 }
 
-/** Bugun tavsiyalar hali yo'q va kontekst bor bo'lsa yaratadi. Natija: yaratildimi. */
-export async function generateSuggestions(accountId: string, opts: { guest?: boolean } = {}): Promise<boolean> {
+/**
+ * 5 ta g'oya - auditoriya tahlili asosida (faqat foydalanuvchi auditoriyani o'rganganda chaqiriladi, avtomatik emas).
+ * Ko'rib chiqilmagan eski g'oyalar yangilari bilan almashtiriladi. Natija: yozildimi.
+ */
+export async function generateSuggestions(accountId: string, opts: { guest?: boolean; channelId: string; audience: AudienceInsights }): Promise<boolean> {
+  const ch = opts.channelId;
   const prep = await withAccount(accountId, async () => {
-    // Faol kanal uchun (tavsiyalar kanal bo'yicha).
-    const ch = await activeChannelId();
-    if (!ch) return null;
-    const date = await todayLocal();
-    if ((await listSuggestions(ch, date)).length) return null;
-    const ctx = parseContext(await readProfile(ch));
-    if (!ctx) return null;
     const keys = await getGeminiKeys();
     if (!keys.keys.length) return null;
     const queued = await sql()`SELECT topic FROM ytauto.jobs WHERE channel_id = ${ch} AND status <> ${Status.Cancelled} ORDER BY id DESC LIMIT 40`;
-    return { ch, date, ctx, keys, queued: queued.map((r) => r.topic as string), recent: await recentSuggestionTopics(ch) };
+    return { date: await todayLocal(), ctx: parseContext(await readProfile(ch)), keys, queued: queued.map((r) => r.topic as string), recent: await recentSuggestionTopics(ch) };
   }, { guest: opts.guest });
   if (!prep) return false;
 
-  const { ctx } = prep;
+  const a = opts.audience, ctx = prep.ctx;
+  const bullets = (xs: string[]) => xs.map((x) => `- ${x}`).join("\n");
   const prompt =
-    `Suggest ${COUNT} new video ideas for the YouTube channel "${ctx.channel.title}".\n` +
-    `Niche: ${ctx.niche}\nAudience: ${ctx.audience}\nTone: ${ctx.tone}\nTopics the channel covers: ${ctx.recurringTopics.join("; ")}\n` +
-    `Title patterns that work: ${ctx.titlePatterns.join("; ")}\n` +
-    (ctx.videos.length
-      ? `Best performing recent videos: ${[...ctx.videos].sort((a, b) => b.views - a.views).map((v) => `${v.title} (${v.views} views)`).join("; ")}\n\n`
-      : `The channel has no videos yet; its direction above is inferred from its name and description:\n${ctx.channel.description.trim().slice(0, 1500)}\n\n`) +
-    `Do NOT repeat or closely paraphrase any of these (already published, queued or rejected):\n` +
-    [...ctx.recentTitles, ...prep.queued, ...prep.recent.dismissed, ...prep.recent.accepted].slice(0, 90).map((t) => `- ${t}`).join("\n") +
-    `\n\nIdeas must be specific, evergreen or timely, and realistic to explain with narration and 2D motion graphics. Topic, notes and hook in English; reason in Uzbek.\n` +
+    `Suggest ${COUNT} new video ideas for the YouTube channel${ctx ? ` "${ctx.channel.title}"` : ""} based on what its audience demonstrably likes and comments on.\n\n` +
+    `Audience analysis (from the channel's own likes, comments and views):\n` +
+    `Audience: ${a.audience}\nConclusions:\n${bullets(a.conclusions)}\n` +
+    `What the audience wants next:\n${bullets(a.wants)}\n` +
+    (a.avoid.length ? `What the audience reacts to poorly:\n${bullets(a.avoid)}\n` : "") +
+    `Winning topic areas: ${a.winningTopics.join("; ")}\n` +
+    `Most liked / commented videos:\n${bullets(a.topVideos.map((v) => `${v.title} (${v.views} views, ${v.likes} likes, ${v.comments} comments; title formula: ${v.titleFormula}; viewers say: ${v.commentThemes.join("; ")})`))}\n` +
+    (ctx ? `Channel niche: ${ctx.niche}\nTone: ${ctx.tone}\n` : "") + `\n` +
+    `Do NOT repeat or closely paraphrase any of these (already published, queued, suggested or rejected):\n` +
+    bullets([...a.topVideos.map((v) => v.title), ...a.ideas.map((i) => i.topic), ...(ctx?.recentTitles ?? []), ...prep.queued, ...prep.recent.dismissed, ...prep.recent.accepted].slice(0, 100)) +
+    `\n\nEvery idea must clearly follow one of the audience requirements above. Ideas must be specific and realistic to explain with narration and 2D motion graphics. ` +
+    `Topic, notes and hook in English; reason in Uzbek (which audience requirement it meets).\n` +
     `Each video opens with its hook: a short, curiosity-sparking question the viewer wants answered, spoken word for word in the first seconds.`;
   const { data } = await geminiGenerate(
     { contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0.9, responseMimeType: "application/json", responseSchema: SCHEMA, thinkingConfig: { thinkingBudget: 1024 } } },
@@ -73,5 +73,5 @@ export async function generateSuggestions(accountId: string, opts: { guest?: boo
     .map((i) => ({ topic: (i.topic ?? "").trim(), notes: (i.notes ?? "").trim(), hook: (i.hook ?? "").replace(/\s+/g, " ").trim(), reason: (i.reason ?? "").trim() }))
     .filter((i) => i.topic)
     .slice(0, COUNT);
-  return withAccount(accountId, () => insertSuggestions(prep.ch, prep.date, ideas), { guest: opts.guest });
+  return withAccount(accountId, () => replaceSuggestions(ch, prep.date, ideas), { guest: opts.guest });
 }

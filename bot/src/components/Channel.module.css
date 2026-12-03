@@ -93,6 +93,12 @@
 .detail :global(.pre) { background: var(--card); }
 .closeBtn { width: 36px; height: 36px; background: var(--card); }
 
+.topRow { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; gap: 10px; align-items: center; width: 100%; color: var(--ink); }
+.topRow > svg { color: var(--muted); }
+.topThumb { width: 96px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--r-sm); background: var(--line); display: block; }
+.stats { display: flex; flex-wrap: wrap; gap: 10px; font-size: 12px; color: var(--muted); }
+.stats span { display: inline-flex; align-items: center; gap: 4px; }
+
 .summaryText { font-size: 15px; line-height: 1.5; color: var(--ink); margin: 0; }
 
 .facts { display: grid; gap: 10px; margin: 0; }

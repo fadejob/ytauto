@@ -71,3 +71,31 @@ export async function fetchVideos(token: string, ids: string[]): Promise<VideoMe
     }];
   });
 }
+
+/** Videoning eng mashhur izohlari (relevance). Izohlar o'chirilgan yoki ruxsat yo'q bo'lsa - bo'sh ro'yxat. Kvota: 1 birlik. */
+export async function fetchTopComments(token: string, videoId: string, max = 25): Promise<{ text: string; likes: number }[]> {
+  type R = { items?: { snippet?: { topLevelComment?: { snippet?: { textDisplay?: string; textOriginal?: string; likeCount?: number } } } }[] };
+  try {
+    const j = await get<R>(`commentThreads?part=snippet&order=relevance&textFormat=plainText&maxResults=${Math.min(100, max)}&videoId=${encodeURIComponent(videoId)}`, token);
+    return (j.items ?? [])
+      .map((i) => i.snippet?.topLevelComment)
+      .map((c) => ({ text: (c?.snippet?.textOriginal ?? c?.snippet?.textDisplay ?? "").replace(/\s+/g, " ").trim().slice(0, 300), likes: Number(c?.snippet?.likeCount ?? 0) }))
+      .filter((c) => c.text);
+  } catch (e) {
+    console.warn(`[channel] ${videoId} izohlari olinmadi:`, e instanceof Error ? e.message : e);
+    return [];
+  }
+}
+
+/** Video muqovasi (base64 JPEG) - Gemini dizaynni ko'rishi uchun. Topilmasa null. */
+export async function fetchThumbnail(videoId: string): Promise<string | null> {
+  for (const size of ["maxresdefault", "sddefault", "hqdefault"]) {
+    try {
+      const res = await fetch(`https://i.ytimg.com/vi/${encodeURIComponent(videoId)}/${size}.jpg`, { signal: AbortSignal.timeout(15_000) });
+      if (!res.ok) continue;
+      const buf = Buffer.from(await res.arrayBuffer());
+      if (buf.length > 2000) return buf.toString("base64");
+    } catch { /* keyingi o'lcham */ }
+  }
+  return null;
+}
