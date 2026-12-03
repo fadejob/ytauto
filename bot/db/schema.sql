@@ -130,6 +130,9 @@ ALTER TABLE ytauto.topic_suggestions ADD COLUMN IF NOT EXISTS channel_id TEXT NO
 -- qarab quriladi. Video uzunligi formatdan: 16:9 - 2-3 daqiqa, Shorts/kvadrat - 55 soniyadan oshmaydi (desktop worker nazorat qiladi).
 ALTER TABLE ytauto.jobs ADD COLUMN IF NOT EXISTS hook TEXT;
 ALTER TABLE ytauto.topic_suggestions ADD COLUMN IF NOT EXISTS hook TEXT NOT NULL DEFAULT '';
+-- Video teglari: foydalanuvchi qo'lda yoki Gemini bilan bergan (vergul bilan, jami 500 belgigacha). Bo'sh/NULL - avvalgidek:
+-- kanal standart teglari, ular bo'lmasa Gemini video matniga qarab yozadi. Berilgan bo'lsa yuklashda aynan shular ishlatiladi.
+ALTER TABLE ytauto.jobs ADD COLUMN IF NOT EXISTS manual_tags TEXT;
 
 -- ------------------------------------------------------------------ v9: umumiy rasm kutubxonasi
 -- Kutubxona zavodi (library/ - Python) litsenziyasi tekshirilgan tiniq rasmlarni (Wikimedia Quality/Featured, NASA, Poly Haven

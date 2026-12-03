@@ -70,6 +70,8 @@ public sealed class VideoJob
     /// quriladi. Bo'sh - kiritilmagan (eski vazifa yoki o'z matni). Bot yozadi: Update() tegmaydi.
     /// </summary>
     public string? Hook { get; set; }
+    /// <summary>Botda shu video uchun berilgan teglar (vergul bilan; qo'lda yoki Gemini bilan). Berilgan bo'lsa yuklashda kanal standarti va Gemini teglari o'rniga aynan shular. Faqat bot yozadi.</summary>
+    public string? ManualTags { get; set; }
     public bool HasHook => !string.IsNullOrWhiteSpace(Hook) && !HasManualScript && !IsDemo;
 
     public bool HasManualScript => !string.IsNullOrWhiteSpace(ManualScript) && !string.IsNullOrWhiteSpace(ManualTitle);

@@ -27,6 +27,15 @@ public class UploadMetadataTests
     }
 
     [Fact]
+    public void Tags_PerVideoTags_WinOverChannelDefaultsAndGemini()
+    {
+        Assert.Equal(new[] { "black holes", "Space", "astrophysics" },
+            JobRunner.ComposeTags(new[] { "a", "b" }, "channel, shorts", "black holes, Space , space, astrophysics"));
+        // Bo'sh - avvalgidek kanal standarti.
+        Assert.Equal(new[] { "channel", "shorts" }, JobRunner.ComposeTags(new[] { "a" }, "channel, shorts", " , "));
+    }
+
+    [Fact]
     public void Tags_GeneratedFive_WhenNoDefaults()
     {
         Assert.Equal(new[] { "a", "b", "c", "d", "e" }, JobRunner.ComposeTags(new[] { "a", "b", "c", "d", "e", "f" }, " , "));

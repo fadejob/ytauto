@@ -13,6 +13,7 @@ import { removeObjects } from "./storage";
 import { readBlocks } from "./channel/store";
 import { activeChannelId, customThumbnails } from "./youtube";
 import { checkHook, manualLengthProblem } from "./video-rules";
+import { cleanTags, joinTags, splitTags } from "./tags";
 import { demoApply, demoCatalog, demoPrompts, demoTopics, isDemo } from "./demo";
 import { addDays, parseLocal, utcToZoned, zonedToUtc } from "./time";
 import { Status, type Action, type ActionResult, type Catalog, type NewTopic, type PromptKey, type Prompts, type Topic } from "./types";
@@ -84,10 +85,10 @@ type Row = {
   cancel_requested: boolean; last_error_message: string | null; attention_reason: string | null;
   template_name: string; format: number; voice_profile: string; hook: string | null;
   manual_script: string | null; manual_title: string | null; manual_audio_path: string | null; manual_audio_url: string | null;
-  manual_cover_path: string | null; manual_cover_url: string | null;
+  manual_cover_path: string | null; manual_cover_url: string | null; manual_tags: string | null;
 };
 
-const cols = () => sql()`id::int AS id, topic, notes, title, status, publish_at_utc, youtube_video_id, video_archive_path, publish_now, upload_requested, claimed_by, cancel_requested, last_error_message, attention_reason, template_name, format, voice_profile, manual_script, manual_title, manual_audio_path, manual_audio_url, hook, manual_cover_path, manual_cover_url`;
+const cols = () => sql()`id::int AS id, topic, notes, title, status, publish_at_utc, youtube_video_id, video_archive_path, publish_now, upload_requested, claimed_by, cancel_requested, last_error_message, attention_reason, template_name, format, voice_profile, manual_script, manual_title, manual_audio_path, manual_audio_url, hook, manual_cover_path, manual_cover_url, manual_tags`;
 
 const TITLE_MAX = 100;
 const SCRIPT_MAX = 30000;
@@ -132,7 +133,7 @@ function notMade(r: Pick<Row, "claimed_by" | "youtube_video_id" | "video_archive
 function toTopic(r: Row, tz: string): Topic {
   const made = !notMade(r);
   return {
-    id: r.id, topic: r.topic, notes: r.notes, title: r.title, status: r.status, music: "",
+    id: r.id, topic: r.topic, notes: r.notes, title: r.title, status: r.status, music: "", tags: splitTags(r.manual_tags),
     publishAt: r.publish_at_utc.toISOString(), publishLocal: utcToZoned(r.publish_at_utc, tz),
     youtubeUrl: r.youtube_video_id ? `https://youtu.be/${r.youtube_video_id}` : null,
     publishNow: r.publish_now, claimed: !!r.claimed_by,
@@ -322,6 +323,7 @@ export async function applyAction(a: Action, opts: { maxTopics?: number } = {}):
           manual_script: items[i].script || null, manual_title: items[i].title || null,
           manual_audio_path: items[i].audioPath ?? null, manual_audio_url: null as string | null, hook,
           manual_cover_path: items[i].coverPath ?? null, manual_cover_url: null as string | null,
+          manual_tags: cleanTags(t.tags).length ? joinTags(cleanTags(t.tags)) : null,
         });
       }
       // Hamma tekshiruv o'tgach: yuklangan audio joyida ekani tekshiriladi va kompyuter uchun havola yoziladi.
@@ -378,6 +380,8 @@ export async function applyAction(a: Action, opts: { maxTopics?: number } = {}):
           coverPath = a.coverPath.trim(); coverUrl = await attachCover(coverPath);
         }
       }
+      // Teglar video mazmuni emas (faqat YouTube'ga yuklash) - navbat qayta boshlanmaydi. [] - avtomatikka qaytarish.
+      const tags = a.tags !== undefined ? (cleanTags(a.tags).length ? joinTags(cleanTags(a.tags)) : null) : r.manual_tags;
       // Fon musiqasi vazifa snapshot'iga tushadi: o'zgarsa snapshot tozalanadi (shablon o'zgargandek).
       const oldMusic = (await topicMusicMap())[String(a.id)] ?? "";
       const newMusic = a.music !== undefined ? a.music.trim().toLowerCase() : oldMusic;
@@ -388,7 +392,7 @@ export async function applyAction(a: Action, opts: { maxTopics?: number } = {}):
       const n = await sql()`
         UPDATE ytauto.jobs SET topic = ${topic}, notes = ${notes}, language = 'en', template_name = ${tf.template}, format = ${tf.format}, voice_profile = ${tf.voice}, publish_at_utc = ${at}, updated_at_utc = now(),
           manual_script = ${script || null}, manual_title = ${title || null}, hook = ${hook},
-          manual_cover_path = ${coverPath}, manual_cover_url = ${coverUrl},
+          manual_cover_path = ${coverPath}, manual_cover_url = ${coverUrl}, manual_tags = ${tags},
           settings_snapshot = CASE WHEN ${contentChanged} THEN NULL ELSE settings_snapshot END,
           title = CASE WHEN ${contentChanged} THEN NULL ELSE title END,
           status = CASE WHEN ${contentChanged} OR status = ${Status.NeedsAttention} THEN ${Status.Queued} ELSE status END,
