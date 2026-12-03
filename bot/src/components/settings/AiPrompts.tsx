@@ -6,7 +6,7 @@
  * Gemini kaliti yo'q bo'lsa (banner'dan kelinganda ham) kalitlar kartasi birinchi turadi va maydon fokuslanadi.
  */
 import { useEffect, useRef, useState } from "react";
-import { ArrowUp, ChevronsUpDown, ExternalLink, KeyRound, Plus, RefreshCw, X } from "lucide-react";
+import { ArrowUp, Check, ChevronsUpDown, ExternalLink, KeyRound, Pencil, Plus, RefreshCw, X } from "lucide-react";
 import { confirmBox, haptic, openExternal } from "@/lib/client";
 import { useBotConfig, type ConfigDraft } from "@/lib/settings-data";
 import type { BotConfig, GeminiKeyInfo, PromptKey } from "@/lib/types";
@@ -131,7 +131,10 @@ function KeysCard({ config, saveConfig, toast, onSaved, missing }: CardProps & {
   /** Saqlangan kalitlar tartibi/o'chirilganlari (saqlanmagan); null - saqlangandek. */
   const [order, setOrder] = useState<GeminiKeyInfo[] | null>(null);
   const [text, setText] = useState("");
-  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const [name, setName] = useState("");
+  /** Nomi tahrirlanayotgan kalit (id) va qoralama nom. */
+  const [renaming, setRenaming] = useState<{ id: string; value: string } | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const usage = useGeminiUsage(!!config && config.gemini.apiKeys.length > 0);
 
   // Banner'dan kelinganda (kalit yo'q) - maydon darhol fokusda.
@@ -140,23 +143,29 @@ function KeysCard({ config, saveConfig, toast, onSaved, missing }: CardProps & {
   if (!config) return <SkelCard lines={3} />;
   const saved = config.gemini.apiKeys;
   const keys = order ?? saved;
-  const listDirty = order !== null && order.map((k) => k.id).join() !== saved.map((k) => k.id).join();
+  const sig = (l: GeminiKeyInfo[]) => l.map((k) => `${k.id}:${k.name}`).join();
+  const listDirty = order !== null && sig(order) !== sig(saved);
   const removed = saved.filter((k) => !keys.some((x) => x.id === k.id));
   const fresh = text.split(/[\s,;]+/).map((k) => k.trim()).filter(Boolean);
   const freshErr = fresh.some((k) => k.length < 20) ? "Kalit noto'g'ri ko'rinishda (AIza… bilan boshlanadigan uzun satr bo'lishi kerak)." : null;
+  const nm = name.replace(/\s+/g, " ").trim();
+  const taken = (n: string, except?: string) => keys.some((k) => k.id !== except && k.name.toLowerCase() === n.toLowerCase());
+  // Bir nechta kalit birdan qo'shilsa: «Nom 1», «Nom 2»...
+  const freshNamed = fresh.map((key, i) => ({ key, name: fresh.length > 1 ? `${nm} ${i + 1}` : nm }));
+  const nameErr = !nm ? null : nm.length > 40 ? "40 belgidan oshmasin" : freshNamed.some((f) => taken(f.name)) ? "Bu nomli kalit allaqachon bor" : null;
 
   async function save(withNew: boolean) {
-    if (withNew && (!fresh.length || freshErr)) return;
+    if (withNew && (!fresh.length || freshErr || !nm || nameErr)) return;
     if (removed.length && !(await confirmBox(`${removed.length} ta Gemini kaliti o'chirilsinmi? ${removed.length === saved.length && !fresh.length ? "Kalitsiz mavzu qo'shish va AI yordamchi ishlamaydi." : "Qolganlari navbat bilan ishlatiladi."}`))) return;
     const ok = await busy.run(withNew ? "add" : "save", () => saveConfig((d) => ({
       // Ro'yxat o'zgartirilmagan bo'lsa serverdagi (yangi olingan) kalitlar qoladi - boshqa joyda qo'shilgani yo'qolmasin.
-      ...d, gemini: { ...d.gemini, apiKeys: order ? keys.map((k) => ({ ...k })) : d.gemini.apiKeys, newApiKeys: withNew ? fresh : [] },
+      ...d, gemini: { ...d.gemini, apiKeys: order ? keys.map((k) => ({ ...k })) : d.gemini.apiKeys, newApiKeys: withNew ? freshNamed : [] },
     })));
     if (ok === false) return;
     haptic.ok();
     setOrder(null);
-    if (withNew) setText("");
-    toast(withNew ? `${fresh.length} ta kalit qo'shildi.` : savedMsg);
+    if (withNew) { setText(""); setName(""); }
+    toast(withNew ? (fresh.length > 1 ? `${fresh.length} ta kalit qo'shildi.` : `«${nm}» kaliti qo'shildi.`) : savedMsg);
     onSaved(); // Gemini kaliti qo'shilgan bo'lsa mavzular va AI yordamchi ochiladi
     void usage.load().catch(() => {});
   }
@@ -171,6 +180,17 @@ function KeysCard({ config, saveConfig, toast, onSaved, missing }: CardProps & {
 
   const moveUp = (i: number) => { const n = [...keys]; [n[i - 1], n[i]] = [n[i], n[i - 1]]; setOrder(n); };
   const remove = (id: string) => setOrder(keys.filter((k) => k.id !== id));
+  const renameErr = (() => {
+    if (!renaming) return null;
+    const v = renaming.value.replace(/\s+/g, " ").trim();
+    return !v ? "Nom kiriting" : v.length > 40 ? "40 belgidan oshmasin" : taken(v, renaming.id) ? "Bu nom band" : null;
+  })();
+  const commitRename = () => {
+    if (!renaming || renameErr) return;
+    const v = renaming.value.replace(/\s+/g, " ").trim();
+    setOrder(keys.map((k) => (k.id === renaming.id ? { ...k, name: v } : k)));
+    setRenaming(null);
+  };
 
   const head = listDirty
     ? <SaveBtn dirty saving={busy.is("save")} onClick={() => void save(false)} />
@@ -194,14 +214,31 @@ function KeysCard({ config, saveConfig, toast, onSaved, missing }: CardProps & {
             <li key={k.id} className={s.keyItem}>
             <div className={s.key}>
               <span className={`${s.dot}${on ? " " + s.dotOn : row && !works(row) ? " " + s.dotBad : ""}`} aria-hidden />
-              <code className={s.hint}>{mask(k.hint)}</code>
+              {renaming?.id === k.id ? (
+                <input
+                  className={`inp ${s.renameInp}`} autoFocus maxLength={40} value={renaming.value} aria-label={`${k.name}: yangi nom`} aria-invalid={!!renameErr}
+                  title={renameErr ?? undefined}
+                  onChange={(e) => setRenaming({ id: k.id, value: e.target.value })}
+                  onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); commitRename(); } else if (e.key === "Escape") setRenaming(null); }}
+                />
+              ) : (
+                <span className={s.keyName}>
+                  <b>{k.name}</b>
+                  <code className={s.hint}>{mask(k.hint)}</code>
+                </span>
+              )}
+              {renaming?.id === k.id ? (
+                <button type="button" className={s.iconBtn} disabled={!!renameErr} aria-label="Nomni qo'llash" onClick={commitRename}><Check size={18} /></button>
+              ) : (
+                <button type="button" className={s.iconBtn} aria-label={`${k.name} kalitining nomini o'zgartirish`} onClick={() => setRenaming({ id: k.id, value: k.name })}><Pencil size={16} /></button>
+              )}
               {on ? <span className="sub">ishlatilmoqda</span>
                 : row?.status === "exhausted" ? <span className={`sub ${s.bad}`}>limit tugadi</span>
                 : row?.status === "invalid" ? <span className={`sub ${s.bad}`}>yaroqsiz</span> : null}
               {i > 0 ? (
-                <button type="button" className={s.iconBtn} aria-label={`${k.hint} kalitini bir pog'ona yuqoriga`} onClick={() => moveUp(i)}><ArrowUp size={18} /></button>
+                <button type="button" className={s.iconBtn} aria-label={`${k.name} kalitini bir pog'ona yuqoriga`} onClick={() => moveUp(i)}><ArrowUp size={18} /></button>
               ) : null}
-              <button type="button" className={s.iconBtn} aria-label={`${k.hint} kalitini o'chirish`} onClick={() => remove(k.id)}><X size={18} /></button>
+              <button type="button" className={s.iconBtn} aria-label={`${k.name} kalitini o'chirish`} onClick={() => remove(k.id)}><X size={18} /></button>
             </div>
             {row ? <KeyUsage row={row} active={on} /> : null}
             </li>
@@ -215,16 +252,23 @@ function KeysCard({ config, saveConfig, toast, onSaved, missing }: CardProps & {
           <Btn size="sm" tone="ghost" icon={RefreshCw} loading={busy.is("usage")} onClick={() => void busy.run("usage", usage.load)}>Yangilash</Btn>
         </div>
       ) : usage.error && keys.length ? <div className="hint">Kalitlar sarfini yuklab bo&apos;lmadi: {usage.error}</div> : null}
-      {removed.length ? <div className="hint">{removed.length} ta kalit o&apos;chiriladi — «Saqlash» ni bosing.</div> : null}
+      {renaming && renameErr ? <div className={`hint ${s.bad}`}>{renameErr}</div> : null}
+      {removed.length ? <div className="hint">{removed.length} ta kalit o&apos;chiriladi — «Saqlash» ni bosing.</div>
+        : listDirty ? <div className="hint">O&apos;zgarishlar saqlanmagan — «Saqlash» ni bosing.</div> : null}
 
-      <Field label={<label htmlFor="gemini-new-key">Yangi kalit</label>} error={freshErr}
-        hint={fresh.length > 1 ? `${fresh.length} ta kalit qo'shiladi` : "Bir nechta kalit bo'lsa - har qatorga bittadan"}>
+      <Field label={<label htmlFor="gemini-new-name">Kalit nomi</label>} error={nameErr}
+        hint={fresh.length > 1 ? `${fresh.length} ta kalit «${nm || "Nom"} 1», «${nm || "Nom"} 2»… deb nomlanadi` : "Masalan: Asosiy, Ishxona, Akam loyihasi"}>
+        <input id="gemini-new-name" ref={inputRef} className="inp" maxLength={40} autoComplete="off" placeholder="Kalit nomi"
+          value={name} aria-invalid={!!nameErr} onChange={(e) => setName(e.target.value)} />
+      </Field>
+      <Field label={<label htmlFor="gemini-new-key">Kalit</label>} error={freshErr}
+        hint={fresh.length && !nm ? "Avval kalitga nom bering" : "Bir nechta kalit bo'lsa - har qatorga bittadan"}>
         <div className={s.addRow}>
           <textarea
-            id="gemini-new-key" ref={inputRef} className={`inp ${s.keyInput}`} rows={1} autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false}
+            id="gemini-new-key" className={`inp ${s.keyInput}`} rows={1} autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false}
             placeholder="AIza…" value={text} aria-invalid={!!freshErr} onChange={(e) => setText(e.target.value)}
           />
-          <Btn icon={Plus} loading={busy.is("add")} disabled={!fresh.length || !!freshErr || busy.is("save")} onClick={() => void save(true)}>Qo&apos;shish</Btn>
+          <Btn icon={Plus} loading={busy.is("add")} disabled={!fresh.length || !!freshErr || !nm || !!nameErr || busy.is("save")} onClick={() => void save(true)}>Qo&apos;shish</Btn>
         </div>
       </Field>
 
