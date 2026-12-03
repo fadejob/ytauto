@@ -6,13 +6,12 @@
  * Gemini kaliti yo'q bo'lsa (banner'dan kelinganda ham) kalitlar kartasi birinchi turadi va maydon fokuslanadi.
  */
 import { useEffect, useRef, useState } from "react";
-import { ArrowUp, Check, ChevronsUpDown, ExternalLink, KeyRound, Pencil, Plus, RefreshCw, X } from "lucide-react";
+import { ArrowUp, Check, ChevronsUpDown, ExternalLink, KeyRound, Pencil, Plus, X } from "lucide-react";
 import { confirmBox, haptic, openExternal } from "@/lib/client";
 import { useBotConfig, type ConfigDraft } from "@/lib/settings-data";
 import type { BotConfig, GeminiKeyInfo, PromptKey } from "@/lib/types";
 import type { Toast } from "../App";
-import { fmtNum, ModelChainCard, useGeminiUsage } from "../GeminiLimits";
-import type { KeyLimitRow } from "@/lib/gemini-usage";
+import { ModelChainCard } from "../GeminiLimits";
 import PromptEditor, { PromptRows, usePrompts } from "../Prompts";
 import { Alert, Btn, Card, Field, PageHead, SaveBtn, SkelCard, Status, useBusy } from "../ui";
 import type { SettingsPageProps } from "./types";
@@ -37,41 +36,6 @@ type CardProps = { config: BotConfig | null; saveConfig: SaveConfig; toast: Toas
 const mask = (hint: string) => hint.replace("…", " •••• •••• ");
 
 const savedMsg = "Saqlandi. Yangi videolardan boshlab qo'llanadi.";
-
-const hhmm = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-const num = (n: number) => n.toLocaleString("en-US").replace(/,/g, " ");
-
-/** Kalit qatoridagi holat matni va rangi. */
-function keyLine(r: KeyLimitRow): { bad: boolean; text: string } {
-  if (r.status === "invalid") return { bad: true, text: `Kalit yaroqsiz${r.note ? `: ${r.note}` : ""}` };
-  if (r.status === "exhausted") return { bad: true, text: `Barcha modellarda limit tugadi · ${r.until ? `${hhmm(r.until)} da tiklanadi` : "tiklanishini kuting"}` };
-  const used = r.requestsToday ? `bugun ${num(r.requestsToday)} so'rov${r.tokensToday ? `, ${fmtNum(r.tokensToday)} token` : ""}` : "bugun ishlatilmagan";
-  const limited = r.models.filter((m) => m.status === "day" || m.status === "minute").length;
-  return { bad: false, text: [used, limited ? `${limited} ta modelda limit` : ""].filter(Boolean).join(" · ") };
-}
-
-/** Kalit ostidagi qolgan limit: chiziq va qisqa holat. */
-function KeyUsage({ row, active }: { row: KeyLimitRow; active: boolean }) {
-  const line = keyLine(row);
-  const pct = row.capacity ? Math.round((row.left / row.capacity) * 100) : 0;
-  const empty = row.status === "exhausted" || row.status === "invalid";
-  return (
-    <div className={s.usage}>
-      {row.capacity ? (
-        <>
-          <div className={s.usageHead}>
-            <span><b className={empty ? s.bad : undefined}>{num(row.left)}</b> / {num(row.capacity)} so&apos;rov qoldi</span>
-            <span className="tnum">{pct}%</span>
-          </div>
-          <div className={s.bar} role="progressbar" aria-label={`Bugun qolgan so'rovlar: ${row.left} / ${row.capacity}`} aria-valuemin={0} aria-valuemax={row.capacity} aria-valuenow={row.left}>
-            <i className={empty ? s.fillBad : active ? s.fillAccent : s.fillMuted} style={{ width: `${empty ? 100 : pct}%` }} />
-          </div>
-        </>
-      ) : null}
-      <span className={`${s.line}${line.bad ? " " + s.bad : ""}`}>{line.text}</span>
-    </div>
-  );
-}
 
 export default function AiPrompts({ state, toast, run, back, onChanged, setSubBack }: SettingsPageProps) {
   const guest = state?.account?.guest === true;
@@ -135,7 +99,6 @@ function KeysCard({ config, saveConfig, toast, onSaved, missing }: CardProps & {
   /** Nomi tahrirlanayotgan kalit (id) va qoralama nom. */
   const [renaming, setRenaming] = useState<{ id: string; value: string } | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const usage = useGeminiUsage(!!config && config.gemini.apiKeys.length > 0);
 
   // Banner'dan kelinganda (kalit yo'q) - maydon darhol fokusda.
   useEffect(() => { if (missing && config) inputRef.current?.focus({ preventScroll: true }); }, [missing, config]);
@@ -167,16 +130,7 @@ function KeysCard({ config, saveConfig, toast, onSaved, missing }: CardProps & {
     if (withNew) { setText(""); setName(""); }
     toast(withNew ? (fresh.length > 1 ? `${fresh.length} ta kalit qo'shildi.` : `«${nm}» kaliti qo'shildi.`) : savedMsg);
     onSaved(); // Gemini kaliti qo'shilgan bo'lsa mavzular va AI yordamchi ochiladi
-    void usage.load().catch(() => {});
   }
-
-  const rowOf = (id: string) => usage.view?.keyRows?.find((r) => r.id === id);
-  const works = (r: KeyLimitRow | undefined) => !r || (r.status !== "exhausted" && r.status !== "invalid");
-  // Hozir ishlatilayotgan kalit: oxirgi muvaffaqiyatli so'rov qilgani (ishlayotgan bo'lsa), bo'lmasa tartibdagi birinchi ishlaydigani.
-  const lastUsed = (id: string) => rowOf(id)?.lastUsedUtc ?? "";
-  const recent = keys.filter((k) => works(rowOf(k.id)) && lastUsed(k.id)).sort((a, b) => lastUsed(b.id).localeCompare(lastUsed(a.id)))[0];
-  const activeId = listDirty ? keys[0]?.id : (recent ?? keys.find((k) => works(rowOf(k.id))))?.id;
-  const totalLeft = (usage.view?.keyRows ?? []).filter((r) => keys.some((k) => k.id === r.id)).reduce((a, r) => a + r.left, 0);
 
   const moveUp = (i: number) => { const n = [...keys]; [n[i - 1], n[i]] = [n[i], n[i - 1]]; setOrder(n); };
   const remove = (id: string) => setOrder(keys.filter((k) => k.id !== id));
@@ -208,12 +162,11 @@ function KeysCard({ config, saveConfig, toast, onSaved, missing }: CardProps & {
       {keys.length ? (
         <ul className={s.keys} aria-label="Saqlangan kalitlar, ishlatilish tartibida">
           {keys.map((k, i) => {
-            const row = rowOf(k.id);
-            const on = k.id === activeId;
+            const on = i === 0;
             return (
             <li key={k.id} className={s.keyItem}>
             <div className={s.key}>
-              <span className={`${s.dot}${on ? " " + s.dotOn : row && !works(row) ? " " + s.dotBad : ""}`} aria-hidden />
+              <span className={`${s.dot}${on ? " " + s.dotOn : ""}`} aria-hidden />
               {renaming?.id === k.id ? (
                 <input
                   className={`inp ${s.renameInp}`} autoFocus maxLength={40} value={renaming.value} aria-label={`${k.name}: yangi nom`} aria-invalid={!!renameErr}
@@ -232,26 +185,17 @@ function KeysCard({ config, saveConfig, toast, onSaved, missing }: CardProps & {
               ) : (
                 <button type="button" className={s.iconBtn} aria-label={`${k.name} kalitining nomini o'zgartirish`} onClick={() => setRenaming({ id: k.id, value: k.name })}><Pencil size={16} /></button>
               )}
-              {on ? <span className="sub">ishlatilmoqda</span>
-                : row?.status === "exhausted" ? <span className={`sub ${s.bad}`}>limit tugadi</span>
-                : row?.status === "invalid" ? <span className={`sub ${s.bad}`}>yaroqsiz</span> : null}
+              {on ? <span className="sub">birinchi</span> : null}
               {i > 0 ? (
                 <button type="button" className={s.iconBtn} aria-label={`${k.name} kalitini bir pog'ona yuqoriga`} onClick={() => moveUp(i)}><ArrowUp size={18} /></button>
               ) : null}
               <button type="button" className={s.iconBtn} aria-label={`${k.name} kalitini o'chirish`} onClick={() => remove(k.id)}><X size={18} /></button>
             </div>
-            {row ? <KeyUsage row={row} active={on} /> : null}
             </li>
             );
           })}
         </ul>
       ) : null}
-      {keys.length && usage.view?.keyRows?.length ? (
-        <div className={s.keysFoot}>
-          <span className="hint">Jami bugun <b>{num(totalLeft)}</b> so&apos;rov qoldi{usage.view.updatedAtUtc ? ` · yozuv ${hhmm(usage.view.updatedAtUtc)}` : ""}</span>
-          <Btn size="sm" tone="ghost" icon={RefreshCw} loading={busy.is("usage")} onClick={() => void busy.run("usage", usage.load)}>Yangilash</Btn>
-        </div>
-      ) : usage.error && keys.length ? <div className="hint">Kalitlar sarfini yuklab bo&apos;lmadi: {usage.error}</div> : null}
       {renaming && renameErr ? <div className={`hint ${s.bad}`}>{renameErr}</div> : null}
       {removed.length ? <div className="hint">{removed.length} ta kalit o&apos;chiriladi — «Saqlash» ni bosing.</div>
         : listDirty ? <div className="hint">O&apos;zgarishlar saqlanmagan — «Saqlash» ni bosing.</div> : null}
@@ -273,8 +217,9 @@ function KeysCard({ config, saveConfig, toast, onSaved, missing }: CardProps & {
       </Field>
 
       <div className="hint">
-        Kalitlar soni cheklanmagan. Biri limitga (429) tushsa yoki yaroqsiz bo&apos;lsa keyingi kalit bilan davom etiladi; barcha kalitlar barcha modellarda tugagandagina ish to&apos;xtaydi. AI yordamchi ham shu kalitlardan foydalanadi.
-        Qolgan limitni YtAuto o&apos;zi sanaydi (worker va bot sarfi, Google AI Studio bepul tarifi bo&apos;yicha); kun Tinch okeani vaqti bilan yangilanadi. Google limiti loyiha bo&apos;yicha: bitta loyihadagi ikki kalit limitni bo&apos;lishadi, shuning uchun har kalitni alohida loyihada oching.
+        Kalitlar soni cheklanmagan. Avval bitta kalit bilan barcha modellar navbat bilan sinaladi; shu kalitda hamma modelning limiti tugasa
+        (yoki kalit yaroqsiz bo&apos;lsa) keyingi kalitga o&apos;tiladi va u ham xuddi shunday — aylana bo&apos;ylab. Hech bir kalitda ishlaydigan model
+        qolmasagina ish to&apos;xtaydi. AI yordamchi ham shu kalitlardan foydalanadi. Google limiti loyiha bo&apos;yicha: har kalitni alohida loyihada oching.
       </div>
       {missing ? (
         <button type="button" className="linkbtn" onClick={() => openExternal("https://aistudio.google.com/apikey")}>Google AI Studio&apos;da kalit olish<ExternalLink size={14} /></button>
