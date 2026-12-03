@@ -2,15 +2,14 @@
 
 /**
  * Gemini model zanjiri va limitlar (dizayn: Sozlamalar → «AI va promptlar», «Model zanjiri» kartasi).
- * - useGeminiUsage: /api/gemini/usage (faqat asosiy hisob egasi; mehmonga so'ralmaydi).
- * - ModelChainCard: zanjir tartibi (birinchisi - asosiy, qolganlari zaxira; sudrab yoki klaviatura bilan), har model bo'yicha bugungi
- *   sarf va bepul tarif limiti (kichik chiziq), temperature, Google qidiruvi va timeout. O'z «Saqlash» tugmasi bilan.
- * - default GeminiLimits: faqat sarf jadvali (eski sozlamalar formasi uchun, o'sha sahifalar ko'chirilguncha).
+ * - useGeminiUsage: /api/gemini/usage (kalitlar bo'yicha qolgan limit - har foydalanuvchiga; model holati - egasiga).
+ * - ModelChainCard: zanjir tartibi (birinchisi - asosiy, qolganlari zaxira; sudrab yoki klaviatura bilan), temperature, Google qidiruvi
+ *   va timeout. Har model bo'yicha sarf ko'rsatilmaydi: qolgan limit «Gemini kalitlari» kartasida, kalit bo'yicha. O'z «Saqlash» tugmasi bilan.
  */
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { ChevronsDown, ChevronsUp, GripVertical, RefreshCw } from "lucide-react";
 import { api } from "@/lib/client";
-import { DEFAULT_GEMINI_CHAIN, limitsFor, modelChain, nextPacificMidnight } from "@/lib/gemini-models";
+import { DEFAULT_GEMINI_CHAIN, modelChain } from "@/lib/gemini-models";
 import type { GeminiUsageView, ModelLimitRow } from "@/lib/gemini-usage";
 import { differs, type ConfigDraft } from "@/lib/settings-data";
 import type { BotConfig } from "@/lib/types";
@@ -19,7 +18,6 @@ import { Btn, Card, Field, Skel, Status, ToggleRow, useBusy } from "./ui";
 import s from "./GeminiLimits.module.css";
 
 export const fmtNum = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10_000 ? 0 : 1)}K` : String(n));
-const time = (iso: string | number) => new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 const lc = (x: string) => x.trim().toLowerCase();
 
 // ------------------------------------------------------------------ sarf ma'lumoti
@@ -44,35 +42,10 @@ export function useGeminiUsage(enabled = true) {
   return { view, error, load };
 }
 
-type Tone = "bad" | "accent" | "muted";
-/** Model qatoridagi holat matni. active - zanjirda hozir shu model yozyapti. */
-function rowLine(r: ModelLimitRow | undefined, active: boolean, keys: number): { tone: Tone; text: string } {
-  if (!r) return { tone: "muted", text: "Zaxira" };
-  const tail = [r.tokensToday ? `${fmtNum(r.tokensToday)} token` : "", r.rateLimitedToday ? `429: ${r.rateLimitedToday}` : ""].filter(Boolean).join(" · ");
-  switch (r.status) {
-    case "day": return { tone: "bad", text: `Kunlik limit tugadi · ${time(r.until!)} da tiklanadi` };
-    case "minute": return { tone: "bad", text: `Daqiqalik limit · ${time(r.until!)} gacha` };
-    case "unavailable": return { tone: "muted", text: r.note || "Mavjud emas" };
-  }
-  if (active) {
-    const rpm = r.limits ? r.limits.rpm * keys : 0;
-    return { tone: "accent", text: [`Hozir shu yozyapti · daqiqada ${r.requestsLastMinute}${rpm ? ` / ${rpm}` : ""}`, tail].filter(Boolean).join(" · ") };
-  }
-  return { tone: "muted", text: ["Zaxira", r.requestsToday ? `bugun ${r.requestsToday} so'rov` : "bugun ishlatilmagan", tail].filter(Boolean).join(" · ") };
-}
-
 const usable = (r: ModelLimitRow | undefined) => !r || r.status === "ok" || r.status === "idle";
 
-/** Bitta model qatori (zanjirda ham, sarf jadvalida ham). */
-function ModelRow({ name, primary, row, keys, active, handle }: {
-  name: string; primary: boolean; row: ModelLimitRow | undefined; keys: number; active: boolean; handle?: React.ReactNode;
-}) {
-  const lim = row?.limits ?? limitsFor(name);
-  const rpd = lim ? lim.rpd * keys : 0;
-  const used = row?.requestsToday ?? 0;
-  const pct = rpd ? Math.min(100, Math.round((used / rpd) * 100)) : 0;
-  const full = !!row && (row.status === "day" || (rpd > 0 && used >= rpd));
-  const line = row ? rowLine(row, active, keys) : null;
+/** Bitta model qatori: faqat nom va belgi (har model bo'yicha sarf ko'rsatilmaydi - qolgan limit kalitlar kartasida). */
+function ModelRow({ name, primary, active, handle }: { name: string; primary: boolean; active: boolean; handle?: React.ReactNode }) {
   return (
     <>
       {handle}
@@ -80,16 +53,8 @@ function ModelRow({ name, primary, row, keys, active, handle }: {
         <div className={s.nameRow}>
           <b className={s.name}>{name}</b>
           {primary ? <span className={s.tag}>Asosiy</span> : null}
-          <span className={`${s.count} tnum`}>
-            {row ? <><b className={full ? s.bad : undefined}>{used}</b>{rpd ? ` / ${fmtNum(rpd)}` : ""}</> : rpd ? `kuniga ${fmtNum(rpd)}` : null}
-          </span>
+          {active && !primary ? <span className={s.tag}>Hozir shu</span> : null}
         </div>
-        {row && rpd ? (
-          <div className={s.bar} role="progressbar" aria-label={`${name}: bugun ${used} / ${rpd} so'rov`} aria-valuemin={0} aria-valuemax={rpd} aria-valuenow={Math.min(used, rpd)}>
-            <i className={full ? s.fillBad : active ? s.fillAccent : s.fillMuted} style={{ width: `${full ? 100 : pct}%` }} />
-          </div>
-        ) : null}
-        {line ? <span className={`${s.line} ${line.tone === "bad" ? s.bad : line.tone === "accent" ? s.accentInk : ""}`}>{line.text}</span> : null}
       </div>
     </>
   );
@@ -150,16 +115,10 @@ export function ModelChainCard({ config, saveConfig, guest, toast, onSaved }: {
   const toutErr = !Number.isInteger(tout) || tout < 30 || tout > 1800 ? "30 dan 1800 gacha (butun son)" : null;
 
   const keys = config.gemini.apiKeys.length;
-  const k = Math.max(1, usage.view?.keys ?? keys);
-  const { map, extra } = usageByName(usage.view, config);
+  const { map } = usageByName(usage.view, config);
   const rowOf = (n: string) => map.get(lc(n));
   const activeIdx = keys && usage.view ? cur.models.findIndex((n) => usable(rowOf(n))) : -1;
 
-  // Bugun qolgan so'rovlar (limiti ma'lum, ishlayotgan modellar bo'yicha) va qachon tiklanishi.
-  const known = usage.view ? cur.models.map(rowOf).filter((r): r is ModelLimitRow => !!r?.limits) : [];
-  const left = known.filter((r) => r.status !== "day" && r.status !== "unavailable").reduce((a, r) => a + Math.max(0, r.limits!.rpd * k - r.requestsToday), 0);
-  // Server bergan Tinch okeani sanasidan (kun o'rtasi) keyingi yarim tun - limitlar shunda tiklanadi.
-  const resetAt = usage.view ? time(nextPacificMidnight(Date.parse(`${usage.view.day}T20:00:00Z`))) : "";
   const anyRows = usage.view ? cur.models.map(rowOf).filter(Boolean) as ModelLimitRow[] : [];
   const status = !keys ? <Status tone="bad">Kalit yo&apos;q</Status>
     : !usage.view ? null
@@ -218,23 +177,13 @@ export function ModelChainCard({ config, saveConfig, guest, toast, onSaved }: {
 
   return (
     <Card title="Model zanjiri" action={status}>
-      {!guest && keys ? (
-        usage.view && known.length ? (
-          <div className={s.focal}>
-            <p className="focal">{left.toLocaleString("en-US").replace(/,/g, " ")} <span className="dim">so&apos;rov</span></p>
-            <span className="sub">bugun qoldi · {k} ta kalit · {resetAt} da tiklanadi</span>
-          </div>
-        ) : !usage.view && !usage.error ? (
-          <div className={s.focal}><Skel h={40} w="55%" /><Skel h={12} w="70%" /></div>
-        ) : null
-      ) : null}
       {usage.error && !guest ? <div className="hint">Sarfni yuklab bo&apos;lmadi: {usage.error}</div> : null}
 
       <ol className={s.list} ref={listRef} aria-label="Gemini modellari tartibi: birinchisi asosiy">
         {shown.map((n, i) => (
           <li key={n} data-idx={i} className={`${s.row}${i === activeIdx ? " " + s.active : ""}${drag === i ? " " + s.dragging : ""}`}>
             <ModelRow
-              name={n} primary={i === 0} row={rowOf(n)} keys={k} active={i === activeIdx}
+              name={n} primary={i === 0} active={i === activeIdx}
               handle={
                 <button
                   type="button" className={s.handle} aria-label={`${n}: ${i + 1}-o'rin. Tartibini o'zgartirish uchun sudrang yoki yuqoriga/pastga tugmalarini bosing`}
@@ -257,16 +206,9 @@ export function ModelChainCard({ config, saveConfig, guest, toast, onSaved }: {
         </button>
       ) : null}
 
-      {open && extra.length ? (
-        <div className={s.extra}>
-          <span className="label">Zanjirda yo&apos;q, bugun ishlatilgan</span>
-          {extra.map((r) => <div key={r.model} className={s.row}><span className={s.handleGap} /><ModelRow name={r.display || r.model} primary={false} row={r} keys={k} active={false} /></div>)}
-        </div>
-      ) : null}
-
       <div className="hint">
         Ssenariy va boshqa Gemini ishlari birinchi model bilan bajariladi. Uning limiti tugasa yoki ishlamasa, keyingilariga navbat bilan avtomatik o&apos;tiladi.
-        {!guest ? <> Sarfni YtAuto o&apos;zi sanaydi (worker va bot, faqat sizning kalitlaringiz); limitlar — Google AI Studio bepul tarifi{k > 1 ? `, ${k} ta kalit uchun (har kalit alohida loyihadan bo'lsa)` : ""}. Kun Tinch okeani vaqti bilan yangilanadi{usage.view?.updatedAtUtc ? ` · oxirgi yozuv ${time(usage.view.updatedAtUtc)}` : ""}.</> : null}
+        {" "}Har kalitning bugun qolgan limiti — «Gemini kalitlari» kartasida.
       </div>
 
       <div className={s.params}>
