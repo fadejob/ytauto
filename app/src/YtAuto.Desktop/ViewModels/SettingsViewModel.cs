@@ -115,7 +115,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             Load(); // yo'l avtomatik topilib, sozlamalarda saqlanadi
             Message = $"O'rnatildi va yo'li saqlandi: {exe}";
         }
-        catch (Exception e) { InstallText = "Xato: " + e.Message; Message = "O'rnatib bo'lmadi: " + e.Message; }
+        catch (Exception e) { InstallText = "Xato: " + ErrorText.Describe(e); Message = "O'rnatib bo'lmadi: " + ErrorText.Describe(e); }
         finally { Installing = false; Busy = false; InstallIndeterminate = false; }
     }
 
@@ -186,7 +186,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             Save();
             Message = $"YouTube'dan {list.Count} ta kategoriya olindi.";
         }
-        catch (Exception e) { Message = "Kategoriyalarni olib bo'lmadi: " + e.Message; }
+        catch (Exception e) { Message = "Kategoriyalarni olib bo'lmadi: " + ErrorText.Describe(e); }
         finally { Busy = false; }
     }
 
@@ -259,7 +259,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         var before = _loaded ?? _svc.Settings.Load();
         _svc.Settings.Save(S);
         try { _svc.Settings.PushBotConfig(S, before); }
-        catch (Exception ex) { Message = "Lokal saqlandi, lekin botga yozilmadi (internetni tekshiring): " + ex.Message; Load(); return; }
+        catch (Exception ex) { Message = "Lokal saqlandi, lekin botga yozilmadi (internetni tekshiring): " + ErrorText.Describe(ex); Load(); return; }
         if (ClientSecretInput.Length > 0) { _svc.Secrets.Set(SecretNames.YouTubeClientSecret, ClientSecretInput.Trim()); ClientSecretInput = ""; }
         var msg = "Saqlandi. Ishlayotgan/boshlangan vazifalar o'z snapshot'idagi sozlamalar bilan davom etadi.";
         Load();
@@ -314,7 +314,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             try { _svc.Settings.PublishCatalog(); } catch { } // ovoz ma'lumotlari online bazaga (bot ko'rsatadi)
             Message = $"Topildi: {catalog.Engines.Count(e => e.Usable)} ta ishlatish mumkin bo'lgan dvigatel.";
         }
-        catch (Exception e) { Message = "Modellarni o'qib bo'lmadi: " + e.Message; }
+        catch (Exception e) { Message = "Modellarni o'qib bo'lmadi: " + ErrorText.Describe(e); }
         finally { Busy = false; }
     }
 
@@ -378,7 +378,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             Save();
             Message = $"Shablon saqlandi: '{def.Name}' ({def.SizeBytes / 1048576.0:0.0} MB) — {def.Path}. Asl fayl endi kerak emas.";
         }
-        catch (Exception e) { Message = "Shablon yuklanmadi: " + e.Message; }
+        catch (Exception e) { Message = "Shablon yuklanmadi: " + ErrorText.Describe(e); }
         finally { Busy = false; }
     }
 
@@ -405,7 +405,7 @@ public sealed partial class SettingsViewModel : ObservableObject
                    (inUse > 0 ? $"\n\nDiqqat: {inUse} ta tugallanmagan vazifa shu shablonni ishlatadi — ular 'E'tibor kerak' holatiga tushadi." : "");
         if (System.Windows.MessageBox.Show(text, "YtAuto", System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Warning) != System.Windows.MessageBoxResult.Yes) return;
         try { Infrastructure.Templates.TemplateStore.DeleteFiles(S.Paths.TemplatesDir, t); }
-        catch (Exception e) { Message = "Fayllarni o'chirib bo'lmadi: " + e.Message; }
+        catch (Exception e) { Message = "Fayllarni o'chirib bo'lmadi: " + ErrorText.Describe(e); }
         Templates.Remove(t);
         if (string.Equals(S.Defaults.Template, t.Name, StringComparison.OrdinalIgnoreCase)) S.Defaults.Template = "";
         Save();
@@ -424,7 +424,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             Load();
             Message = $"YouTube kanali ulandi: {title}";
         }
-        catch (Exception e) { Message = "Ulanmadi: " + e.Message; }
+        catch (Exception e) { Message = "Ulanmadi: " + ErrorText.Describe(e); }
         finally { Busy = false; }
     }
 
@@ -435,7 +435,7 @@ public sealed partial class SettingsViewModel : ObservableObject
                 "YtAuto", System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question) != System.Windows.MessageBoxResult.Yes) return;
         _svc.YouTubeAuth.Disconnect();
         // Bot orqali ulangan (umumiy) token ham bazadan olib tashlanadi - aks holda ilova uni yana ishlatib qoladi.
-        if (_svc.IsOnline) try { _svc.Store.SetSetting("youtube.oauth", ""); } catch (Exception e) { _svc.Log.Warn("Umumiy YouTube tokenini o'chirib bo'lmadi: " + e.Message); }
+        if (_svc.IsOnline) try { _svc.Store.SetSetting("youtube.oauth", ""); } catch (Exception e) { _svc.Log.Warn("Umumiy YouTube tokenini o'chirib bo'lmadi: " + ErrorText.Describe(e)); }
         var s = _svc.Settings.Load(); s.YouTube.ChannelTitle = ""; _svc.Settings.Save(s);
         Load();
         Message = "YouTube kanali uzildi.";
@@ -453,7 +453,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             await Task.Run(() => new IntegrationChecker(_svc).RunAsync(deep, exe, CancellationToken.None, progress));
             Message = Checks.Any(c => c.Level == CheckLevel.Failed) ? "Ba'zi integratsiyalar ishlamayapti - ro'yxatni ko'ring." : "Tekshiruv tugadi.";
         }
-        catch (Exception e) { Message = "Tekshiruvda xato: " + e.Message; }
+        catch (Exception e) { Message = "Tekshiruvda xato: " + ErrorText.Describe(e); }
         finally { Busy = false; }
     }
 }

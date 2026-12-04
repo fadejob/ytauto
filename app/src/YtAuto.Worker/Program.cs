@@ -275,7 +275,7 @@ public static class Program
             svc.Log.Info($"Konfiguratsiya import qilindi: {string.Join(", ", imported)} (qiymatlar logga yozilmaydi).");
             return 0;
         }
-        catch (Exception e) { svc.Log.Error("Import xatosi: " + e.Message); return 4; }
+        catch (Exception e) { svc.Log.Error("Import xatosi: " + ErrorText.Describe(e)); return 4; }
         finally
         {
             try
@@ -296,7 +296,7 @@ public static class Program
             JobRunner? runner = null;
             await RefreshYouTubeAsync(svc, () => runner ??= new JobRunner(svc.Pipeline()), ct);
         }
-        catch (Exception e) when (e is not OperationCanceledException) { svc.Log.Warn("YouTube holatini yengil yangilashda xato: " + e.Message); }
+        catch (Exception e) when (e is not OperationCanceledException) { svc.Log.Warn("YouTube holatini yengil yangilashda xato: " + ErrorText.Describe(e)); }
     }
 
     /// <summary>Resurs va hajm statistikasini bazaga yozadi (xato bo'lsa worker natijasiga ta'sir qilmaydi).</summary>
@@ -309,7 +309,7 @@ public static class Program
             svc.Store.SaveRunStats(svc.RunId, json);
             svc.Log.Info("Resurs va hajm statistikasi yozildi.");
         }
-        catch (Exception e) { svc.Log.Warn("Statistikani yozib bo'lmadi: " + e.Message); }
+        catch (Exception e) { svc.Log.Warn("Statistikani yozib bo'lmadi: " + ErrorText.Describe(e)); }
     }
 
     /// <summary>Kunlik ish tarmoq xatosida shu vaqt ichida qayta uriniladi (Task Scheduler ish limiti 10 soat).</summary>
@@ -383,7 +383,7 @@ public static class Program
             {
                 if (HasRemoteRequests(svc)) results.AddRange(await RunPublishNowAsync(svc, runner, ct));
             }
-            catch (Exception e) when (e is not OperationCanceledException) { svc.Log.Warn("Tanaffusda 'hozir chiqarish' tekshiruvi o'tmadi: " + e.Message); }
+            catch (Exception e) when (e is not OperationCanceledException) { svc.Log.Warn("Tanaffusda 'hozir chiqarish' tekshiruvi o'tmadi: " + ErrorText.Describe(e)); }
             var left = until - DateTimeOffset.UtcNow;
             if (left <= TimeSpan.Zero) return results;
             await Task.Delay(left < TimeSpan.FromMinutes(1) ? left : TimeSpan.FromMinutes(1), ct);
@@ -404,7 +404,7 @@ public static class Program
                 using (EnterScope(svc, account))
                     if (JobRunner.LocalUploadRequests(svc.Store).Count > 0) return true;
         }
-        catch (Exception e) when (e is not OperationCanceledException) { svc.Log.Warn("Mehmon hisoblari so'rovlari o'qilmadi: " + e.Message); }
+        catch (Exception e) when (e is not OperationCanceledException) { svc.Log.Warn("Mehmon hisoblari so'rovlari o'qilmadi: " + ErrorText.Describe(e)); }
         return false;
     }
 
@@ -423,7 +423,7 @@ public static class Program
                 using (EnterScope(svc, account))
                     list.AddRange(await runner.RunUploadRequestsAsync(svc.RunId, ct));
         }
-        catch (Exception e) when (e is not OperationCanceledException) { svc.Log.Warn("Mehmon hisoblari yuklash so'rovlari bajarilmadi: " + e.Message); }
+        catch (Exception e) when (e is not OperationCanceledException) { svc.Log.Warn("Mehmon hisoblari yuklash so'rovlari bajarilmadi: " + ErrorText.Describe(e)); }
         var (key, keyError) = svc.CheckGeminiKey();
         if (key == AppServices.GeminiKeyState.Unknown)
         {
@@ -491,15 +491,15 @@ public static class Program
     private static async Task RemoteAssetsAsync(AppServices svc, CancellationToken ct)
     {
         try { await Infrastructure.Templates.RemoteTemplateImporter.RunPendingAsync(svc, ct); }
-        catch (Exception e) when (e is not OperationCanceledException) { svc.Log.Warn("Botdagi shablonlar olinmadi: " + e.Message); }
+        catch (Exception e) when (e is not OperationCanceledException) { svc.Log.Warn("Botdagi shablonlar olinmadi: " + ErrorText.Describe(e)); }
         List<(Guid? Id, string Label)> scopes;
         try { scopes = AccountScopes(svc); }
-        catch (Exception e) when (e is not OperationCanceledException) { svc.Log.Warn("Mehmon hisoblari o'qilmadi: " + e.Message); scopes = new() { (null, "") }; }
+        catch (Exception e) when (e is not OperationCanceledException) { svc.Log.Warn("Mehmon hisoblari o'qilmadi: " + ErrorText.Describe(e)); scopes = new() { (null, "") }; }
         foreach (var (account, _) in scopes)
             using (EnterScope(svc, account))
             {
                 try { await Infrastructure.Voice.VoiceClonePrefetch.RunAsync(svc, ct); }
-                catch (Exception e) when (e is not OperationCanceledException) { svc.Log.Warn("Ovoz namunasi olinmadi: " + e.Message); }
+                catch (Exception e) when (e is not OperationCanceledException) { svc.Log.Warn("Ovoz namunasi olinmadi: " + ErrorText.Describe(e)); }
             }
     }
 
@@ -516,7 +516,7 @@ public static class Program
     {
         List<(Guid? Id, string Label)> scopes;
         try { scopes = AccountScopes(svc); }
-        catch (Exception e) when (e is not OperationCanceledException) { svc.Log.Warn("Mehmon hisoblari o'qilmadi: " + e.Message); scopes = new() { (null, "") }; }
+        catch (Exception e) when (e is not OperationCanceledException) { svc.Log.Warn("Mehmon hisoblari o'qilmadi: " + ErrorText.Describe(e)); scopes = new() { (null, "") }; }
         using var budget = CancellationTokenSource.CreateLinkedTokenSource(ct);
         budget.CancelAfter(TimeSpan.FromSeconds(90));
         foreach (var (account, _) in scopes)
@@ -525,7 +525,7 @@ public static class Program
             {
                 // O'chirilgan «Mening ovozim» namunasining shu kompyuterdagi nusxalari (kesh, VoiceStudio profili).
                 try { await Infrastructure.Voice.VoiceCloneCleanup.RunAsync(svc, ct); }
-                catch (Exception e) when (e is not OperationCanceledException) { svc.Log.Warn("Ovoz namunasi tozalanmadi: " + e.Message); }
+                catch (Exception e) when (e is not OperationCanceledException) { svc.Log.Warn("Ovoz namunasi tozalanmadi: " + ErrorText.Describe(e)); }
                 try
                 {
                     if (!svc.Uploader.IsConnected) continue;
@@ -533,10 +533,10 @@ public static class Program
                     foreach (var j in jobs)
                     {
                         try { await runner().RefreshYouTubeStatusAsync(j, new JobLog(j.Id, Path.Combine(svc.Paths.RecordsDir, $"job-{j.Id}"), svc.Store, svc.Log), budget.Token); runner().PurgeFinishedJob(j); }
-                        catch (Exception e) { svc.Log.Warn($"#{j.Id} YouTube holati yangilanmadi: {e.Message}"); }
+                        catch (Exception e) { svc.Log.Warn($"#{j.Id} YouTube holati yangilanmadi: {ErrorText.Describe(e)}"); }
                     }
                 }
-                catch (Exception e) when (e is not OperationCanceledException) { svc.Log.Warn("YouTube holati yangilanmadi: " + e.Message); }
+                catch (Exception e) when (e is not OperationCanceledException) { svc.Log.Warn("YouTube holati yangilanmadi: " + ErrorText.Describe(e)); }
             }
         }
     }
@@ -544,14 +544,14 @@ public static class Program
     /// <summary>Bot katalogi (ovozlar, shablonlar, standartlar) har hisob uchun: mehmonlar ham botda shu kompyuter ovozlari/shablonlarini tanlaydi.</summary>
     private static void PublishCatalogs(AppServices svc)
     {
-        try { svc.Settings.PublishCatalog(); } catch (Exception e) { svc.Log.Warn("Bot katalogi yuborilmadi: " + e.Message); }
+        try { svc.Settings.PublishCatalog(); } catch (Exception e) { svc.Log.Warn("Bot katalogi yuborilmadi: " + ErrorText.Describe(e)); }
         try
         {
             foreach (var (account, _) in AccountScopes(svc).Skip(1))
                 using (EnterScope(svc, account))
-                    try { svc.Settings.PublishCatalog(); } catch (Exception e) { svc.Log.Warn($"Mehmon hisobi katalogi yuborilmadi: {e.Message}"); }
+                    try { svc.Settings.PublishCatalog(); } catch (Exception e) { svc.Log.Warn($"Mehmon hisobi katalogi yuborilmadi: {ErrorText.Describe(e)}"); }
         }
-        catch (Exception e) { svc.Log.Warn("Mehmon hisoblari o'qilmadi: " + e.Message); }
+        catch (Exception e) { svc.Log.Warn("Mehmon hisoblari o'qilmadi: " + ErrorText.Describe(e)); }
     }
 
     /// <summary>
@@ -569,7 +569,7 @@ public static class Program
                 using (EnterScope(svc, account))
                 {
                     foreach (var j in svc.Store.ListByStatus(JobStatus.Scheduled, JobStatus.Published))
-                        try { runner.PurgeFinishedJob(j); } catch (Exception e) { svc.Log.Warn($"#{j.Id} tozalanmadi: {e.Message}"); }
+                        try { runner.PurgeFinishedJob(j); } catch (Exception e) { svc.Log.Warn($"#{j.Id} tozalanmadi: {ErrorText.Describe(e)}"); }
                     ids.UnionWith(svc.Store.ListByStatus(Enum.GetValues<JobStatus>()).Select(j => j.Id));
                 }
             var workRoot = svc.Settings.Load().Paths.WorkDir;
@@ -580,10 +580,10 @@ public static class Program
                 {
                     if (!long.TryParse(Path.GetFileName(dir)["job-".Length..], out var id) || ids.Contains(id)) continue;
                     try { Core.Files.PathGuard.SafeDeleteDirectory(root, dir); svc.Log.Info($"O'chirilgan mavzu #{id} papkasi tozalandi: {dir}"); }
-                    catch (Exception e) { svc.Log.Warn($"{dir} tozalanmadi: {e.Message}"); }
+                    catch (Exception e) { svc.Log.Warn($"{dir} tozalanmadi: {ErrorText.Describe(e)}"); }
                 }
             }
         }
-        catch (Exception e) { svc.Log.Warn("Uy tozalashda xato: " + e.Message); }
+        catch (Exception e) { svc.Log.Warn("Uy tozalashda xato: " + ErrorText.Describe(e)); }
     }
 }

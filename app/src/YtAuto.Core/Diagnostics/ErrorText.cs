@@ -7,7 +7,7 @@ namespace YtAuto.Core.Diagnostics;
 /// <summary>
 /// Server, baza va tarmoq xatolarini foydalanuvchi va log uchun tushunarli o'zbekcha xabarga aylantiradi.
 /// Masalan Npgsql'ning "Exception while reading from stream" o'rniga — "Baza (Supabase) javob bermadi: ...".
-/// Tanish bo'lmagan xatoda asl xabarning birinchi qatori qaytadi (ma'lumot yo'qolmaydi).
+/// Tanish bo'lmagan xatoda asl xabar o'zgarishsiz qaytadi (ma'lumot yo'qolmaydi).
 /// </summary>
 public static class ErrorText
 {
@@ -23,7 +23,7 @@ public static class ErrorText
         }
         if ((e is DbException || HasInner<DbException>(e)) && (e is IOException || HasInner<IOException>(e)))
             return $"Baza (Supabase) bilan aloqa uzildi — {Net}.";
-        return FirstLine(e.Message);
+        return e.Message.Trim();
     }
 
     /// <summary>
@@ -39,7 +39,7 @@ public static class ErrorText
                 case DbException db when db.SqlState is { } st: return st.StartsWith("08") || st.StartsWith("57P") || st == "53300" || st == "57014";
                 case DbException db when db.IsTransient: return true;
                 case SocketException or TimeoutException or IOException: return true;
-                case HttpRequestException h when h.StatusCode is null: return true;
+                case HttpRequestException h when h.StatusCode is null && h.InnerException is not null: return true;
                 case HttpRequestException h: return (int)h.StatusCode!.Value >= 500 || h.StatusCode == HttpStatusCode.TooManyRequests || h.StatusCode == HttpStatusCode.RequestTimeout;
                 case TaskCanceledException: return true; // HttpClient timeout
             }
@@ -59,10 +59,11 @@ public static class ErrorText
         DbException db when db.Message.Contains("reading from stream", StringComparison.OrdinalIgnoreCase)
             => $"Baza (Supabase) bilan aloqa uzildi — {Net}.",
         SocketException s => DescribeSocket(s),
-        HttpRequestException h when h.StatusCode is { } code => DescribeHttp((int)code),
+        // O'z xabari bor bo'lsa (masalan "unsplash 403") manba saqlanadi; standart "Response status code ..." matni almashtiriladi.
+        HttpRequestException h when h.StatusCode is { } code => h.Message.StartsWith("Response status code", StringComparison.Ordinal)
+            ? DescribeHttp((int)code) : $"{FirstLine(h.Message)}: {DescribeHttp((int)code)}",
         HttpRequestException h when h.HttpRequestError == HttpRequestError.NameResolutionError
             => "Server manzili topilmadi (DNS javob bermadi): internet ulanishini tekshiring.",
-        HttpRequestException h when h.InnerException is null => $"Serverga ulanib bo'lmadi — {Net}.",
         TaskCanceledException t when t.InnerException is TimeoutException || !t.CancellationToken.IsCancellationRequested
             => $"So'rov vaqti tugadi: server javob bermadi — {Net}.",
         TimeoutException => $"Vaqt tugadi: server javob bermadi — {Net}.",

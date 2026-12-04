@@ -61,10 +61,10 @@ public static class MossEngine
             }
             catch (Exception e) when (e is HttpRequestException or TimeoutException or System.Text.Json.JsonException && !ct.IsCancellationRequested)
             {
-                if (lastError is null) log.Warn($"{TtsVoices.DisplayName}: o'rnatish holati o'qilmadi, qayta urinilmoqda: {e.Message}", "Voice");
+                if (lastError is null) log.Warn($"{TtsVoices.DisplayName}: o'rnatish holati o'qilmadi, qayta urinilmoqda: {ErrorText.Describe(e)}", "Voice");
                 lastError = e;
                 if (DateTime.UtcNow - lastOk > PollGiveUp)
-                    throw new InvalidOperationException($"VoiceStudio {PollGiveUp.TotalMinutes:0} daqiqa javob bermadi ({TtsVoices.DisplayName} o'rnatilishi to'xtadi): {e.Message}", e);
+                    throw new InvalidOperationException($"VoiceStudio {PollGiveUp.TotalMinutes:0} daqiqa javob bermadi ({TtsVoices.DisplayName} o'rnatilishi to'xtadi): {ErrorText.Describe(e)}", e);
                 continue;
             }
             if (st?["installed"]?.GetValue<bool>() == true) { progress?.Report("O'rnatildi"); return; }
@@ -142,7 +142,7 @@ public static class MossEngine
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
-                log.Warn($"{TtsVoices.DisplayName}: VoiceStudio sidecar fayli tuzatilmadi ({file}): {e.Message}", "Voice");
+                log.Warn($"{TtsVoices.DisplayName}: VoiceStudio sidecar fayli tuzatilmadi ({file}): {ErrorText.Describe(e)}", "Voice");
             }
         }
         return runtimeChanged;

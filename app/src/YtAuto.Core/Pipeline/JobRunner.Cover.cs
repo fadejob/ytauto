@@ -29,7 +29,7 @@ public sealed partial class JobRunner
                 var html = await File.ReadAllTextAsync(c.CoverHtml, c.Ct).ConfigureAwait(false);
                 if (WithFilmHook(html) is { } fixedHtml) await File.WriteAllTextAsync(c.CoverHtml, fixedHtml, c.Ct).ConfigureAwait(false);
             }
-            catch (IOException e) { c.Log.Warn("cover.html o'qilmadi: " + e.Message, "Render"); }
+            catch (IOException e) { c.Log.Warn("cover.html o'qilmadi: " + ErrorText.Describe(e), "Render"); }
         }
         if (File.Exists(c.CoverHtml) && await TryLookCoverAsync(c, film, new[] { "cover.html", "0" }, "look-cover").ConfigureAwait(false))
         {
@@ -70,7 +70,7 @@ public sealed partial class JobRunner
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
-            c.Log.Warn($"Muqova chizilmadi ({string.Join(' ', args)}): {e.Message}", "Render");
+            c.Log.Warn($"Muqova chizilmadi ({string.Join(' ', args)}): {ErrorText.Describe(e)}", "Render");
             return false;
         }
     }
@@ -126,7 +126,7 @@ public sealed partial class JobRunner
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
-            c.Log.Warn($"Yuklangan muqova ishlatilmadi ({e.Message}) — muqova odatdagidek yaratiladi.", "Render");
+            c.Log.Warn($"Yuklangan muqova ishlatilmadi ({ErrorText.Describe(e)}) — muqova odatdagidek yaratiladi.", "Render");
             try { if (File.Exists(c.CoverJpg)) File.Delete(c.CoverJpg); } catch { }
             return false;
         }
@@ -152,7 +152,7 @@ public sealed partial class JobRunner
             {
                 if (attempt == 2 || e is PipelineException { Category: ErrorCategory.Configuration })
                 {
-                    c.Log.Warn($"Muqova YouTube'ga o'rnatilmadi: {e.Message}. Kanal telefon raqami bilan tasdiqlanmagan bo'lsa (youtube.com/verify) YouTube maxsus thumbnail qabul qilmaydi.", "Upload");
+                    c.Log.Warn($"Muqova YouTube'ga o'rnatilmadi: {ErrorText.Describe(e)}. Kanal telefon raqami bilan tasdiqlanmagan bo'lsa (youtube.com/verify) YouTube maxsus thumbnail qabul qilmaydi.", "Upload");
                     return;
                 }
                 await Task.Delay(TimeSpan.FromSeconds(20), c.Ct).ConfigureAwait(false);
@@ -170,6 +170,6 @@ public sealed partial class JobRunner
             await _x.Media.ExtractFrameAsync(c.FinalMp4, Math.Min(info.Duration * 0.3, Math.Max(0, info.Duration - 0.5)), c.CoverJpg, CoverWidth(c), c.Ct).ConfigureAwait(false);
             c.Log.Warn("Muqova tayyor videodan olindi (cover.html ham, loyiha kadri ham chiqmadi).", "Render");
         }
-        catch (Exception e) when (e is not OperationCanceledException) { c.Log.Warn($"Muqova yaratilmadi: {e.Message}", "Render"); }
+        catch (Exception e) when (e is not OperationCanceledException) { c.Log.Warn($"Muqova yaratilmadi: {ErrorText.Describe(e)}", "Render"); }
     }
 }

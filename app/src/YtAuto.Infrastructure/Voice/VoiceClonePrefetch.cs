@@ -57,7 +57,7 @@ public static class VoiceClonePrefetch
         catch (Exception e) when (e is not OperationCanceledException)
         {
             try { File.WriteAllText(failed, e.Message); } catch { }
-            svc.Log.Warn("Ovoz namunasi qo'shilmadi: " + e.Message);
+            svc.Log.Warn("Ovoz namunasi qo'shilmadi: " + ErrorText.Describe(e));
             Status("error", e.Message);
         }
     }

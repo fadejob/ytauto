@@ -57,7 +57,7 @@ public sealed partial class JobRunner
                 ChannelContext = c.S.ChannelContext?.ScriptBlock ?? "", WriteDescription = writeDesc, WriteTags = writeTags, PreviousProblems = problems,
             };
             var r = await Retry.TransientAsync(_ => writer.DraftAsync(req, c.Log, c.Ct), c.S.Limits.MaxTransientRetries,
-                (n, e) => c.Log.Warn($"Gemini (demo qoralama) vaqtinchalik xato ({n}): {e.Message}", "Script"), c.Ct).ConfigureAwait(false);
+                (n, e) => c.Log.Warn($"Gemini (demo qoralama) vaqtinchalik xato ({n}): {ErrorText.Describe(e)}", "Script"), c.Ct).ConfigureAwait(false);
             File.WriteAllText(Path.Combine(DemoDir(c), $"gemini_draft_{attempt}.json"), r.Raw, new UTF8Encoding(false));
             promptTokens += r.PromptTokens; outputTokens += r.OutputTokens; model = r.ModelUsed;
             draft = r.Value;
@@ -78,7 +78,7 @@ public sealed partial class JobRunner
         {
             var req = new DemoOptimizeRequest { Spec = spec, Draft = draft, Media = media.Items, Model = c.S.Gemini.Model, PreviousProblems = problems };
             var r = await Retry.TransientAsync(_ => writer.OptimizeAsync(req, c.Log, c.Ct), c.S.Limits.MaxTransientRetries,
-                (n, e) => c.Log.Warn($"Gemini (demo optimallashtirish) vaqtinchalik xato ({n}): {e.Message}", "Script"), c.Ct).ConfigureAwait(false);
+                (n, e) => c.Log.Warn($"Gemini (demo optimallashtirish) vaqtinchalik xato ({n}): {ErrorText.Describe(e)}", "Script"), c.Ct).ConfigureAwait(false);
             File.WriteAllText(Path.Combine(DemoDir(c), $"gemini_final_{attempt}.json"), r.Raw, new UTF8Encoding(false));
             promptTokens += r.PromptTokens; outputTokens += r.OutputTokens;
             var notes = new List<string>();
@@ -147,7 +147,7 @@ public sealed partial class JobRunner
             }
             var stem = Path.Combine(dir, $"{i + 1:00}");
             var local = await Retry.TransientAsync(_ => fetcher.FetchAsync(m, stem, c.Log, c.Ct), c.S.Limits.MaxTransientRetries,
-                (n, e) => c.Log.Warn($"Material {i + 1} ({m.Title}) yuklab olinmadi, qayta urinish ({n}): {e.Message}", "Script"), c.Ct, TimeSpan.FromSeconds(10)).ConfigureAwait(false);
+                (n, e) => c.Log.Warn($"Material {i + 1} ({m.Title}) yuklab olinmadi, qayta urinish ({n}): {ErrorText.Describe(e)}", "Script"), c.Ct, TimeSpan.FromSeconds(10)).ConfigureAwait(false);
             var info = await _x.Media.ProbeAsync(local, c.Ct).ConfigureAwait(false);
             if (!info.HasVideo || info.Width <= 0) throw PipelineException.Config("demo_media_bad", $"Material \"{m.Title}\" ({m.Id}) rasm yoki video sifatida o'qilmadi.");
             var item = new DemoLocalMedia
@@ -160,7 +160,7 @@ public sealed partial class JobRunner
             {
                 var p = Path.Combine(prevDir, $"{i + 1:00}_{k + 1}.jpg");
                 try { await _x.Media.ExtractFrameAsync(local, times[k], p, 1280, c.Ct).ConfigureAwait(false); }
-                catch (Exception e) when (e is not OperationCanceledException) { c.Log.Debug($"Kadr olinmadi ({m.Id} @ {times[k]:0.0}s): {e.Message}", "Script"); }
+                catch (Exception e) when (e is not OperationCanceledException) { c.Log.Debug($"Kadr olinmadi ({m.Id} @ {times[k]:0.0}s): {ErrorText.Describe(e)}", "Script"); }
                 if (File.Exists(p)) item.Previews.Add(Path.GetRelativePath(c.Dir, p).Replace('\\', '/'));
             }
             manifest.Items.Add(item);
@@ -279,13 +279,13 @@ public sealed partial class JobRunner
                 var cover = File.Exists(c.CoverJpg) ? c.CoverJpg : null;
                 var srt = File.Exists(c.VoiceSrt) ? c.VoiceSrt : c.Job.SubtitleArchivePath;
                 result = await Retry.TransientAsync(_ => _x.DemoResults.DeliverAsync(new VideoJobRef(c.Job.Id, c.Job.AudioDurationSec ?? 0), video, cover, srt, c.Log, c.Ct),
-                    c.S.Limits.MaxTransientRetries, (n, e) => c.Log.Warn($"Natijani serverga yuborish qayta urinish ({n}): {e.Message}", "Archive"), c.Ct, TimeSpan.FromSeconds(15)).ConfigureAwait(false);
+                    c.S.Limits.MaxTransientRetries, (n, e) => c.Log.Warn($"Natijani serverga yuborish qayta urinish ({n}): {ErrorText.Describe(e)}", "Archive"), c.Ct, TimeSpan.FromSeconds(15)).ConfigureAwait(false);
                 c.Log.Info($"Demo natijasi serverga yuborildi ({result.SizeBytes / 1048576.0:0.0} MB): MCP get_video_result havola beradi.", "Archive");
             }
             catch (Exception e) when (e is not OperationCanceledException)
             {
                 result = new DemoResult { Error = Shorten(e.Message, 400) };
-                c.Log.Warn($"Demo natijasini serverga yuborib bo'lmadi (video kompyuter arxivida bor): {e.Message}", "Archive");
+                c.Log.Warn($"Demo natijasini serverga yuborib bo'lmadi (video kompyuter arxivida bor): {ErrorText.Describe(e)}", "Archive");
             }
         }
         result.Sha256 ??= sha;

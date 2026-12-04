@@ -75,7 +75,7 @@ public static class MachineSetup
             catch (Exception e) when (e is not OperationCanceledException)
             {
                 failed++;
-                svc.Log.Warn($"Sozlash: {name} - {e.Message}");
+                svc.Log.Warn($"Sozlash: {name} - {ErrorText.Describe(e)}");
                 p.Report(new(key, StepState.Failed, e.Message));
             }
         }
@@ -141,7 +141,7 @@ public static class MachineSetup
             var remoteProfiles = (cfg?["voice"]?["profiles"] as JsonArray)?.Count ?? 0;
             if (remoteProfiles == 0 && s.VoiceProfiles.Count > 0) online.Settings.PushVoiceProfiles(s.VoiceProfiles);
         }
-        catch (Exception e) { online.Log.Warn("Ovoz profillari botga yozilmadi: " + e.Message); }
+        catch (Exception e) { online.Log.Warn("Ovoz profillari botga yozilmadi: " + ErrorText.Describe(e)); }
         Heartbeat.MachineBeat.Beat(online, appOpen: true);
         Heartbeat.ToolStatus.Publish(online);
         p.Report(new("publish", StepState.Done, "Ovoz profillari, shablonlar va kompyuter holati serverda."));

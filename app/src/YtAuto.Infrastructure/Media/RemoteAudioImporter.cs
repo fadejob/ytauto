@@ -26,7 +26,7 @@ public sealed class RemoteAudioImporter : IAudioImporter
         {
             HttpResponseMessage resp;
             try { resp = await _http.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false); }
-            catch (HttpRequestException e) { throw PipelineException.Transient("manual_audio_network", "Ovozni yuklab olishda tarmoq xatosi: " + e.Message); }
+            catch (HttpRequestException e) { throw PipelineException.Transient("manual_audio_network", "Ovozni yuklab olishda tarmoq xatosi: " + ErrorText.Describe(e)); }
             using (resp)
             {
                 var code = (int)resp.StatusCode;

@@ -42,7 +42,7 @@ public sealed partial class JobRunner
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
-            c.Log.Warn($"Fon musiqasini tayyorlab bo'lmadi, video musiqasiz davom etadi: {e.Message}", "Edit");
+            c.Log.Warn($"Fon musiqasini tayyorlab bo'lmadi, video musiqasiz davom etadi: {ErrorText.Describe(e)}", "Edit");
             TryDelete(record);
             return null;
         }

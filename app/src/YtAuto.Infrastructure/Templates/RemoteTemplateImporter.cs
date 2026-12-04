@@ -23,7 +23,7 @@ public static class RemoteTemplateImporter
             while (svc.Store.ClaimTemplateUpload(Environment.MachineName) is { } job)
                 await ImportOneAsync(svc, job, ct).ConfigureAwait(false);
         }
-        catch (Exception e) { svc.Log.Warn("Shablon yuklashda xato: " + e.Message); }
+        catch (Exception e) { svc.Log.Warn("Shablon yuklashda xato: " + ErrorText.Describe(e)); }
         finally { Interlocked.Exchange(ref _running, 0); }
     }
 
@@ -84,7 +84,7 @@ public static class RemoteTemplateImporter
         }
         catch (Exception e)
         {
-            svc.Log.Warn($"Shablon #{job.Id} o'rnatilmadi: {e.Message}");
+            svc.Log.Warn($"Shablon #{job.Id} o'rnatilmadi: {ErrorText.Describe(e)}");
             try { svc.Store.UpdateTemplateUpload(job.Id, "error", 0, e.Message.Length > 300 ? e.Message[..300] : e.Message); } catch { }
         }
         finally { try { if (Directory.Exists(tmp)) Directory.Delete(tmp, true); } catch { } }

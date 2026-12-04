@@ -63,11 +63,27 @@ public class ErrorTextTests
     }
 
     [Fact]
-    public void UnknownError_KeepsOriginalFirstLine()
+    public void UnknownError_KeepsOriginalMessage()
     {
-        var e = new InvalidOperationException("Shablon topilmadi\n   at Foo.Bar()");
-        Assert.Equal("Shablon topilmadi", ErrorText.Describe(e));
+        var e = new InvalidOperationException("Shablon topilmadi: ovoz.wav");
+        Assert.Equal("Shablon topilmadi: ovoz.wav", ErrorText.Describe(e));
         Assert.False(ErrorText.IsTransient(e));
+    }
+
+    [Fact]
+    public void HttpErrorWithOwnMessage_KeepsSource()
+    {
+        var e = new HttpRequestException("unsplash 403", null, HttpStatusCode.Forbidden);
+        var text = ErrorText.Describe(e);
+        Assert.StartsWith("unsplash 403:", text);
+        Assert.Contains("ruxsat bermadi", text);
+    }
+
+    [Fact]
+    public void HttpErrorWithoutInner_KeepsOriginalText()
+    {
+        var e = new HttpRequestException("VoiceStudio o'rnatish holatini qaytarmadi.");
+        Assert.Equal("VoiceStudio o'rnatish holatini qaytarmadi.", ErrorText.Describe(e));
     }
 
     [Fact]

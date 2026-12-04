@@ -39,7 +39,7 @@ public sealed class IntegrationChecker
                 var gb = _svc.Resources.FreeDiskGb(dir);
                 Add(new(name, gb < s.Limits.MinFreeDiskGb ? CheckLevel.Warning : CheckLevel.Ok, $"{dir} - yozish mumkin, bo'sh {gb:0.0} GB"));
             }
-            catch (Exception e) { Add(new(name, CheckLevel.Failed, $"{dir}: {e.Message}")); }
+            catch (Exception e) { Add(new(name, CheckLevel.Failed, $"{dir}: {ErrorText.Describe(e)}")); }
         }
         if (!string.IsNullOrWhiteSpace(s.Paths.WorkDir) && (PathGuard.IsUnder(s.Paths.WorkDir, s.Paths.VideoArchiveDir) || PathGuard.IsUnder(s.Paths.WorkDir, s.Paths.AudioArchiveDir)))
             Add(new("Papkalar", CheckLevel.Failed, "Arxiv vaqtinchalik ish papkasi ichida bo'lmasligi kerak."));

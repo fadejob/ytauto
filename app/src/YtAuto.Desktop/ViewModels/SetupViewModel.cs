@@ -131,7 +131,7 @@ public sealed partial class SetupViewModel : ObservableObject
             catch (Exception e)
             {
                 Apply(new("account", StepState.Failed, e.Message));
-                Fail("Hisob yaratilmadi: " + e.Message);
+                Fail("Hisob yaratilmadi: " + ErrorText.Describe(e));
                 return;
             }
             Apply(new("account", StepState.Done, $"Hisob: {acc.AccountId}"));
@@ -147,7 +147,7 @@ public sealed partial class SetupViewModel : ObservableObject
             catch (Exception e)
             {
                 foreach (var s in Steps.Where(s => s.Key is "publish" or "schedule" && s.State != StepState.Done)) { s.State = StepState.Failed; s.Detail = e.Message; }
-                Fail("Sozlash oxiriga yetmadi: " + e.Message + " — «Qayta urinish» ni bosing.");
+                Fail("Sozlash oxiriga yetmadi: " + ErrorText.Describe(e) + " — «Qayta urinish» ni bosing.");
                 return;
             }
 
@@ -156,7 +156,7 @@ public sealed partial class SetupViewModel : ObservableObject
                 : $"Hisob tayyor, lekin {failedTools} ta dastur o'rnatilmadi — bosh sahifada «Yetishmaganlarini o'rnatish» bilan qayta urinib ko'ring.";
             _done(online);
         }
-        catch (Exception e) { Fail("Kutilmagan xato: " + e.Message); }
+        catch (Exception e) { Fail("Kutilmagan xato: " + ErrorText.Describe(e)); }
         finally { Running = false; Indeterminate = false; ProgressText = ""; }
     }
 

@@ -98,7 +98,7 @@ DRAFT (JSON):
         var text = GeminiScriptGenerator.TextOf(json);
         DemoDraft draft;
         try { draft = JsonSerializer.Deserialize<DemoDraft>(text, DemoSpec.Json) ?? new DemoDraft(); }
-        catch (JsonException e) { throw PipelineException.Transient("gemini_bad_json", "Demo qoralama javobi JSON emas: " + e.Message); }
+        catch (JsonException e) { throw PipelineException.Transient("gemini_bad_json", "Demo qoralama javobi JSON emas: " + ErrorText.Describe(e)); }
         draft.Tags = r.WriteTags ? ScriptValidator.CleanTags(draft.Tags, DefaultPrompts.TagsPerVideo) : new();
         if (!r.WriteDescription) draft.YouTubeDescription = "";
         return Result(draft, text, json, r.Model);
@@ -117,7 +117,7 @@ DRAFT (JSON):
         var text = GeminiScriptGenerator.TextOf(json);
         List<DemoScene> scenes;
         try { scenes = JsonNode.Parse(text)?["scenes"]?.Deserialize<List<DemoScene>>(DemoSpec.Json) ?? new(); }
-        catch (JsonException e) { throw PipelineException.Transient("gemini_bad_json", "Demo matni javobi JSON emas: " + e.Message); }
+        catch (JsonException e) { throw PipelineException.Transient("gemini_bad_json", "Demo matni javobi JSON emas: " + ErrorText.Describe(e)); }
         return Result(scenes, text, json, r.Model);
     }
 

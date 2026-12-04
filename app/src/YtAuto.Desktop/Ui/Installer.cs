@@ -78,7 +78,7 @@ public static class Installer
         }
         catch (Exception e)
         {
-            MessageBox.Show("O'rnatib bo'lmadi: " + e.Message, "YtAuto — o'rnatish", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show("O'rnatib bo'lmadi: " + ErrorText.Describe(e), "YtAuto — o'rnatish", MessageBoxButton.OK, MessageBoxImage.Error);
             return true;
         }
     }

@@ -43,7 +43,7 @@ public sealed class BotDemoResultSink : IDemoResultSink
         req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", acc.Token);
         HttpResponseMessage resp;
         try { resp = await _http.SendAsync(req, ct).ConfigureAwait(false); }
-        catch (HttpRequestException e) { throw PipelineException.Transient("demo_result_network", "Bot bilan tarmoq xatosi: " + e.Message); }
+        catch (HttpRequestException e) { throw PipelineException.Transient("demo_result_network", "Bot bilan tarmoq xatosi: " + ErrorText.Describe(e)); }
         Prepared? prep;
         using (resp)
         {
@@ -78,7 +78,7 @@ public sealed class BotDemoResultSink : IDemoResultSink
         req.Headers.Add("x-upsert", "true");
         HttpResponseMessage resp;
         try { resp = await _http.SendAsync(req, ct).ConfigureAwait(false); }
-        catch (HttpRequestException e) { throw PipelineException.Transient("demo_result_network", "Storage'ga yuklashda tarmoq xatosi: " + e.Message); }
+        catch (HttpRequestException e) { throw PipelineException.Transient("demo_result_network", "Storage'ga yuklashda tarmoq xatosi: " + ErrorText.Describe(e)); }
         using (resp)
         {
             if (resp.IsSuccessStatusCode) return;

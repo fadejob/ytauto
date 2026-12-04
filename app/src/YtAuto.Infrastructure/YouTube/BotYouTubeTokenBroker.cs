@@ -39,7 +39,7 @@ public sealed class BotYouTubeTokenBroker
         cts.CancelAfter(TimeSpan.FromSeconds(45));
         HttpResponseMessage resp;
         try { resp = await _http.SendAsync(req, cts.Token).ConfigureAwait(false); }
-        catch (HttpRequestException e) { throw PipelineException.Transient("youtube_broker_network", "YouTube tokeni uchun bot bilan tarmoq xatosi: " + e.Message, e); }
+        catch (HttpRequestException e) { throw PipelineException.Transient("youtube_broker_network", "YouTube tokeni uchun bot bilan tarmoq xatosi: " + ErrorText.Describe(e), e); }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested) { throw PipelineException.Transient("youtube_broker_timeout", "Bot YouTube tokenini o'z vaqtida bermadi."); }
         using (resp)
         {

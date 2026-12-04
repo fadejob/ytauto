@@ -104,7 +104,7 @@ public static class AgentHost
         public async Task<int> RunAsync(CancellationToken ct)
         {
             RefreshGuests();
-            try { MediaRoots(); } catch (Exception e) { _svc.Log.Debug("Agent: media papkalari o'qilmadi: " + e.Message); }
+            try { MediaRoots(); } catch (Exception e) { _svc.Log.Debug("Agent: media papkalari o'qilmadi: " + ErrorText.Describe(e)); }
             var port = StartServer();
             using var udp = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
             var udpPort = ((IPEndPoint)udp.Client.LocalEndPoint!).Port;
@@ -248,13 +248,13 @@ public static class AgentHost
                 if (!ok && _schemaOk) _svc.Log.Warn("Agent: online baza sxemasi eski (v7 kerak) — tunnel manzili saqlanmadi. Botda «npm run db:migrate» bajaring.");
                 _schemaOk = ok;
             }
-            catch (Exception e) { _svc.Log.Debug("Agent: yurak urishi yozilmadi: " + e.Message); }
+            catch (Exception e) { _svc.Log.Debug("Agent: yurak urishi yozilmadi: " + ErrorText.Describe(e)); }
         }
 
         private void RefreshGuests()
         {
             try { _guests = Pg.HostedAccounts().Select(g => g.Id.ToString().ToLowerInvariant()).ToArray(); }
-            catch (Exception e) { _svc.Log.Debug("Agent: mehmon hisoblari o'qilmadi: " + e.Message); }
+            catch (Exception e) { _svc.Log.Debug("Agent: mehmon hisoblari o'qilmadi: " + ErrorText.Describe(e)); }
         }
 
         private void WriteState(int http, int udp)
@@ -266,7 +266,7 @@ public static class AgentHost
                 File.WriteAllText(tmp, JsonSerializer.Serialize(new { http, udp, pid = Environment.ProcessId, startedAt = _started }));
                 File.Move(tmp, AgentSignal.StateFile, true);
             }
-            catch (Exception e) { _svc.Log.Warn("Agent holat fayli yozilmadi: " + e.Message); }
+            catch (Exception e) { _svc.Log.Warn("Agent holat fayli yozilmadi: " + ErrorText.Describe(e)); }
         }
 
         // ------------------------------------------------------------------ uyg'otish → worker
@@ -308,7 +308,7 @@ public static class AgentHost
                 _lastSpawn = DateTime.UtcNow;
                 _svc.Log.Debug($"Agent: worker ishga tushirildi ({reason}), pid {p.Id}.");
             }
-            catch (Exception e) { _svc.Log.Warn("Agent: workerni ishga tushirib bo'lmadi: " + e.Message); }
+            catch (Exception e) { _svc.Log.Warn("Agent: workerni ishga tushirib bo'lmadi: " + ErrorText.Describe(e)); }
         }
 
         // ------------------------------------------------------------------ taymerlar
@@ -337,7 +337,7 @@ public static class AgentHost
                             Wake("pending-db");
                         }
                     }
-                    catch (Exception e) { _svc.Log.Debug("Agent: so'rovlar tekshirilmadi: " + e.Message); }
+                    catch (Exception e) { _svc.Log.Debug("Agent: so'rovlar tekshirilmadi: " + ErrorText.Describe(e)); }
                 }
                 // Uy ishlari (YouTube holati, shablonlar, jadval, dasturlar holati) - avvalgi --poll kabi, lekin 10 daqiqada bir.
                 if (!busy && now - _lastSpawn >= PollEvery) Wake("periodic");
@@ -396,7 +396,7 @@ public static class AgentHost
             if (account != _account && !_guests.Contains(account)) return;
             AgentJobInfo? j;
             try { using (Pg.UseScope(scope)) j = _svc.Store.JobLive(jobId); }
-            catch (Exception e) { _svc.Log.Debug($"Agent: #{jobId} holati o'qilmadi: " + e.Message); return; }
+            catch (Exception e) { _svc.Log.Debug($"Agent: #{jobId} holati o'qilmadi: " + ErrorText.Describe(e)); return; }
             if (j is null) return;
             var stage = j.RunningStage ?? j.DoneStage;
             if (j.Claimed)

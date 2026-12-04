@@ -38,7 +38,7 @@ public sealed partial class JobRunner
                 results.Add(r);
                 _x.RunLog.Info($"#{id}: yuklash so'rovi natijasi {r.Outcome}{(r.Message is null ? "" : " — " + r.Message)}.");
             }
-            catch (InvalidOperationException e) { _x.RunLog.Warn($"#{id}: yuklash so'rovi hozir bajarilmadi: {e.Message}"); }
+            catch (InvalidOperationException e) { _x.RunLog.Warn($"#{id}: yuklash so'rovi hozir bajarilmadi: {ErrorText.Describe(e)}"); }
         }
         return results;
     }
@@ -83,12 +83,12 @@ public sealed partial class JobRunner
             job.Status = JobStatus.NeedsAttention;
             job.AttentionReason = "YouTube'ga yuklash muvaffaqiyatsiz: " + job.LastErrorMessage + " — 'Tayyor videoni YouTube'ga yuklash'ni qayta bosing.";
             _x.Store.Update(job);
-            log.Error($"Tayyor videoni yuklash xatosi [{job.LastErrorCode}]: {ex.Message}", "Upload");
+            log.Error($"Tayyor videoni yuklash xatosi [{job.LastErrorCode}]: {ErrorText.Describe(ex)}", "Upload");
             summary.Outcome = RunOutcome.NeedsAttention; summary.ErrorCode = job.LastErrorCode; summary.Message = ex.Message;
         }
         finally
         {
-            try { PurgeFinishedJob(job); } catch (Exception e) { _x.RunLog.Warn($"#{job.Id}: tozalashda xato: {e.Message}"); }
+            try { PurgeFinishedJob(job); } catch (Exception e) { _x.RunLog.Warn($"#{job.Id}: tozalashda xato: {ErrorText.Describe(e)}"); }
             _x.Store.ReleaseClaim(jobId, runId);
             summary.Elapsed = sw.Elapsed;
         }

@@ -95,7 +95,7 @@ public sealed partial class TunnelSupervisor
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { return; }
             catch (Exception e)
             {
-                Error = "cloudflared o'rnatilmadi: " + e.Message;
+                Error = "cloudflared o'rnatilmadi: " + ErrorText.Describe(e);
                 _log.Warn(Error + $" — {backoff.TotalSeconds:0} s dan keyin qayta uriniladi.");
                 await Delay(backoff, ct);
                 backoff = Next(backoff);
@@ -105,7 +105,7 @@ public sealed partial class TunnelSupervisor
             var started = DateTime.UtcNow;
             try { await RunOnceAsync(exe, ct); }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
-            catch (Exception e) { Error = e.Message; _log.Warn("Tunnel xatosi: " + e.Message); }
+            catch (Exception e) { Error = e.Message; _log.Warn("Tunnel xatosi: " + ErrorText.Describe(e)); }
             SetUrl(null);
             if (ct.IsCancellationRequested) return;
             // 2 daqiqadan ko'p ishlagan bo'lsa (masalan internet uzilib qolgan) - 3 s da; tez-tez yiqilsa - tobora kechroq.
@@ -129,7 +129,7 @@ public sealed partial class TunnelSupervisor
             psi.ArgumentList.Add(a);
         using var p = Process.Start(psi) ?? throw new InvalidOperationException("cloudflared ishga tushmadi.");
         try { p.PriorityClass = ProcessPriorityClass.BelowNormal; } catch { }
-        try { _job ??= new Processes.JobObject("YtAuto.Agent.Tunnel"); _job.Assign(p.Handle); } catch (Exception e) { _log.Debug("cloudflared Job Object'ga qo'shilmadi: " + e.Message); }
+        try { _job ??= new Processes.JobObject("YtAuto.Agent.Tunnel"); _job.Assign(p.Handle); } catch (Exception e) { _log.Debug("cloudflared Job Object'ga qo'shilmadi: " + ErrorText.Describe(e)); }
         _log.Info($"cloudflared ishga tushdi (pid {p.Id}), lokal port {_port}.");
 
         var urlFound = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -197,7 +197,7 @@ public sealed partial class TunnelSupervisor
     {
         if (Url == url) return;
         Url = url;
-        try { _onUrl(url); } catch (Exception e) { _log.Warn("Tunnel manzilini e'lon qilib bo'lmadi: " + e.Message); }
+        try { _onUrl(url); } catch (Exception e) { _log.Warn("Tunnel manzilini e'lon qilib bo'lmadi: " + ErrorText.Describe(e)); }
     }
 
     private static int SafeExit(Process p) { try { return p.ExitCode; } catch { return -1; } }

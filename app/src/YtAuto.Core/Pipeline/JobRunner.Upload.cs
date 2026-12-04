@@ -100,7 +100,7 @@ public sealed partial class JobRunner
                 if (st != JobStatus.Processing) return;
             }
             catch (OperationCanceledException) { throw; }
-            catch (Exception e) { c.Log.Warn($"YouTube holatini tekshirib bo'lmadi: {e.Message}", "Upload"); }
+            catch (Exception e) { c.Log.Warn($"YouTube holatini tekshirib bo'lmadi: {ErrorText.Describe(e)}", "Upload"); }
             if (_x.Clock.UtcNow >= until) { c.Log.Info("YouTube hali qayta ishlamoqda: holat Processing qoldi (bu yangi upload uchun sabab emas).", "Upload"); return; }
             await Task.Delay(TimeSpan.FromSeconds(30), c.Ct).ConfigureAwait(false);
         }
@@ -150,7 +150,7 @@ public sealed partial class JobRunner
         if (before != JobStatus.Published && fresh.Status == JobStatus.Published && _x.OnPublished is { } onPublished)
         {
             try { onPublished(fresh); }
-            catch (Exception e) { log.Warn("Kanal kontekstini yangilash belgisi qo'yilmadi: " + e.Message, "YouTube"); }
+            catch (Exception e) { log.Warn("Kanal kontekstini yangilash belgisi qo'yilmadi: " + ErrorText.Describe(e), "YouTube"); }
         }
         if (fresh.Status is JobStatus.Scheduled or JobStatus.Published) CleanupWorkDir(fresh, log);
         return fresh.Status;
@@ -189,7 +189,7 @@ public sealed partial class JobRunner
             _x.Store.Update(job);
             log.Info($"Vaqtinchalik jobs papkasi tozalandi: {job.WorkDir} (arxiv va loglar saqlanadi).");
         }
-        catch (Exception e) { log.Warn($"Tozalashda xato: {e.Message}"); }
+        catch (Exception e) { log.Warn($"Tozalashda xato: {ErrorText.Describe(e)}"); }
     }
 
     /// <summary>Arxivda video yonida turadigan, ish tugagach o'chiriladigan qo'shimcha fayllar.</summary>
@@ -212,7 +212,7 @@ public sealed partial class JobRunner
             if (string.IsNullOrEmpty(f) || !File.Exists(f) || string.Equals(f, job.VideoArchivePath, StringComparison.OrdinalIgnoreCase)
                 || string.Equals(f, job.AudioArchivePath, StringComparison.OrdinalIgnoreCase)) continue;
             try { File.Delete(f); removed.Add(Path.GetFileName(f)); }
-            catch (Exception e) { _x.RunLog.Warn($"#{job.Id}: {f} o'chirilmadi: {e.Message}"); }
+            catch (Exception e) { _x.RunLog.Warn($"#{job.Id}: {f} o'chirilmadi: {ErrorText.Describe(e)}"); }
         }
         var rec = Path.Combine(_x.Paths.RecordsDir, $"job-{job.Id}");
         if (Directory.Exists(rec))
@@ -221,7 +221,7 @@ public sealed partial class JobRunner
             // nimadir o'chirilganda yoziladi, aks holda har tekshiruvda (10 daqiqada) takrorlanardi.
             var empty = !Directory.EnumerateFileSystemEntries(rec).Any();
             try { PathGuard.SafeDeleteDirectory(_x.Paths.RecordsDir, rec); if (!empty) removed.Add($"records\\job-{job.Id}"); }
-            catch (Exception e) { _x.RunLog.Warn($"#{job.Id}: {rec} o'chirilmadi: {e.Message}"); }
+            catch (Exception e) { _x.RunLog.Warn($"#{job.Id}: {rec} o'chirilmadi: {ErrorText.Describe(e)}"); }
         }
         if (job.SubtitleArchivePath is not null || job.ThumbnailPath is not null)
         {

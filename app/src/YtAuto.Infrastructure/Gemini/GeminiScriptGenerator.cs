@@ -77,7 +77,7 @@ public sealed class GeminiScriptGenerator : IScriptGenerator
             catch (PipelineException e) when (e.Category == ErrorCategory.Transient) { throw; }
             catch (Exception e)
             {
-                log.Warn($"Grounding (Google Search) ishlamadi, fakt varag'isiz davom etiladi; manbalar tasdiqlanmagan hisoblanadi: {e.Message}", "Script");
+                log.Warn($"Grounding (Google Search) ishlamadi, fakt varag'isiz davom etiladi; manbalar tasdiqlanmagan hisoblanadi: {ErrorText.Describe(e)}", "Script");
             }
         }
         else if (req.Notes.Contains("[FACT SHEET FROM PREVIOUS STEP]")) factSheet = "(see notes)";
@@ -103,7 +103,7 @@ public sealed class GeminiScriptGenerator : IScriptGenerator
         var text = ExtractText(json);
         VideoScript script;
         try { script = VideoScript.FromJson(text); }
-        catch (Exception e) { throw PipelineException.Transient("gemini_bad_json", $"Gemini javobi JSON schema'ga mos emas: {e.Message}"); }
+        catch (Exception e) { throw PipelineException.Transient("gemini_bad_json", $"Gemini javobi JSON schema'ga mos emas: {ErrorText.Describe(e)}"); }
         script.GroundedSources = grounded;
         script.FactSheet = factSheet;
         var usage = json["usageMetadata"];
@@ -175,7 +175,7 @@ SPOKEN TEXT:
                 Tags = req.WriteTags ? ScriptValidator.CleanTags((n?["tags"] as JsonArray)?.Select(t => t?.GetValue<string>() ?? ""), DefaultPrompts.TagsPerVideo) : new(),
             };
         }
-        catch (Exception e) when (e is JsonException or InvalidOperationException) { throw PipelineException.Transient("gemini_bad_json", "Tavsif/tag javobi JSON emas: " + e.Message); }
+        catch (Exception e) when (e is JsonException or InvalidOperationException) { throw PipelineException.Transient("gemini_bad_json", "Tavsif/tag javobi JSON emas: " + ErrorText.Describe(e)); }
     }
 
     private async Task<(string, List<SourceRef>)> FactSheetAsync(List<string> keys, IReadOnlyList<string> models, ScriptRequest req, IJobLog log, CancellationToken ct)
@@ -394,12 +394,12 @@ SPOKEN TEXT:
                 {
                     lastOther = e; failedModels.Add(model);
                     Router.MarkUnsupported(model, task);
-                    log?.Warn($"Gemini {display} bu so'rovni qabul qilmadi ({e.Message}); keyingi model sinaladi.", "Script");
+                    log?.Warn($"Gemini {display} bu so'rovni qabul qilmadi ({ErrorText.Describe(e)}); keyingi model sinaladi.", "Script");
                 }
                 catch (PipelineException e) when (e.Code is "gemini_server" or "gemini_timeout" or "gemini_network" or "gemini_empty")
                 {
                     lastOther = e; failedModels.Add(model);
-                    log?.Warn($"Gemini {display} hozir javob bermayapti ({e.Message}); keyingi model sinaladi.", "Script");
+                    log?.Warn($"Gemini {display} hozir javob bermayapti ({ErrorText.Describe(e)}); keyingi model sinaladi.", "Script");
                 }
             }
             var next = Enumerable.Range(1, keys.Count - 1).Select(d => (idx + d) % keys.Count).FirstOrDefault(k => !badKeys.Contains(k), -1);
@@ -433,7 +433,7 @@ SPOKEN TEXT:
                 if (list.Count > 0) { Router.SetCatalog(list); return; }
             }
             catch (Exception e) when (e is not OperationCanceledException || !ct.IsCancellationRequested)
-            { log?.Debug("Gemini models ro'yxati olinmadi: " + e.Message, "Script"); }
+            { log?.Debug("Gemini models ro'yxati olinmadi: " + ErrorText.Describe(e), "Script"); }
         }
     }
 
@@ -474,7 +474,7 @@ SPOKEN TEXT:
         HttpResponseMessage resp;
         try { resp = await _http.SendAsync(msg, cts.Token).ConfigureAwait(false); }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested) { throw PipelineException.Transient("gemini_timeout", $"Gemini {timeout.TotalSeconds:0}s ichida javob bermadi."); }
-        catch (HttpRequestException e) { throw PipelineException.Transient("gemini_network", $"Gemini bilan tarmoq xatosi: {e.Message}", e); }
+        catch (HttpRequestException e) { throw PipelineException.Transient("gemini_network", $"Gemini bilan tarmoq xatosi: {ErrorText.Describe(e)}", e); }
         using (resp)
         {
             var raw = await resp.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
@@ -560,7 +560,7 @@ SPOKEN TEXT:
                 working++; catalog ??= list;
             }
             catch (Exception e) when (e is not OperationCanceledException || !ct.IsCancellationRequested)
-            { problems.Add((keys.Count > 1 ? $"{i + 1}-kalit: " : "") + (e is PipelineException ? e.Message : "Gemini'ga ulanib bo'lmadi: " + e.Message)); }
+            { problems.Add((keys.Count > 1 ? $"{i + 1}-kalit: " : "") + (e is PipelineException ? e.Message : "Gemini'ga ulanib bo'lmadi: " + ErrorText.Describe(e))); }
         }
         if (working == 0 || catalog is null) return (false, string.Join(" | ", problems), new());
         Router.SetCatalog(catalog);

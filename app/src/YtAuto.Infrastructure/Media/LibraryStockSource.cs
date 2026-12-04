@@ -61,7 +61,7 @@ public sealed class LibraryStockSource : IStockMediaSource
             catch (AssetLibraryUnavailableException) { throw; }
             catch (Exception e) when (e is not OperationCanceledException)
             {
-                scene.Notes.Add("kutubxona qidiruvi xato: " + e.Message);
+                scene.Notes.Add("kutubxona qidiruvi xato: " + ErrorText.Describe(e));
                 continue;
             }
             var dir = Path.Combine(workDir, req.Id);
@@ -81,7 +81,7 @@ public sealed class LibraryStockSource : IStockMediaSource
                 catch (Exception e) when (e is not OperationCanceledException)
                 {
                     try { File.Delete(path); } catch { }
-                    scene.Notes.Add($"#{h.Id} yuklanmadi: {e.Message}");
+                    scene.Notes.Add($"#{h.Id} yuklanmadi: {ErrorText.Describe(e)}");
                     continue;
                 }
                 used.Add(h.Id);

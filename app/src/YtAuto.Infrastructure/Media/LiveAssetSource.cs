@@ -167,7 +167,7 @@ public sealed class LiveAssetSource : IStockMediaSource, IMaxModels
                     {
                         lock (gate)
                         {
-                            scene.Notes.Add($"{p.Name}: {e.Message}");
+                            scene.Notes.Add($"{p.Name}: {ErrorText.Describe(e)}");
                             errors[p.Name] = errors.TryGetValue(p.Name, out var x) ? (x.Count + 1, x.First) : (1, e.Message);
                         }
                         continue;

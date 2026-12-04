@@ -93,7 +93,7 @@ public sealed class AppServices
                     if (Store.InGuestScope) snap.Models = new();
                     Store.SetSetting(GeminiUsageKey, System.Text.Json.JsonSerializer.Serialize(snap, GeminiUsageJson));
                 }
-                catch (Exception e) { Log.Debug("Gemini sarfi botga yozilmadi: " + e.Message); }
+                catch (Exception e) { Log.Debug("Gemini sarfi botga yozilmadi: " + ErrorText.Describe(e)); }
             },
         };
         // Ma'lum sirlarni log redaktoriga oldindan ro'yxatga olamiz.

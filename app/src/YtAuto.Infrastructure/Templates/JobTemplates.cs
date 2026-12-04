@@ -37,6 +37,6 @@ public static class JobTemplates
                 svc.Log.Info($"{added} ta tayyor video shablon sifatida saqlandi (nusxalanmadi, yuklanmadi).");
             }
         }
-        catch (Exception e) { svc.Log.Warn("Tayyor videolarni shablonga qo'shib bo'lmadi: " + e.Message); }
+        catch (Exception e) { svc.Log.Warn("Tayyor videolarni shablonga qo'shib bo'lmadi: " + ErrorText.Describe(e)); }
     }
 }

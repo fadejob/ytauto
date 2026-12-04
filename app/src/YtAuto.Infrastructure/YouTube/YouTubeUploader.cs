@@ -44,7 +44,7 @@ public sealed class YouTubeUploader : IVideoUploader
             if (auth) req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", await _auth.GetAccessTokenAsync(ct, forceRefresh: attempt > 0).ConfigureAwait(false));
             HttpResponseMessage resp;
             try { resp = await _http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false); }
-            catch (HttpRequestException e) { throw PipelineException.Transient("youtube_network", $"YouTube bilan tarmoq xatosi: {e.Message}", e); }
+            catch (HttpRequestException e) { throw PipelineException.Transient("youtube_network", $"YouTube bilan tarmoq xatosi: {ErrorText.Describe(e)}", e); }
             catch (TaskCanceledException e) when (!ct.IsCancellationRequested) { throw PipelineException.Transient("youtube_timeout", "YouTube javob bermadi (timeout).", e); }
             if (resp.StatusCode == HttpStatusCode.Unauthorized && attempt == 0 && auth) { resp.Dispose(); continue; }
             return resp;
@@ -148,7 +148,7 @@ public sealed class YouTubeUploader : IVideoUploader
             {
                 failures++;
                 var wait = TimeSpan.FromSeconds(Math.Min(120, 5 * Math.Pow(2, failures - 1)));
-                log.Warn($"Upload uzildi ({e.Message}); {wait.TotalSeconds:0}s dan keyin sessiya holati so'raladi ({failures}/8).", "Upload");
+                log.Warn($"Upload uzildi ({ErrorText.Describe(e)}); {wait.TotalSeconds:0}s dan keyin sessiya holati so'raladi ({failures}/8).", "Upload");
                 await Task.Delay(wait, ct).ConfigureAwait(false);
                 var q = await QueryAsync(session, total, ct).ConfigureAwait(false);
                 if (q.VideoId is not null) { state.SaveVideoId(q.VideoId); return q.VideoId; }

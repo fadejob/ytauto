@@ -60,7 +60,7 @@ public sealed partial class JobRunner
             var p = Path.Combine(cacheDir, $"frame_{i + 1:00}.jpg");
             if (!File.Exists(p))
                 try { await _x.Media.ExtractFrameAsync(refMp4, info.Duration * StyleFractions[i], p, 1280, c.Ct).ConfigureAwait(false); }
-                catch (Exception e) when (e is not OperationCanceledException) { c.Log.Debug($"Shablon kadri olinmadi ({StyleFractions[i]:P0}): {e.Message}", "Edit"); }
+                catch (Exception e) when (e is not OperationCanceledException) { c.Log.Debug($"Shablon kadri olinmadi ({StyleFractions[i]:P0}): {ErrorText.Describe(e)}", "Edit"); }
             if (File.Exists(p)) cached.Add(p);
         }
 
@@ -76,7 +76,7 @@ public sealed partial class JobRunner
             }
             catch (Exception e) when (e is not OperationCanceledException)
             {
-                c.Log.Warn($"Shablon uslubini tahlil qilib bo'lmadi, faqat kadrlar beriladi: {e.Message}", "Edit");
+                c.Log.Warn($"Shablon uslubini tahlil qilib bo'lmadi, faqat kadrlar beriladi: {ErrorText.Describe(e)}", "Edit");
                 guide = "";
             }
         }
@@ -119,7 +119,7 @@ public sealed partial class JobRunner
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
-            c.Log.Debug($"Shablon tempi o'lchanmadi: {e.Message}", "Edit");
+            c.Log.Debug($"Shablon tempi o'lchanmadi: {ErrorText.Describe(e)}", "Edit");
             return null;
         }
     }
@@ -156,7 +156,7 @@ public sealed partial class JobRunner
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
-            c.Log.Warn($"Shablon harakatini tahlil qilib bo'lmadi, faqat kadrlar va uslub qo'llanmasi beriladi: {e.Message}", "Edit");
+            c.Log.Warn($"Shablon harakatini tahlil qilib bo'lmadi, faqat kadrlar va uslub qo'llanmasi beriladi: {ErrorText.Describe(e)}", "Edit");
             return "";
         }
         finally
@@ -269,7 +269,7 @@ public sealed partial class JobRunner
             }
             catch (Exception e) when (e is not OperationCanceledException)
             {
-                c.Log.Warn($"Real rasmlarni tayyorlab bo'lmadi, video chizilgan grafika bilan davom etadi: {e.Message}", "Media");
+                c.Log.Warn($"Real rasmlarni tayyorlab bo'lmadi, video chizilgan grafika bilan davom etadi: {ErrorText.Describe(e)}", "Media");
                 return new(null, null, pace);
             }
         }
@@ -311,7 +311,7 @@ public sealed partial class JobRunner
             {
                 try { raw = await _x.Library!.FetchAsync(reqs, Path.Combine(stockDir, "library"), options, c.Log, c.Ct).ConfigureAwait(false); }
                 catch (AssetLibraryUnavailableException e) { c.Log.Warn(e.Message + " Sahnalar stok qidiruvdan olinadi.", "Media"); raw = new StockCandidates(); }
-                catch (Exception e) when (e is not OperationCanceledException) { c.Log.Warn($"Kutubxona ishlamadi, stok qidiruvga o'tildi: {e.Message}", "Media"); raw = new StockCandidates(); }
+                catch (Exception e) when (e is not OperationCanceledException) { c.Log.Warn($"Kutubxona ishlamadi, stok qidiruvga o'tildi: {ErrorText.Describe(e)}", "Media"); raw = new StockCandidates(); }
             }
             foreach (var r in reqs)
                 if (raw.Scenes.All(s => s.Id != r.Id)) raw.Scenes.Add(new StockScene { Id = r.Id, Query = r.Query, Purpose = r.Purpose, At = r.At, SceneType = SceneTypes.Normalize(r.SceneType), Elements = r.Elements });
@@ -330,7 +330,7 @@ public sealed partial class JobRunner
                         target.Notes.AddRange(s.Notes);
                     }
                 }
-                catch (Exception e) when (e is not OperationCanceledException) { c.Log.Warn($"Jonli manbalar ishlamadi, stok qidiruvga o'tildi: {e.Message}", "Media"); }
+                catch (Exception e) when (e is not OperationCanceledException) { c.Log.Warn($"Jonli manbalar ishlamadi, stok qidiruvga o'tildi: {ErrorText.Describe(e)}", "Media"); }
             }
             // 2) Kutubxonada yetarli bo'lmagan sahnalar (kerakli elementdan kam nomzod) - OpenFilm stok (Pexels/Pixabay, video parchalar ham).
             var gaps = reqs.Where(r => raw.Scenes.First(s => s.Id == r.Id).Candidates.Count < Math.Max(1, r.Elements)).ToList();
@@ -368,7 +368,7 @@ public sealed partial class JobRunner
                     var video = x.Type == StockTypes.Video;
                     MediaInfo info;
                     try { info = await _x.Media.ProbeAsync(x.File, c.Ct).ConfigureAwait(false); }
-                    catch (Exception e) when (e is not OperationCanceledException) { scene.Notes.Add($"{Path.GetFileName(x.File)} o'qilmadi: {e.Message}"); continue; }
+                    catch (Exception e) when (e is not OperationCanceledException) { scene.Notes.Add($"{Path.GetFileName(x.File)} o'qilmadi: {ErrorText.Describe(e)}"); continue; }
                     if (!info.HasVideo || (video && info.Duration < 1)) { scene.Notes.Add($"{Path.GetFileName(x.File)}: rasm/video oqimi yo'q"); continue; }
                     if (info.Width > 0) { x.Width = info.Width; x.Height = info.Height; }
                     // Fotosurat kadrning katta qismini egallaydi: kichigi (ikon/cutout emas) olinmaydi.
@@ -387,7 +387,7 @@ public sealed partial class JobRunner
                 if (kept.Count > 0)
                 {
                     try { scene.Sheet = await MakeStockSheetAsync(c, scene, stockDir).ConfigureAwait(false); }
-                    catch (Exception e) when (e is not OperationCanceledException) { c.Log.Warn($"Stok {scene.Id}: kontakt varaq yasalmadi ({e.Message}); Claude fayllarni o'zi ochadi.", "Media"); }
+                    catch (Exception e) when (e is not OperationCanceledException) { c.Log.Warn($"Stok {scene.Id}: kontakt varaq yasalmadi ({ErrorText.Describe(e)}); Claude fayllarni o'zi ochadi.", "Media"); }
                 }
             }
             // Asl yuklamalar endi sahna papkalarida: ikki nusxa disk egallamasin (loglar qoladi).
@@ -399,7 +399,7 @@ public sealed partial class JobRunner
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
-            c.Log.Warn($"OpenFilm stok qidiruvi ishlamadi, fotolar ochiq manbalardan olinadi: {e.Message}", "Media");
+            c.Log.Warn($"OpenFilm stok qidiruvi ishlamadi, fotolar ochiq manbalardan olinadi: {ErrorText.Describe(e)}", "Media");
             return null;
         }
     }
@@ -567,14 +567,14 @@ public sealed partial class JobRunner
             Directory.CreateDirectory(StockCacheDir(c));
             File.WriteAllText(LibraryCreditsPath(c), string.Join("\n", lines), new UTF8Encoding(false));
         }
-        catch (Exception e) { c.Log.Debug("Kutubxona mualliflari yozilmadi: " + e.Message, "Edit"); }
+        catch (Exception e) { c.Log.Debug("Kutubxona mualliflari yozilmadi: " + ErrorText.Describe(e), "Edit"); }
         if (lib.Count == 0 || _x.AssetCatalog is null) return;
         try
         {
             await _x.AssetCatalog.RecordUsageAsync(lib.Select(x => x.AssetId).ToList(), c.Job.ChannelId ?? "", c.Job.Id, c.Ct).ConfigureAwait(false);
             c.Log.Info($"Kutubxonadan {lib.Count} ta rasm ishlatildi ({lib.Count(x => x.HasAlpha)} tasi shaffof cutout/render).", "Edit");
         }
-        catch (Exception e) when (e is not OperationCanceledException) { c.Log.Warn("Kutubxona rasmlaridan foydalanish yozilmadi: " + e.Message, "Edit"); }
+        catch (Exception e) when (e is not OperationCanceledException) { c.Log.Warn("Kutubxona rasmlaridan foydalanish yozilmadi: " + ErrorText.Describe(e), "Edit"); }
     }
 
     /// <summary>YouTube tavsifi uchun: CC BY rasmlar mualliflari - ochiq manbalar va kutubxona (bo'lmasa "").</summary>
@@ -631,7 +631,7 @@ public sealed partial class JobRunner
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
-            c.Log.Warn("Shablonga moslik tekshiruvi o'tkazib yuborildi: " + e.Message, "Validate");
+            c.Log.Warn("Shablonga moslik tekshiruvi o'tkazib yuborildi: " + ErrorText.Describe(e), "Validate");
         }
     }
 }

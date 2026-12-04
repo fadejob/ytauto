@@ -122,7 +122,7 @@ Output only the markdown document.
         try { json = await CallAsync(Parts(true), Config(true), log, ct, GeminiTask.VideoLowRes).ConfigureAwait(false); }
         catch (PipelineException e) when (e.Code == "gemini_request")
         {
-            log.Warn($"Gemini video sozlamalarini (fps, past o'lcham) qabul qilmadi, standart rejimda qayta so'raladi: {e.Message}", "Edit");
+            log.Warn($"Gemini video sozlamalarini (fps, past o'lcham) qabul qilmadi, standart rejimda qayta so'raladi: {ErrorText.Describe(e)}", "Edit");
             json = await CallAsync(Parts(false), Config(false), log, ct, GeminiTask.Video).ConfigureAwait(false);
         }
         var text = GeminiScriptGenerator.TextOf(json).Trim();
@@ -188,7 +188,7 @@ NARRATION:
         var json = await CallAsync(new JsonArray(new JsonObject { ["text"] = prompt }),
             new JsonObject { ["temperature"] = 0.2, ["maxOutputTokens"] = 4096, ["responseMimeType"] = "application/json", ["responseSchema"] = schema }, log, ct, GeminiTask.Light).ConfigureAwait(false);
         try { return (JsonSerializer.Deserialize<MediaPlan>(GeminiScriptGenerator.TextOf(json)) ?? new()).Clean(maxItems); }
-        catch (JsonException e) { throw PipelineException.Transient("gemini_bad_json", "Rasm rejasi JSON emas: " + e.Message); }
+        catch (JsonException e) { throw PipelineException.Transient("gemini_bad_json", "Rasm rejasi JSON emas: " + ErrorText.Describe(e)); }
     }
 
     public const string ShotPlanPrompt = """
@@ -258,7 +258,7 @@ NARRATION:
         var json = await CallAsync(new JsonArray(new JsonObject { ["text"] = prompt }),
             new JsonObject { ["temperature"] = 0.3, ["maxOutputTokens"] = 8192, ["responseMimeType"] = "application/json", ["responseSchema"] = schema }, log, ct, GeminiTask.Light).ConfigureAwait(false);
         try { return (JsonSerializer.Deserialize<MediaPlan>(GeminiScriptGenerator.TextOf(json)) ?? new()).Clean(shots + 24); }
-        catch (JsonException e) { throw PipelineException.Transient("gemini_bad_json", "Sahna rejasi JSON emas: " + e.Message); }
+        catch (JsonException e) { throw PipelineException.Transient("gemini_bad_json", "Sahna rejasi JSON emas: " + ErrorText.Describe(e)); }
     }
 
     public const string ReviewPrompt = """
@@ -307,7 +307,7 @@ STYLE GUIDE:
             r.Problems = r.Problems.Where(p => !string.IsNullOrWhiteSpace(p)).Take(10).ToList();
             return r;
         }
-        catch (JsonException e) { throw PipelineException.Transient("gemini_bad_json", "Uslub tekshiruvi JSON emas: " + e.Message); }
+        catch (JsonException e) { throw PipelineException.Transient("gemini_bad_json", "Uslub tekshiruvi JSON emas: " + ErrorText.Describe(e)); }
     }
 
     /// <summary>Fayl nomidagi vaqt (frame_012.5s.jpg → "12.5 s"), bo'lmasa fayl nomi.</summary>
@@ -341,7 +341,7 @@ STYLE GUIDE:
             }
             catch (PipelineException e) when (attempt < 3 && e.Code is "gemini_server" or "gemini_network" or "gemini_timeout" or "gemini_empty")
             {
-                log.Warn($"Gemini vision vaqtincha ishlamadi ({e.Message}); {attempt * 10} s dan keyin qayta urinadi.", "Edit");
+                log.Warn($"Gemini vision vaqtincha ishlamadi ({ErrorText.Describe(e)}); {attempt * 10} s dan keyin qayta urinadi.", "Edit");
                 await Task.Delay(TimeSpan.FromSeconds(attempt * 10), ct).ConfigureAwait(false);
             }
         }

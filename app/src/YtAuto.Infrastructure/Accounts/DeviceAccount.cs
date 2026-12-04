@@ -132,7 +132,7 @@ public static class DeviceAccount
         HttpResponseMessage resp;
         try { resp = await http.SendAsync(req, cts.Token); }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException)
-        { throw new InvalidOperationException($"Botga ulanib bo'lmadi ({botUrl}): {e.Message}. Internetni tekshiring.", e); }
+        { throw new InvalidOperationException($"Botga ulanib bo'lmadi ({botUrl}): {ErrorText.Describe(e)}. Internetni tekshiring.", e); }
         using (resp)
         {
             RegisterResponse? r = null;

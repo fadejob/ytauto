@@ -37,7 +37,7 @@ public static class ScheduleSync
             svc.LocalDb.SetSetting(AppliedKey, signature);
             EnsureAgent(svc, ts);
         }
-        catch (Exception e) { svc.Log.Warn("Jadvalni sinxronlab bo'lmadi: " + e.Message); }
+        catch (Exception e) { svc.Log.Warn("Jadvalni sinxronlab bo'lmadi: " + ErrorText.Describe(e)); }
     }
 
     /// <summary>Agent (doimiy server) ishlamayotgan bo'lsa Task Scheduler orqali ishga tushiradi (o'z sessiyasida, oynasiz).</summary>
@@ -49,6 +49,6 @@ public static class ScheduleSync
             (ts ?? new TaskSchedulerService()).StartAgent();
             svc.Log.Info("Doimiy agent ishga tushirildi (Cloudflare tunnel, real vaqt).");
         }
-        catch (Exception e) { svc.Log.Debug("Agentni ishga tushirib bo'lmadi: " + e.Message); }
+        catch (Exception e) { svc.Log.Debug("Agentni ishga tushirib bo'lmadi: " + ErrorText.Describe(e)); }
     }
 }

@@ -112,7 +112,7 @@ public sealed partial class JobRunner
         {
             var r = req;
             last = await Retry.TransientAsync(_ => _x.ScriptGenerator.GenerateAsync(r, c.Log, c.Ct), c.S.Limits.MaxTransientRetries,
-                (n, e) => c.Log.Warn($"Gemini vaqtinchalik xato ({n}): {e.Message}", "Script"), c.Ct).ConfigureAwait(false);
+                (n, e) => c.Log.Warn($"Gemini vaqtinchalik xato ({n}): {ErrorText.Describe(e)}", "Script"), c.Ct).ConfigureAwait(false);
             File.WriteAllText(Path.Combine(c.ScriptDir, $"gemini_raw_{attempt}.json"), last.RawModelOutput);
             var prevGrounded = script?.GroundedSources; var prevFacts = script?.FactSheet;
             script = last.Script;
@@ -187,14 +187,14 @@ public sealed partial class JobRunner
                 {
                     Title = script.YouTubeTitle, Text = script.SubtitleText, Language = c.Job.Language, Model = c.S.Gemini.Model, Models = c.S.Gemini.Models,
                     WriteDescription = writeDesc, WriteTags = writeTags,
-                }, c.Log, c.Ct), c.S.Limits.MaxTransientRetries, (n, e) => c.Log.Warn($"Gemini (tavsif/tag) vaqtinchalik xato ({n}): {e.Message}", "Script"), c.Ct).ConfigureAwait(false);
+                }, c.Log, c.Ct), c.S.Limits.MaxTransientRetries, (n, e) => c.Log.Warn($"Gemini (tavsif/tag) vaqtinchalik xato ({n}): {ErrorText.Describe(e)}", "Script"), c.Ct).ConfigureAwait(false);
                 script.YouTubeDescription = meta.Description.Replace("<", "‹").Replace(">", "›");
                 script.Tags = meta.Tags;
                 ScriptValidator.Canonicalize(script);
             }
             catch (Exception e) when (e is not OperationCanceledException)
             {
-                c.Log.Warn($"Tavsif/taglarni Gemini yozib bera olmadi - video ularsiz yuklanadi: {e.Message}", "Script");
+                c.Log.Warn($"Tavsif/taglarni Gemini yozib bera olmadi - video ularsiz yuklanadi: {ErrorText.Describe(e)}", "Script");
             }
         }
         ApplyMetadataRule(c, script, writeDesc, writeTags);
@@ -286,7 +286,7 @@ public sealed partial class JobRunner
                     if (!ChunkOk(tmp, text, out var why)) { File.Delete(tmp); throw PipelineException.Transient("tts_chunk_bad", $"{i + 1}-bo'lak audio yaroqsiz: {why}"); }
                     File.Move(tmp, paths[i], true);
                     return true;
-                }, c.S.Limits.MaxTransientRetries, (n, e) => c.Log.Warn($"TTS qayta urinish ({n}): {e.Message}", "Voice"), c.Ct, TimeSpan.FromSeconds(10)).ConfigureAwait(false);
+                }, c.S.Limits.MaxTransientRetries, (n, e) => c.Log.Warn($"TTS qayta urinish ({n}): {ErrorText.Describe(e)}", "Voice"), c.Ct, TimeSpan.FromSeconds(10)).ConfigureAwait(false);
                 c.Log.Info($"TTS bo'lak {i + 1}/{chunks.Count} tayyor ({Wav.ReadInfo(paths[i]).Duration:0.0}s).", "Voice");
             }
             await RecoverDroppedSpeechAsync(c, session, voice, chunks, paths).ConfigureAwait(false);
@@ -319,7 +319,7 @@ public sealed partial class JobRunner
         c.Log.Info("Ovoz botdan tayyor yuklangan: VoiceStudio TTS o'tkazib yuboriladi, fayl yuklab olinmoqda.", "Voice");
         var tmp = c.VoiceWav + ".tmp.wav";
         await Retry.TransientAsync(async _ => { await importer.ImportAsync(c.Job.ManualAudioUrl!, tmp, c.Log, c.Ct).ConfigureAwait(false); return true; },
-            c.S.Limits.MaxTransientRetries, (n, e) => c.Log.Warn($"Ovozni yuklab olish qayta urinish ({n}): {e.Message}", "Voice"), c.Ct, TimeSpan.FromSeconds(10)).ConfigureAwait(false);
+            c.S.Limits.MaxTransientRetries, (n, e) => c.Log.Warn($"Ovozni yuklab olish qayta urinish ({n}): {ErrorText.Describe(e)}", "Voice"), c.Ct, TimeSpan.FromSeconds(10)).ConfigureAwait(false);
         File.Move(tmp, c.VoiceWav, true);
 
         var a = Wav.Analyze(c.VoiceWav, 1.0);
@@ -395,7 +395,7 @@ public sealed partial class JobRunner
                 try { asr = await _x.Aligner.TranscribeWordsAsync(check, c.Job.Language, Path.Combine(c.VoiceChunksDir, "check.asr.json"), c.Log, c.Ct).ConfigureAwait(false); }
                 catch (Exception e) when (e is not OperationCanceledException)
                 {
-                    c.Log.Warn("Ovozni to'liqlikka tekshirib bo'lmadi (ASR): " + e.Message, "Voice");
+                    c.Log.Warn("Ovozni to'liqlikka tekshirib bo'lmadi (ASR): " + ErrorText.Describe(e), "Voice");
                     return;
                 }
                 var res = TranscriptAligner.Align(text, asr, duration);
@@ -462,7 +462,7 @@ public sealed partial class JobRunner
                     await session.SynthesizeAsync(sentence, voice, part, c.Ct).ConfigureAwait(false);
                     if (!ChunkOk(part, sentence, out var why)) { File.Delete(part); throw PipelineException.Transient("tts_chunk_bad", $"{index + 1}-bo'lak {k + 1}-gap audio yaroqsiz: {why}"); }
                     return true;
-                }, c.S.Limits.MaxTransientRetries, (n, e) => c.Log.Warn($"TTS qayta urinish ({n}): {e.Message}", "Voice"), c.Ct, TimeSpan.FromSeconds(10)).ConfigureAwait(false);
+                }, c.S.Limits.MaxTransientRetries, (n, e) => c.Log.Warn($"TTS qayta urinish ({n}): {ErrorText.Describe(e)}", "Voice"), c.Ct, TimeSpan.FromSeconds(10)).ConfigureAwait(false);
                 parts.Add(part);
             }
             var tmp = outWav + ".tmp";
@@ -672,7 +672,7 @@ public sealed partial class JobRunner
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
-            c.Log.Warn("Dizaynli subtitr yasalmadi, OpenFilm'ning oddiy subtitri ishlatiladi: " + e.Message, "Render");
+            c.Log.Warn("Dizaynli subtitr yasalmadi, OpenFilm'ning oddiy subtitri ishlatiladi: " + ErrorText.Describe(e), "Render");
             return false;
         }
     }
@@ -842,7 +842,7 @@ public sealed partial class JobRunner
         {
             var withCover = Path.Combine(c.RenderDir, "final.cover.mp4");
             try { await _x.Media.EmbedCoverAsync(c.FinalMp4, c.CoverJpg, withCover, c.Ct).ConfigureAwait(false); source = withCover; c.Log.Info("Muqova video ichiga qo'shildi.", "Archive"); }
-            catch (Exception e) when (e is not OperationCanceledException) { c.Log.Warn($"Muqova video ichiga qo'shilmadi (video muqovasiz arxivlanadi): {e.Message}", "Archive"); }
+            catch (Exception e) when (e is not OperationCanceledException) { c.Log.Warn($"Muqova video ichiga qo'shilmadi (video muqovasiz arxivlanadi): {ErrorText.Describe(e)}", "Archive"); }
         }
         var video = await FileOps.CopyVerifiedAsync(source, Path.Combine(videoDir, baseName + ".mp4"), "video", c.Ct).ConfigureAwait(false);
         var audio = await FileOps.CopyVerifiedAsync(c.VoiceWav, Path.Combine(audioDir, baseName + ".wav"), "audio", c.Ct).ConfigureAwait(false);
@@ -852,7 +852,7 @@ public sealed partial class JobRunner
 
         var thumb = vstem + ".jpg";
         try { if (File.Exists(c.CoverJpg)) File.Copy(c.CoverJpg, thumb, true); }
-        catch (Exception e) { c.Log.Warn($"Thumbnail arxivga yozilmadi: {e.Message}", "Archive"); }
+        catch (Exception e) { c.Log.Warn($"Thumbnail arxivga yozilmadi: {ErrorText.Describe(e)}", "Archive"); }
 
         var meta = new
         {
