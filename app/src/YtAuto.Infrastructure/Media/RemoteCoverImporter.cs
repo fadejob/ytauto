@@ -19,7 +19,7 @@ public sealed class RemoteCoverImporter : ICoverImporter
             throw PipelineException.Config("manual_cover_url", "Muqova havolasi ishonchsiz (faqat https://*.supabase.co).");
         HttpResponseMessage resp;
         try { resp = await _http.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false); }
-        catch (HttpRequestException e) { throw PipelineException.Transient("manual_cover_network", "Muqovani yuklab olishda tarmoq xatosi: " + e.Message); }
+        catch (HttpRequestException e) { throw PipelineException.Transient("manual_cover_network", "Muqovani yuklab olishda tarmoq xatosi: " + ErrorText.Describe(e)); }
         using (resp)
         {
             if (!resp.IsSuccessStatusCode)

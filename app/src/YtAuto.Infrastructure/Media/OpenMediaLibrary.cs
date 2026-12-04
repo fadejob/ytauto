@@ -68,7 +68,7 @@ public sealed class OpenMediaLibrary : IMediaLibrary
         var manifest = new MediaManifest();
         Dictionary<string, (string Spdx, string Title, string Url)>? sets = null;
         try { sets = await IconSetsAsync(ct).ConfigureAwait(false); }
-        catch (Exception e) when (e is not OperationCanceledException || !ct.IsCancellationRequested) { log.Warn("Iconify to'plamlari ro'yxati olinmadi: " + e.Message, "Media"); }
+        catch (Exception e) when (e is not OperationCanceledException || !ct.IsCancellationRequested) { log.Warn("Iconify to'plamlari ro'yxati olinmadi: " + ErrorText.Describe(e), "Media"); }
         string? iconSet = null; // birinchi topilgan ikon to'plami - keyingilari ham shundan
         StockPhotoKeys keys;
         try { keys = _keys() ?? StockPhotoKeys.None; } catch { keys = StockPhotoKeys.None; }
@@ -101,7 +101,7 @@ public sealed class OpenMediaLibrary : IMediaLibrary
             }
             catch (Exception e) when (e is not OperationCanceledException || !ct.IsCancellationRequested)
             {
-                manifest.Skipped.Add($"{item.Kind}: {item.Query} ({e.Message})");
+                manifest.Skipped.Add($"{item.Kind}: {item.Query} ({ErrorText.Describe(e)})");
             }
         }
         log.Info($"Real rasmlar: {manifest.Assets.Count} ta yuklandi ({string.Join(", ", manifest.Assets.GroupBy(a => a.Kind).Select(g => $"{g.Key} {g.Count()}"))})" +
@@ -215,11 +215,11 @@ public sealed class OpenMediaLibrary : IMediaLibrary
             {
                 // Kalit noto'g'ri yoki limit tugagan: shu videoning qolgan fotolari keyingi manbadan olinadi.
                 run.Disabled.Add(id);
-                log.Warn($"{id} foto manbasi ishlamadi ({e.Message}{(e.StatusCode == System.Net.HttpStatusCode.TooManyRequests ? ", limit tugagan" : ", kalitni tekshiring")}); keyingi manbaga o'tildi.", "Media");
+                log.Warn($"{id} foto manbasi ishlamadi ({ErrorText.Describe(e)}{(e.StatusCode == System.Net.HttpStatusCode.TooManyRequests ? ", limit tugagan" : ", kalitni tekshiring")}); keyingi manbaga o'tildi.", "Media");
             }
             catch (Exception e) when (e is not OperationCanceledException || !ct.IsCancellationRequested)
             {
-                log.Debug($"{id} ({item.Query}): {e.Message}", "Media");
+                log.Debug($"{id} ({item.Query}): {ErrorText.Describe(e)}", "Media");
             }
         }
         return null;

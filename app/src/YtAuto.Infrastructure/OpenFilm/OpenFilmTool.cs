@@ -56,7 +56,7 @@ public sealed class OpenFilmTool : IFilmTool
         {
             if (_version is not null) return _version;
             try { _version = RunSimple(new[] { "--version" }, TimeSpan.FromSeconds(60)).Trim(); }
-            catch (Exception e) { _version = "error: " + e.Message; }
+            catch (Exception e) { _version = "error: " + ErrorText.Describe(e); }
             return _version;
         }
     }

@@ -9,6 +9,7 @@ import { getMachines } from "./machines";
 import { objectInfo, signDownload, signUpload } from "./storage";
 import { activeChannelId, youtubeCredentials } from "./youtube";
 import { Status, StatusText } from "./types";
+import { describeError } from "./errors";
 
 /**
  * Claude Code (MCP) orqali loyiha demo videosi. Claude loyihani o'rganadi, screenshot va qisqa action videolarni Storage'ga
@@ -304,7 +305,7 @@ export async function videoStatusLive(args: Record<string, unknown>, run: Run, a
 export async function videoResultLive(args: Record<string, unknown>, run: Run, accountId: string) {
   const r = await run(() => videoResult(args));
   if (!r.ready) return r;
-  const { links, reason } = await mediaLinksWhy(accountId, r.job_id).catch((e) => ({ links: null, reason: e instanceof Error ? e.message : String(e) }));
+  const { links, reason } = await mediaLinksWhy(accountId, r.job_id).catch((e) => ({ links: null, reason: describeError(e) }));
   return {
     ...r,
     direct: links

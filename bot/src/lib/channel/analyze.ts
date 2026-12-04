@@ -8,6 +8,7 @@ import { youtubeAccessToken, youtubeCredentials } from "../youtube";
 import { markChecked, parseContext, readProfile, saveError, saveResult, staleSince, tryStart } from "./store";
 import { montageBlock, pickVoiceProfile, scriptBlock } from "./text";
 import { fetchChannel, fetchRecentIds, fetchVideos, type VideoMeta } from "./youtube-data";
+import { describeError } from "../errors";
 
 /**
  * Kanalni o'rganish: kanal nomi va tavsifi, oxirgi sarlavhalar va ENG OXIRGI 3 VIDEO.
@@ -208,8 +209,8 @@ export async function analyzeChannel(accountId: string, opts: { force?: boolean;
     const watched = videos.filter((v) => v.source === "video").length;
     return { status: "analyzed", message: `Kanal o'rganildi: ${videos.length} ta video (${watched} tasi ko'rib chiqildi).` };
   } catch (e) {
-    const msg = e instanceof Error ? e.message : String(e);
-    console.error("[channel] tahlil xatosi:", msg);
+    const msg = describeError(e);
+    console.error("[channel] tahlil xatosi:", e);
     await withAccount(accountId, () => saveError(prep.chId, msg), { guest: opts.guest, channel: opts.channel }).catch(() => {});
     return { status: "failed", message: msg };
   }

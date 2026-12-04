@@ -3,6 +3,7 @@ import { accountForToken, clientIp, isHostedGuest } from "@/lib/accounts";
 import { AuthError } from "@/lib/auth";
 import { withAccount } from "@/lib/db";
 import { youtubeAccessToken, youtubeCredentialsFor } from "@/lib/youtube";
+import { describeError } from "@/lib/errors";
 
 /**
  * Kompyuter (worker) bot orqali ulangan kanal uchun qisqa muddatli YouTube access token oladi. Refresh token va (umumiy) OAuth
@@ -39,6 +40,6 @@ export const POST = publicHandler(async (req) => {
     return { accessToken, expiresIn: 3000, channelTitle: creds.channelTitle };
   } catch (e) {
     // invalid_grant va h.k.: qayta ulash kerak - qayta urinish foyda bermaydi.
-    throw new AuthError(e instanceof Error ? e.message : String(e), 409);
+    throw new AuthError(describeError(e), 409);
   }
 });

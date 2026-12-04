@@ -118,7 +118,7 @@ public sealed class OpenFilmStockSearch : IStockMediaSource
             spec = WithEnv(spec, env);
             ToolRunResult r;
             try { r = await ToolRunner.RunAsync(spec, TimeSpan.FromMinutes(type == StockTypes.Video ? 8 : 4), null, ct, sharedJob: job).ConfigureAwait(false); }
-            catch (Exception e) when (e is not OperationCanceledException) { scene.Notes.Add($"{p} {verb}: {e.Message}"); continue; }
+            catch (Exception e) when (e is not OperationCanceledException) { scene.Notes.Add($"{p} {verb}: {ErrorText.Describe(e)}"); continue; }
             var stdout = File.Exists(spec.StdoutPath) ? await File.ReadAllTextAsync(spec.StdoutPath!, ct).ConfigureAwait(false) : "";
             if (r.TimedOut) { scene.Notes.Add($"{p} {verb}: vaqt tugadi"); continue; }
             if (r.ExitCode != 0)
@@ -209,6 +209,6 @@ public sealed class OpenFilmStockSearch : IStockMediaSource
             }
             File.Delete(run);
         }
-        catch (Exception e) { log.Debug("OpenFilm stok: eski Studio'ni tekshirib bo'lmadi: " + e.Message); }
+        catch (Exception e) { log.Debug("OpenFilm stok: eski Studio'ni tekshirib bo'lmadi: " + ErrorText.Describe(e)); }
     }
 }

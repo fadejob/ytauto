@@ -16,7 +16,7 @@ public static class MachineBeat
     {
         if (!svc.IsOnline) return;
         try { svc.Store.Heartbeat(Environment.MachineName, appOpen, workerState, jobId, detail, Version); }
-        catch (Exception e) { svc.Log.Debug("Heartbeat yozilmadi: " + e.Message); }
+        catch (Exception e) { svc.Log.Debug("Heartbeat yozilmadi: " + ErrorText.Describe(e)); }
         if (workerState is not null) Agent.AgentSignal.MachineChanged(); // agent botga darhol "band/bo'sh" yuboradi
     }
 
@@ -61,7 +61,7 @@ public static class MachineBeat
             Process.Start(new ProcessStartInfo(workerExe, "--batch-now") { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = Path.GetDirectoryName(workerExe)! });
             svc.Log.Info("Botdan 'Hozir ishga tushirish' so'rovi keldi - worker ishga tushirildi.");
         }
-        catch (Exception e) { svc.Log.Warn("Workerni ishga tushirib bo'lmadi: " + e.Message); }
+        catch (Exception e) { svc.Log.Warn("Workerni ishga tushirib bo'lmadi: " + ErrorText.Describe(e)); }
     }
 
     /// <summary>Bot "integratsiyalarni tekshirish" so'rovi yuborgan bo'lsa shu kompyuterda tekshiruvni bajaradi va natijani bazaga yozadi.</summary>
@@ -88,10 +88,10 @@ public static class MachineBeat
             json = JsonSerializer.Serialize(new
             {
                 machine = Environment.MachineName, at = DateTimeOffset.UtcNow, durationSec = Math.Round(sw.Elapsed.TotalSeconds, 1),
-                results = new[] { new { name = "Tekshiruv", level = "Failed", message = "Tekshiruv bajarilmadi: " + e.Message } },
+                results = new[] { new { name = "Tekshiruv", level = "Failed", message = "Tekshiruv bajarilmadi: " + ErrorText.Describe(e) } },
             }, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
         }
         try { svc.Store.SaveCheckResult(Environment.MachineName, json); svc.Log.Info("Tekshiruv natijasi bazaga yozildi."); }
-        catch (Exception e) { svc.Log.Warn("Tekshiruv natijasini yozib bo'lmadi: " + e.Message); }
+        catch (Exception e) { svc.Log.Warn("Tekshiruv natijasini yozib bo'lmadi: " + ErrorText.Describe(e)); }
     }
 }

@@ -137,7 +137,7 @@ public sealed class YouTubeAuth
             });
             HttpResponseMessage resp;
             try { resp = await _http.PostAsync(TokenEndpoint, form, ct).ConfigureAwait(false); }
-            catch (HttpRequestException e) { throw PipelineException.Transient("youtube_network", $"Google OAuth bilan tarmoq xatosi: {e.Message}", e); }
+            catch (HttpRequestException e) { throw PipelineException.Transient("youtube_network", $"Google OAuth bilan tarmoq xatosi: {ErrorText.Describe(e)}", e); }
             using (resp)
             {
                 var raw = await resp.Content.ReadAsStringAsync(ct).ConfigureAwait(false);

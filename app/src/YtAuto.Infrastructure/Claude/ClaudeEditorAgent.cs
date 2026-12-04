@@ -46,7 +46,7 @@ public sealed class ClaudeEditorAgent : IEditorAgent
                     TimeSpan.FromSeconds(30), null, CancellationToken.None)).GetAwaiter().GetResult();
                 _version = r.ExitCode == 0 ? File.ReadAllText(tmp).Trim() : $"exit {r.ExitCode}";
             }
-            catch (Exception e) { _version = "error: " + e.Message; }
+            catch (Exception e) { _version = "error: " + ErrorText.Describe(e); }
             finally { try { File.Delete(tmp); } catch { } }
             return _version;
         }
@@ -72,7 +72,7 @@ public sealed class ClaudeEditorAgent : IEditorAgent
             var text = File.Exists(tmp) ? await File.ReadAllTextAsync(tmp, ct) : "";
             return ParseAuthStatus(text, r.ExitCode);
         }
-        catch (Exception e) when (e is not OperationCanceledException) { return new(null, "", "Claude holatini tekshirib bo'lmadi: " + e.Message); }
+        catch (Exception e) when (e is not OperationCanceledException) { return new(null, "", "Claude holatini tekshirib bo'lmadi: " + ErrorText.Describe(e)); }
         finally { try { File.Delete(tmp); } catch { } }
     }
 
@@ -165,7 +165,7 @@ public sealed class ClaudeEditorAgent : IEditorAgent
                 RecordUsage(j, s.Model, cost);
             }
         }
-        catch (Exception e) { log.Warn($"Claude JSON natijasini o'qib bo'lmadi: {e.Message}", "Edit"); }
+        catch (Exception e) { log.Warn($"Claude JSON natijasini o'qib bo'lmadi: {ErrorText.Describe(e)}", "Edit"); }
         if (r.LeftoverProcessesKilled > 0) log.Info($"Claude sessiyasidan qolgan {r.LeftoverProcessesKilled} ta child jarayon (masalan, OpenFilm Studio) yopildi.", "Edit");
         return new EditorRunResult { Run = r, IsError = isError, ResultText = Redactor.Redact(result), SessionId = session, CostUsd = cost, PermissionDenials = denials, DeniedActions = denied };
     }

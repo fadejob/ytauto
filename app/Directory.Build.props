@@ -12,4 +12,8 @@
     <!-- Telegram bot (web app) manzili: ilova sozlashda hisobni shu bot orqali yaratadi. Boshqa bot uchun: -p:YtAutoBotUrl=... yoki YTAUTO_BOT_URL muhit o'zgaruvchisi. -->
     <YtAutoBotUrl Condition="'$(YtAutoBotUrl)' == ''">https://ytauto-kappa.vercel.app</YtAutoBotUrl>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- ErrorText (server/baza/tarmoq xatolarining tushunarli tavsifi) hamma loyihada ishlatiladi. -->
+    <Using Include="YtAuto.Core.Diagnostics" />
+  </ItemGroup>
 </Project>

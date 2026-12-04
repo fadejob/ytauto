@@ -55,7 +55,7 @@ public sealed class FfmpegMediaProbe : IMediaProbe
                 var (r, o, _) = RunAsync(Ffmpeg, new[] { "-hide_banner", "-version" }, TimeSpan.FromSeconds(20), CancellationToken.None).GetAwaiter().GetResult();
                 _version = r.ExitCode == 0 ? o.Split('\n')[0].Trim() : $"exit {r.ExitCode}";
             }
-            catch (Exception e) { _version = "error: " + e.Message; }
+            catch (Exception e) { _version = "error: " + ErrorText.Describe(e); }
             return _version;
         }
     }

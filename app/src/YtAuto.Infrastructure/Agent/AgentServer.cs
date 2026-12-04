@@ -75,13 +75,13 @@ public sealed class AgentServer : IDisposable
             HttpListenerContext ctx;
             try { ctx = await _listener.GetContextAsync(); }
             catch (Exception) when (!_listener.IsListening || _cts.IsCancellationRequested) { return; }
-            catch (Exception e) { _log.Debug("Agent: so'rov qabul qilinmadi: " + e.Message); continue; }
+            catch (Exception e) { _log.Debug("Agent: so'rov qabul qilinmadi: " + ErrorText.Describe(e)); continue; }
             if (!_slots.Wait(0)) { Reply(ctx, 503, new { error = "busy" }); continue; }
             _ = Task.Run(async () =>
             {
                 try { await HandleAsync(ctx); }
                 catch (Exception e) when (e is HttpListenerException or IOException or ObjectDisposedException or WebSocketException) { }
-                catch (Exception e) { _log.Warn("Agent: so'rov xatosi: " + e.Message); try { Reply(ctx, 500, new { error = "internal" }); } catch { } }
+                catch (Exception e) { _log.Warn("Agent: so'rov xatosi: " + ErrorText.Describe(e)); try { Reply(ctx, 500, new { error = "internal" }); } catch { } }
                 finally { _slots.Release(); }
             });
         }

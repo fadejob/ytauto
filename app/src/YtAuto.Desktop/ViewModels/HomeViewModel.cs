@@ -69,13 +69,16 @@ public sealed partial class HomeViewModel : ObservableObject
             {
                 var i = (_svc.Store as PostgresJobStore)?.AccountInfo();
                 var s = _svc.Settings.Load().Schedule;
-                return (i, _svc.HasGeminiKey(), s, MachineSetup.Status(_svc), new TaskSchedulerService().Query());
+                return (i, _svc.CheckGeminiKey(), s, MachineSetup.Status(_svc), new TaskSchedulerService().Query());
             });
             TelegramInfo = info is { TelegramUsers: > 0 } ? $"Botga kirgan Telegram foydalanuvchilar: {info.Value.TelegramUsers}" : "Botga hali hech kim bu token bilan kirmagan.";
-            GeminiReady = gemini;
-            GeminiText = gemini
-                ? "Gemini kaliti kiritilgan — mavzular ishlanadi."
-                : "Gemini kaliti yo'q: mavzular muzlatilgan, botda mavzu qo'shish va AI yordamchi o'chiq. Botda Sozlamalar → Gemini'ga kalit qo'shing.";
+            GeminiReady = gemini.State == AppServices.GeminiKeyState.Present;
+            GeminiText = gemini.State switch
+            {
+                AppServices.GeminiKeyState.Present => "Gemini kaliti kiritilgan — mavzular ishlanadi.",
+                AppServices.GeminiKeyState.Missing => "Gemini kaliti yo'q: mavzular muzlatilgan, botda mavzu qo'shish va AI yordamchi o'chiq. Botda Sozlamalar → Gemini'ga kalit qo'shing.",
+                _ => "Gemini kaliti borligini tekshirib bo'lmadi: " + ErrorText.Describe(gemini.Error!),
+            };
             ScheduleEnabled = sched.Enabled; StartTime = sched.StartTime; EndTime = sched.EndTime; TimeZoneId = sched.TimeZoneId;
             ScheduleInfo = task.Exists
                 ? $"Task Scheduler: keyingi ishga tushish {task.NextRunTime:yyyy-MM-dd HH:mm}, oxirgi natija: {TaskSchedulerService.DescribeResult(task.LastResult)}."
@@ -83,7 +86,7 @@ public sealed partial class HomeViewModel : ObservableObject
             Tools.Clear(); foreach (var t in tools) Tools.Add(t);
             ToolsMissing = tools.Any(t => !t.Ok && t.Key != "claude-login");
         }
-        catch (Exception e) { Message = "Holatni o'qib bo'lmadi: " + e.Message; }
+        catch (Exception e) { Message = "Holatni o'qib bo'lmadi: " + ErrorText.Describe(e); }
     }
 
     [RelayCommand]
@@ -91,7 +94,7 @@ public sealed partial class HomeViewModel : ObservableObject
     {
         if (string.IsNullOrEmpty(_token)) return;
         try { Clipboard.SetText(_token); Message = "Token nusxalandi. Telegram botni oching va birinchi kirishda shu tokenni kiriting."; }
-        catch (Exception e) { Message = "Nusxalab bo'lmadi: " + e.Message; }
+        catch (Exception e) { Message = "Nusxalab bo'lmadi: " + ErrorText.Describe(e); }
     }
 
     [RelayCommand]
@@ -108,7 +111,7 @@ public sealed partial class HomeViewModel : ObservableObject
             Message = "Yangi token yaratildi. Uni nusxalab, botga qayta kiriting.";
             await RefreshAsync();
         }
-        catch (Exception e) { Message = "Token yangilanmadi: " + e.Message; }
+        catch (Exception e) { Message = "Token yangilanmadi: " + ErrorText.Describe(e); }
         finally { Busy = false; }
     }
 
@@ -142,7 +145,7 @@ public sealed partial class HomeViewModel : ObservableObject
                 : "Saqlandi: kunlik ish o'chirildi (botdan «Hozir ishga tushirish» ishlaydi).";
             await RefreshAsync();
         }
-        catch (Exception e) { Message = "Saqlanmadi: " + e.Message; }
+        catch (Exception e) { Message = "Saqlanmadi: " + ErrorText.Describe(e); }
         finally { Busy = false; }
     }
 
@@ -158,7 +161,7 @@ public sealed partial class HomeViewModel : ObservableObject
             Message = failed == 0 ? "Barcha kerakli dasturlar tayyor." : $"{failed} ta qadam o'xshamadi — ro'yxatni ko'ring (logs\\desktop.log).";
             await RefreshAsync();
         }
-        catch (Exception e) { Message = "O'rnatishda xato: " + e.Message; }
+        catch (Exception e) { Message = "O'rnatishda xato: " + ErrorText.Describe(e); }
         finally { Busy = false; InstallText = ""; }
     }
 
@@ -177,7 +180,7 @@ public sealed partial class HomeViewModel : ObservableObject
             using var p = Process.Start(psi);
             if (p is not null) await p.WaitForExitAsync();
         }
-        catch (Exception e) { Message = "Claude oynasi ochilmadi: " + e.Message; return; }
+        catch (Exception e) { Message = "Claude oynasi ochilmadi: " + ErrorText.Describe(e); return; }
         var auth = await Task.Run(() => _svc.Claude().AuthStatusAsync(CancellationToken.None));
         Message = auth.LoggedIn == true ? "Claude Code'ga kirildi ✓" : "Claude Code: " + auth.Message;
         _ = Task.Run(() => Infrastructure.Heartbeat.ToolStatus.Publish(_svc)); // bot ham yangi holatni ko'radi

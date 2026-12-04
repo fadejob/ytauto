@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import { withAccount } from "@/lib/db";
 import { checkState, finishYouTube, originOf } from "@/lib/youtube";
+import { describeError } from "@/lib/errors";
 
 export const maxDuration = 300;
 
@@ -26,6 +27,6 @@ export async function GET(req: Request) {
     const title = await withAccount(accountId, () => finishYouTube(code, originOf(req)));
     return page("YouTube ulandi ✓", `Kanal: <b>${esc(title)}</b>. Kanalni o'rganish uchun botdagi «Kanal» bo'limini oching. Endi Telegramdagi botga qaytishingiz mumkin.`, true);
   } catch (e) {
-    return page("Ulanmadi", esc(e instanceof Error ? e.message : String(e)), false);
+    return page("Ulanmadi", esc(describeError(e)), false);
   }
 }

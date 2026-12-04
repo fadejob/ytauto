@@ -5,6 +5,7 @@ import { BOT_HANDLERS, BOT_TOOLS } from "./mcp-bot";
 import { channelLogs, videoCosts, videoLogs } from "./mcp-insights";
 import { deleteYouTubeVideo, getYouTubeDefaults, getYouTubeVideo, listYouTubeVideos, updateYouTubeDefaults, updateYouTubeVideo, youtubeChannel } from "./mcp-youtube";
 import { MCP_MAX_TOPICS } from "./topics";
+import { describeError } from "./errors";
 
 /**
  * YtAuto MCP server (Model Context Protocol, Streamable HTTP, holatsiz: har POST - mustaqil JSON-RPC so'rov, SSE yo'q).
@@ -388,8 +389,8 @@ export async function handleRpc(m: RpcRequest, run: Run, accountId: string, chan
       } catch (e) {
         const known = e instanceof McpToolError;
         if (!known) console.error("[mcp]", name, e);
-        const msg = e instanceof Error ? e.message.split("\n")[0] : String(e);
-        return ok(m.id, { content: [{ type: "text", text: known ? msg : `Server error: ${msg}` }], isError: true });
+        const msg = known && e instanceof Error ? e.message.split("\n")[0] : describeError(e);
+        return ok(m.id, { content: [{ type: "text", text: known ? msg : `Server xatosi: ${msg}` }], isError: true });
       }
     }
     default:

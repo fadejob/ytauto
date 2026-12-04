@@ -120,7 +120,7 @@ internal sealed class VoiceStudioSession : ITtsSession
         }
         catch (Exception e) when (e is HttpRequestException or OperationCanceledException && !ct.IsCancellationRequested)
         {
-            _log.Warn("VoiceStudio sidecar'larni bo'shatishda xato: " + e.Message, "Voice");
+            _log.Warn("VoiceStudio sidecar'larni bo'shatishda xato: " + ErrorText.Describe(e), "Voice");
         }
     }
 
@@ -173,7 +173,7 @@ internal sealed class VoiceStudioSession : ITtsSession
                         if (job.HideWindows(_hiddenWindows) > 0 && !reported) { reported = true; _log.Info("VoiceStudio oynasi yashirildi (ish fonda davom etadi).", "Voice"); }
                 }
                 catch (ObjectDisposedException) { return; }
-                catch (Exception e) { _log.Debug("VoiceStudio oynasini yashirib bo'lmadi: " + e.Message); }
+                catch (Exception e) { _log.Debug("VoiceStudio oynasini yashirib bo'lmadi: " + ErrorText.Describe(e)); }
                 try { await Task.Delay(300, ct).ConfigureAwait(false); } catch (OperationCanceledException) { return; }
             }
         });
@@ -257,7 +257,7 @@ internal sealed class VoiceStudioSession : ITtsSession
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct); cts.CancelAfter(TimeSpan.FromMinutes(2));
         HttpResponseMessage r;
         try { r = id is null ? await _http.PostAsync("profiles", form, cts.Token).ConfigureAwait(false) : await _http.PutAsync($"profiles/{Uri.EscapeDataString(id)}/audio", form, cts.Token).ConfigureAwait(false); }
-        catch (HttpRequestException e) { throw PipelineException.Transient("voice_clone_network", "VoiceStudio bilan aloqa uzildi: " + e.Message, e); }
+        catch (HttpRequestException e) { throw PipelineException.Transient("voice_clone_network", "VoiceStudio bilan aloqa uzildi: " + ErrorText.Describe(e), e); }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested) { throw PipelineException.Transient("voice_clone_timeout", "VoiceStudio ovoz profilini 2 daqiqada saqlamadi."); }
         using (r)
         {
@@ -315,7 +315,7 @@ internal sealed class VoiceStudioSession : ITtsSession
         }
         catch (PipelineException) { throw; }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-        catch (Exception e) { _log.Warn($"Model tekshiruvi o'tkazib yuborildi: {e.Message}", "Voice"); }
+        catch (Exception e) { _log.Warn($"Model tekshiruvi o'tkazib yuborildi: {ErrorText.Describe(e)}", "Voice"); }
     }
 
     public async Task SynthesizeAsync(string text, VoiceProfile voice, string outWav, CancellationToken ct)
@@ -341,7 +341,7 @@ internal sealed class VoiceStudioSession : ITtsSession
             resp = await _http.PostAsync("v1/audio/speech", new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json"), cts.Token).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested) { throw PipelineException.Transient("tts_timeout", $"TTS so'rovi {_s.RequestTimeoutSec}s da tugamadi."); }
-        catch (HttpRequestException e) { throw PipelineException.Transient("tts_network", $"VoiceStudio bilan aloqa uzildi: {e.Message}", e); }
+        catch (HttpRequestException e) { throw PipelineException.Transient("tts_network", $"VoiceStudio bilan aloqa uzildi: {ErrorText.Describe(e)}", e); }
         using (resp)
         {
             if (!resp.IsSuccessStatusCode)

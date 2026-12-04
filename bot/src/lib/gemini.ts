@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { getGeminiKeys, type GeminiKeys } from "./config";
 import { matchModel, nextPacificMidnight, type CatalogEntry } from "./gemini-models";
 import { recordBotUsage } from "./gemini-usage";
+import { describeError } from "./errors";
 
 const BASE = "https://generativelanguage.googleapis.com/v1beta/";
 
@@ -104,7 +105,7 @@ export async function geminiGenerate(
           signal: AbortSignal.timeout(opts.timeoutMs ?? 60_000),
         });
       } catch (e) {
-        lastError = `Gemini bilan aloqa yo'q (${m.display}): ${e instanceof Error ? e.message : String(e)}`;
+        lastError = `Gemini bilan aloqa yo'q (${m.display}): ${describeError(e)}`;
         failed.add(m.id); continue;
       }
       if (res.ok) {

@@ -36,7 +36,7 @@ public sealed class DemoMediaFetcher : IDemoMediaFetcher
         {
             HttpResponseMessage resp;
             try { resp = await _http.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false); }
-            catch (HttpRequestException e) { throw PipelineException.Transient("demo_media_network", "Materialni yuklab olishda tarmoq xatosi: " + e.Message); }
+            catch (HttpRequestException e) { throw PipelineException.Transient("demo_media_network", "Materialni yuklab olishda tarmoq xatosi: " + ErrorText.Describe(e)); }
             using (resp)
             {
                 var code = (int)resp.StatusCode;

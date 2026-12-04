@@ -33,7 +33,7 @@ public static class RemoteCommands
                     default: svc.Log.Warn($"Noma'lum buyruq: {kind}"); break;
                 }
             }
-            catch (Exception e) { svc.Log.Warn($"Buyruq #{id} ({kind}) bajarilmadi: {e.Message}"); }
+            catch (Exception e) { svc.Log.Warn($"Buyruq #{id} ({kind}) bajarilmadi: {ErrorText.Describe(e)}"); }
         }
     }
 
@@ -44,7 +44,7 @@ public static class RemoteCommands
         if (t is null) return;
         s.Templates.Remove(t);
         if (string.Equals(s.Defaults.Template, t.Name, StringComparison.OrdinalIgnoreCase)) s.Defaults.Template = "";
-        try { TemplateStore.DeleteFiles(s.Paths.TemplatesDir, t); } catch (Exception e) { svc.Log.Warn("Shablon fayllarini o'chirib bo'lmadi: " + e.Message); }
+        try { TemplateStore.DeleteFiles(s.Paths.TemplatesDir, t); } catch (Exception e) { svc.Log.Warn("Shablon fayllarini o'chirib bo'lmadi: " + ErrorText.Describe(e)); }
         if (!t.Managed)
         {
             // Tayyor video shabloni: kichik rasm va arxivdagi video (yonidagi subtitr/muqova/meta bilan) kompyuterdan o'chadi.

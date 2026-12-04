@@ -125,7 +125,7 @@ public sealed partial class JobRunner
         using var usageScope = UsageMeter.Begin(usage);
         IJobResourceMeter? meter = null;
         try { meter = _x.ResourceMeter?.Invoke(); }
-        catch (Exception e) { _x.RunLog.Debug($"#{job.Id}: resurs o'lchagichini ishga tushirib bo'lmadi: {e.Message}"); }
+        catch (Exception e) { _x.RunLog.Debug($"#{job.Id}: resurs o'lchagichini ishga tushirib bo'lmadi: {ErrorText.Describe(e)}"); }
         _x.RunLog.Info($"Vazifa #{job.Id} band qilindi{(publishNow ? " (HOZIR CHIQARISH)" : "")}: \"{job.Topic}\" (holat {job.Status}, urinishlar {job.RunAttempts}).");
 
         using var cancelCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -178,7 +178,7 @@ public sealed partial class JobRunner
                     job.Status = JobStatus.NeedsAttention;
                     job.AttentionReason = "YouTube'ga yuklash muvaffaqiyatsiz: " + job.LastErrorMessage + " — 'Tayyor videoni YouTube'ga yuklash'ni qayta bosing.";
                     _x.Store.Update(job);
-                    log.Error($"Tayyor videoni hozir chiqarish xatosi [{job.LastErrorCode}]: {ex.Message}", "Upload");
+                    log.Error($"Tayyor videoni hozir chiqarish xatosi [{job.LastErrorCode}]: {ErrorText.Describe(ex)}", "Upload");
                     summary.Outcome = RunOutcome.NeedsAttention; summary.ErrorCode = job.LastErrorCode; summary.Message = ex.Message;
                 }
                 return summary;
@@ -225,11 +225,11 @@ public sealed partial class JobRunner
             if (publishNow && summary.Outcome != RunOutcome.Failed)
             {
                 try { _x.Store.SetPublishNow(job.Id, false); job.PublishNow = false; }
-                catch (Exception e) { _x.RunLog.Warn($"#{job.Id}: 'hozir chiqarish' bayrog'ini olib bo'lmadi: {e.Message}"); }
+                catch (Exception e) { _x.RunLog.Warn($"#{job.Id}: 'hozir chiqarish' bayrog'ini olib bo'lmadi: {ErrorText.Describe(e)}"); }
             }
             // Ish tugagan bo'lsa (YouTube'da Scheduled/Published): papkalar va qo'shimchalar o'chiriladi, faqat video + audio qoladi.
             try { PurgeFinishedJob(job); }
-            catch (Exception e) { _x.RunLog.Warn($"#{job.Id}: tozalashda xato: {e.Message}"); }
+            catch (Exception e) { _x.RunLog.Warn($"#{job.Id}: tozalashda xato: {ErrorText.Describe(e)}"); }
             SaveUsage(job.Id, usage, meter, sw.Elapsed);
             _x.Store.ReleaseClaim(job.Id, runId);
             summary.Elapsed = sw.Elapsed;
@@ -241,7 +241,7 @@ public sealed partial class JobRunner
     {
         JobUsage u;
         try { u = JobUsage.FromJson(_x.Store.GetUsage(jobId)); }
-        catch (Exception e) { _x.RunLog.Debug($"#{jobId}: oldingi xarajat ma'lumotini o'qib bo'lmadi: {e.Message}"); u = new(); }
+        catch (Exception e) { _x.RunLog.Debug($"#{jobId}: oldingi xarajat ma'lumotini o'qib bo'lmadi: {ErrorText.Describe(e)}"); u = new(); }
         u.FirstStartedAtUtc ??= _x.Clock.UtcNow;
         return u;
     }
@@ -269,7 +269,7 @@ public sealed partial class JobRunner
             }
             _x.Store.SaveUsage(jobId, u.ToJson());
         }
-        catch (Exception e) { _x.RunLog.Warn($"#{jobId}: video xarajatini yozib bo'lmadi: {e.Message}"); }
+        catch (Exception e) { _x.RunLog.Warn($"#{jobId}: video xarajatini yozib bo'lmadi: {ErrorText.Describe(e)}"); }
         finally { try { meter?.Dispose(); } catch { } }
     }
 
@@ -287,7 +287,7 @@ public sealed partial class JobRunner
                     if (DateTime.UtcNow - lastBeat > TimeSpan.FromSeconds(60)) { _x.Store.Heartbeat(jobId, runId); lastBeat = DateTime.UtcNow; }
                 }
                 catch (OperationCanceledException) { throw; }
-                catch (Exception e) { _x.RunLog.Debug("Bekor qilish/heartbeat tekshiruvi o'tmadi (tarmoq?): " + e.Message); }
+                catch (Exception e) { _x.RunLog.Debug("Bekor qilish/heartbeat tekshiruvi o'tmadi (tarmoq?): " + ErrorText.Describe(e)); }
             }
         }
         catch (OperationCanceledException) { }
@@ -301,7 +301,7 @@ public sealed partial class JobRunner
         var category = pe?.Category ?? (ex is OperationCanceledException ? ErrorCategory.Transient : ErrorCategory.Internal);
         job.LastErrorCode = code;
         job.LastErrorMessage = Shorten(ex.Message, 600);
-        log.Error($"Xato [{category}/{code}]: {ex.Message}");
+        log.Error($"Xato [{category}/{code}]: {ErrorText.Describe(ex)}");
         if (pe is null) log.Debug(ex.ToString());
 
         RunOutcome outcome;
@@ -405,7 +405,7 @@ public sealed partial class JobRunner
         log.Warn($"Shablon: {fb.Reason}.");
     }
 
-    private static string SafeVersion(Func<string> f) { try { return f(); } catch (Exception e) { return "unknown: " + e.Message; } }
+    private static string SafeVersion(Func<string> f) { try { return f(); } catch (Exception e) { return "unknown: " + ErrorText.Describe(e); } }
 
     public static string TemplateVersion(TemplateDefinition? t)
     {
@@ -424,7 +424,7 @@ public sealed partial class JobRunner
     {
         var probe = Path.Combine(dir, $".write-test-{Guid.NewGuid():N}");
         try { File.WriteAllText(probe, "ok"); File.Delete(probe); }
-        catch (Exception e) { throw PipelineException.Config("not_writable", $"Papkaga yozib bo'lmadi: {dir} ({e.Message})"); }
+        catch (Exception e) { throw PipelineException.Config("not_writable", $"Papkaga yozib bo'lmadi: {dir} ({ErrorText.Describe(e)})"); }
     }
 
     private void Preflight(JobContext ctx)

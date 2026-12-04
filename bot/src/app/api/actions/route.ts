@@ -2,6 +2,7 @@ import { handler } from "@/lib/api";
 import { buildState } from "@/lib/state";
 import { applyAction } from "@/lib/topics";
 import type { Action, ActionResult, State } from "@/lib/types";
+import { describeError } from "@/lib/errors";
 
 /**
  * Bir yoki bir nechta amal (qo'lda yoki AI taklifiga ruxsat berilganda). Har biri alohida tekshiriladi.
@@ -13,7 +14,7 @@ export const POST = handler(async (req, viewer): Promise<{ results: ActionResult
   const results: ActionResult[] = [];
   for (const a of actions) {
     try { results.push(await applyAction(a)); }
-    catch (e) { results.push({ ok: false, message: e instanceof Error ? e.message.split("\n")[0] : String(e) }); }
+    catch (e) { results.push({ ok: false, message: describeError(e) }); }
   }
   console.log(`[actions] ${viewer.name}: ${actions.map((a) => a.type).join(", ")} -> ${results.map((r) => (r.ok ? "ok" : "fail")).join(", ")}`);
   return { results, state: await buildState(viewer) };

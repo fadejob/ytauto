@@ -45,7 +45,7 @@ public static class ToolStatus
                 new { machine = Environment.MachineName, updatedAtUtc = DateTimeOffset.UtcNow, items },
                 new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase }));
         }
-        catch (Exception e) { svc.Log.Debug("Dasturlar holati yozilmadi: " + e.Message); }
+        catch (Exception e) { svc.Log.Debug("Dasturlar holati yozilmadi: " + ErrorText.Describe(e)); }
     }
 
     /// <summary>Botdagi dasturlar holati uchun: asosiy model va zanjirdagi fallback'lar soni.</summary>

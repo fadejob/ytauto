@@ -21,7 +21,7 @@ public partial class App : Application
         try { Services = new AppServices("desktop"); }
         catch (Exception ex)
         {
-            MessageBox.Show("Ilova ma'lumotlar bazasini ochib bo'lmadi:\n" + ex.Message, "YtAuto", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show("Ilova ma'lumotlar bazasini ochib bo'lmadi:\n" + ErrorText.Describe(ex), "YtAuto", MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown(1); return;
         }
         // Hisob sozlanmagan bo'lsa - bitta tugmali sozlash oynasi; tayyor bo'lgach online qism shu yerda ishga tushadi.
@@ -43,7 +43,7 @@ public partial class App : Application
         {
             // Jadval botda (online bazada) boshqariladi: shu kompyuterdagi Task Scheduler unga moslanadi.
             Infrastructure.Scheduling.ScheduleSync.Apply(svc, workerExe);
-            try { svc.Settings.PublishCatalog(); } catch (Exception ex) { svc.Log.Warn("Bot katalogi yuborilmadi: " + ex.Message); }
+            try { svc.Settings.PublishCatalog(); } catch (Exception ex) { svc.Log.Warn("Bot katalogi yuborilmadi: " + ErrorText.Describe(ex)); }
             Infrastructure.Heartbeat.ToolStatus.Publish(svc);
         });
 

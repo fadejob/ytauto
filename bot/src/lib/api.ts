@@ -4,6 +4,7 @@ import { accountForTelegram, LimitError } from "./accounts";
 import { AuthError, authenticate, type Viewer } from "./auth";
 import { withAccount } from "./db";
 import { isDemo } from "./demo";
+import { describeError, isTransientError } from "./errors";
 
 /** guest - qo'shimcha token hisobi (hostLabel - token bergan asosiy hisob kompyuteri nomi). */
 export type AccountViewer = Viewer & { accountId: string; guest: boolean; hostLabel: string | null };
@@ -73,6 +74,6 @@ function errorResponse(e: unknown) {
   if (e instanceof AuthError) return json({ error: e.message, telegramId: e.telegramId, code: e.code }, e.status);
   if (e instanceof LimitError) return json({ error: e.message }, 429);
   console.error(e);
-  const msg = e instanceof Error ? e.message : String(e);
-  return json({ error: msg.split("\n")[0] }, 500);
+  // Xom matn ("write CONNECT_TIMEOUT ...") o'rniga tushunarli tavsif; tarmoq/baza uzilishi - 503 (qayta urinsa o'tadi).
+  return json({ error: describeError(e) }, isTransientError(e) ? 503 : 500);
 }
