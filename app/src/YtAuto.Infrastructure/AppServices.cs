@@ -62,8 +62,10 @@ public sealed class AppServices
             }
             catch (Exception e)
             {
-                Log.Error("Online bazaga (PostgreSQL) ulanib bo'lmadi: " + e.Message);
-                throw new InvalidOperationException("Online bazaga ulanib bo'lmadi (internetni tekshiring): " + e.Message.Split('\n')[0], e);
+                var why = Core.Diagnostics.ErrorText.Describe(e);
+                Log.Error("Online bazaga ulanib bo'lmadi: " + why);
+                Log.Debug("Bazaga ulanish xatosi tafsiloti: " + e);
+                throw new InvalidOperationException("Online bazaga ulanib bo'lmadi: " + why, e);
             }
         }
         else Store = LocalDb;
@@ -99,12 +101,25 @@ public sealed class AppServices
         Secrets.Get(SecretNames.AccountToken); Secrets.Get(SecretNames.DeviceConnection);
     }
 
-    /// <summary>Gemini kaliti bormi (botda kiritilgan yoki lokal). Yo'q bo'lsa mavzular muzlatiladi: worker video tayyorlamaydi.</summary>
-    public bool HasGeminiKey()
+    /// <summary>Gemini kaliti holati: bor, haqiqatan yo'q yoki tekshirib bo'lmadi (masalan baza javob bermadi).</summary>
+    public enum GeminiKeyState { Present, Missing, Unknown }
+
+    /// <summary>
+    /// Gemini kaliti bormi (botda kiritilgan yoki lokal). Yo'q bo'lsa mavzular muzlatiladi: worker video tayyorlamaydi.
+    /// Sozlamalarni o'qib bo'lmasa (tarmoq/baza xatosi) - <see cref="GeminiKeyState.Unknown"/> va xatoning o'zi: bu "kalit yo'q" emas.
+    /// </summary>
+    public (GeminiKeyState State, Exception? Error) CheckGeminiKey()
     {
-        try { return Settings.Load().Gemini.RemoteApiKeys.Count > 0 || (!Store.InGuestScope && !string.IsNullOrWhiteSpace(Secrets.Get(SecretNames.GeminiApiKey))); }
-        catch { return false; }
+        try
+        {
+            var has = Settings.Load().Gemini.RemoteApiKeys.Count > 0 || (!Store.InGuestScope && !string.IsNullOrWhiteSpace(Secrets.Get(SecretNames.GeminiApiKey)));
+            return (has ? GeminiKeyState.Present : GeminiKeyState.Missing, null);
+        }
+        catch (Exception e) { return (GeminiKeyState.Unknown, e); }
     }
+
+    /// <summary>Kalit aniq bor. Tekshirib bo'lmasa ham false - farqlash kerak bo'lsa <see cref="CheckGeminiKey"/>.</summary>
+    public bool HasGeminiKey() => CheckGeminiKey().State == GeminiKeyState.Present;
 
     public static AppSettings DefaultSettings()
     {

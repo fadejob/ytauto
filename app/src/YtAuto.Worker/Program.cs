@@ -47,9 +47,28 @@ public static class Program
         catch (AbandonedMutexException) { owned = true; } // oldingi worker kutilmaganda o'lgan
         // --poll agent uyg'otganda (yoki 10 daqiqada) ishga tushadi: boshqa worker ishlayotgan bo'lsa (u "hozir chiqarish"ni ham tekshiradi) jim chiqamiz.
         if (!owned && (poll || batchNow)) return 3;
+        // Task Scheduler'dagi kunlik ish bitta tarmoq uzilishi sabab butun kunni yo'qotmasin: bazaga ulanib bo'lmasa yoki ish
+        // tarmoq xatosi bilan to'xtasa, DailyRetryWindow ichida bir necha daqiqa oralig'ida qayta uriniladi.
+        var dailyRetry = args.Contains("--scheduled") && !batchNow && dataRoot is null;
+        var retryUntil = DateTime.UtcNow + DailyRetryWindow;
         AppServices svc;
-        try { svc = new AppServices(dataRoot is null ? "worker" : "worker-selftest", dataRoot, console, online: dataRoot is not null && args.Contains("--online")); }
-        catch (Exception e) { Console.Error.WriteLine("Ishga tushmadi: " + e); return 4; }
+        for (int attempt = 1; ; attempt++)
+        {
+            try { svc = new AppServices(dataRoot is null ? "worker" : "worker-selftest", dataRoot, console, online: dataRoot is not null && args.Contains("--online")); break; }
+            catch (Exception e)
+            {
+                var wait = RetryDelay(attempt);
+                var log = new RunLog(new RollingFileLog(Path.Combine(new AppPaths(dataRoot).LogsDir, dataRoot is null ? "worker.log" : "worker-selftest.log")), console);
+                if (!dailyRetry || !ErrorText.IsTransient(e) || DateTime.UtcNow + wait > retryUntil)
+                {
+                    log.Error("Worker ishga tushmadi: " + ErrorText.Describe(e) + (dailyRetry ? " Keyingi urinish - navbatdagi jadval vaqtida." : ""));
+                    Console.Error.WriteLine("Ishga tushmadi: " + e);
+                    return 4;
+                }
+                log.Warn($"Kunlik ish: bazaga ulanib bo'lmadi ({attempt}-urinish). {wait.TotalMinutes:0} daqiqadan keyin qayta uriniladi.");
+                await Task.Delay(wait);
+            }
+        }
         if (!owned && scheduled)
         {
             // Masalan, "hozir chiqarish" videosi tayyorlanmoqda: kunlik ishga tushish yo'qolmasligi uchun kutamiz.
@@ -70,95 +89,114 @@ public static class Program
         AppDomain.CurrentDomain.ProcessExit += (_, _) => { try { cts.Cancel(); } catch (ObjectDisposedException) { } };
         try
         {
-            if (args.Contains("--schedule-install") || args.Contains("--schedule-remove"))
+            for (int attempt = 1; ; attempt++)
             {
-                var ts = new Infrastructure.Scheduling.TaskSchedulerService();
-                var s = svc.Settings.Load();
-                if (args.Contains("--schedule-remove")) { ts.Unregister(); s.Schedule.Enabled = false; }
-                else { ts.Register(s.Schedule, Environment.ProcessPath!); s.Schedule.Enabled = true; }
-                svc.Settings.Save(s);
-                var info = ts.Query();
-                svc.Log.Info($"Jadval: exists={info.Exists}, next={info.NextRunTime:yyyy-MM-dd HH:mm}, command={info.Command}");
-                return 0;
-            }
-            if (args.Contains("--import-config"))
-                return ImportConfig(svc, args.SkipWhile(a => a != "--import-config").Skip(1).FirstOrDefault());
-            if (args.Contains("--publish-catalog"))
-            {
-                // Faqat Telegram bot katalogi (ovoz profillari, shablonlar, standart chiqish vaqti) — video yasamaydi, hech narsa o'chirmaydi.
-                if (!svc.IsOnline) { svc.Log.Warn("Online baza ulanmagan — katalog yuborilmadi."); return 2; }
-                svc.Settings.PublishCatalog();
-                svc.Log.Info("Bot katalogi online bazaga yozildi (bot.catalog).");
-                return 0;
-            }
-            if (args.Contains("--check")) return await IntegrationCheck.RunAsync(svc, cts.Token);
-            if (args.Contains("--selftest-local")) return await SelfTest.RunAsync(svc, cts.Token);
-
-            // Ko'p foydalanuvchili rejim: hisob sozlanmagan bo'lsa (ilovada "Sozlash" bosilmagan) worker hech narsa qilmaydi.
-            if (dataRoot is null && !svc.IsAccountReady)
-            {
-                if (!poll) svc.Log.Warn("Sozlash tugallanmagan: YtAuto oynasini ochib, «Kerakli fayllarni yuklash» tugmasini bosing. Worker chiqadi.");
-                return 0;
+                try { return await BodyAsync(); }
+                catch (Exception e) when (dailyRetry && ErrorText.IsTransient(e) && !cts.IsCancellationRequested && DateTime.UtcNow + RetryDelay(attempt) <= retryUntil)
+                {
+                    var wait = RetryDelay(attempt);
+                    svc.Log.Warn($"Kunlik ish tarmoq xatosi bilan to'xtadi: {ErrorText.Describe(e)} {wait.TotalMinutes:0} daqiqadan keyin qayta boshlanadi ({attempt}-urinish).");
+                    svc.Log.Debug("Xato tafsiloti: " + e);
+                    try { beat?.Dispose(); } catch { }
+                    beat = null;
+                    try { sampler?.Dispose(); } catch { }
+                    sampler = null;
+                    await Task.Delay(wait, cts.Token);
+                }
             }
 
-            // Jadval botda o'zgargan bo'lsa Task Scheduler shu yerda yangilanadi (har --poll da; agent ishlamayotgan bo'lsa ishga tushiriladi).
-            if (dataRoot is null && (poll || scheduled)) Infrastructure.Scheduling.ScheduleSync.Apply(svc, Environment.ProcessPath);
-
-            // Heartbeat: poll "kompyuter yoniq va online" deb yozadi (yengil: faqat holat, og'ir ish yo'q); botdan tekshiruv so'rovi bo'lsa bajaradi.
-            if (dataRoot is null && (poll || scheduled))
+            async Task<int> BodyAsync()
             {
-                if (poll) Infrastructure.Heartbeat.MachineBeat.Beat(svc, workerState: "idle", jobId: null, detail: "bo'sh");
-                if (poll) Infrastructure.Heartbeat.ToolStatus.Publish(svc); // dasturlar holati (bot ko'rsatadi)
-                await Infrastructure.Heartbeat.MachineBeat.RunCheckIfRequestedAsync(svc, Environment.ProcessPath, cts.Token);
+                if (args.Contains("--schedule-install") || args.Contains("--schedule-remove"))
+                {
+                    var ts = new Infrastructure.Scheduling.TaskSchedulerService();
+                    var s = svc.Settings.Load();
+                    if (args.Contains("--schedule-remove")) { ts.Unregister(); s.Schedule.Enabled = false; }
+                    else { ts.Register(s.Schedule, Environment.ProcessPath!); s.Schedule.Enabled = true; }
+                    svc.Settings.Save(s);
+                    var info = ts.Query();
+                    svc.Log.Info($"Jadval: exists={info.Exists}, next={info.NextRunTime:yyyy-MM-dd HH:mm}, command={info.Command}");
+                    return 0;
+                }
+                if (args.Contains("--import-config"))
+                    return ImportConfig(svc, args.SkipWhile(a => a != "--import-config").Skip(1).FirstOrDefault());
+                if (args.Contains("--publish-catalog"))
+                {
+                    // Faqat Telegram bot katalogi (ovoz profillari, shablonlar, standart chiqish vaqti) — video yasamaydi, hech narsa o'chirmaydi.
+                    if (!svc.IsOnline) { svc.Log.Warn("Online baza ulanmagan — katalog yuborilmadi."); return 2; }
+                    svc.Settings.PublishCatalog();
+                    svc.Log.Info("Bot katalogi online bazaga yozildi (bot.catalog).");
+                    return 0;
+                }
+                if (args.Contains("--check")) return await IntegrationCheck.RunAsync(svc, cts.Token);
+                if (args.Contains("--selftest-local")) return await SelfTest.RunAsync(svc, cts.Token);
+
+                // Ko'p foydalanuvchili rejim: hisob sozlanmagan bo'lsa (ilovada "Sozlash" bosilmagan) worker hech narsa qilmaydi.
+                if (dataRoot is null && !svc.IsAccountReady)
+                {
+                    if (!poll) svc.Log.Warn("Sozlash tugallanmagan: YtAuto oynasini ochib, «Kerakli fayllarni yuklash» tugmasini bosing. Worker chiqadi.");
+                    return 0;
+                }
+
+                // Jadval botda o'zgargan bo'lsa Task Scheduler shu yerda yangilanadi (har --poll da; agent ishlamayotgan bo'lsa ishga tushiriladi).
+                if (dataRoot is null && (poll || scheduled)) Infrastructure.Scheduling.ScheduleSync.Apply(svc, Environment.ProcessPath);
+
+                // Heartbeat: poll "kompyuter yoniq va online" deb yozadi (yengil: faqat holat, og'ir ish yo'q); botdan tekshiruv so'rovi bo'lsa bajaradi.
+                if (dataRoot is null && (poll || scheduled))
+                {
+                    if (poll) Infrastructure.Heartbeat.MachineBeat.Beat(svc, workerState: "idle", jobId: null, detail: "bo'sh");
+                    if (poll) Infrastructure.Heartbeat.ToolStatus.Publish(svc); // dasturlar holati (bot ko'rsatadi)
+                    await Infrastructure.Heartbeat.MachineBeat.RunCheckIfRequestedAsync(svc, Environment.ProcessPath, cts.Token);
+                }
+
+                // Botdan kelgan shu kompyuterga buyruqlar (shablonni o'chirish, upload sessiyasini tozalash).
+                if (dataRoot is null && (poll || scheduled)) Infrastructure.Commands.RemoteCommands.Run(svc);
+
+                // Botda yuklangan shablonlar va «Mening ovozim» namunalari: ilova yopiq bo'lsa ham shu yerda (har 2 daqiqada) olinadi.
+                if (dataRoot is null && (poll || scheduled)) await RemoteAssetsAsync(svc, cts.Token);
+
+                // Botdan "Hozir ishga tushirish": yengil poll og'ir ishga o'tadi - jadvaldagi kabi mavzular soniga qarab videolar tayyorlanadi.
+                if (poll && dataRoot is null && svc.IsOnline && svc.Store.TakeRunRequest(Environment.MachineName))
+                {
+                    poll = false; scheduled = true; trigger = "bot";
+                    svc.Log.Info("Botdan 'Hozir ishga tushirish' so'rovi keldi - ish boshlanmoqda.");
+                }
+
+                // Masofaviy buyruq kutuvchi: so'rov bo'lmasa hech narsa yozmasdan chiqadi (har 2 daqiqada log/baza to'lmasligi uchun).
+                // Yengil: YouTube holati (Processing/Scheduled -> Published) har poll'da 1-2 ta kichik so'rov bilan yangilanadi, og'ir ish yo'q.
+                if (poll && dataRoot is null) await LightYouTubeRefreshAsync(svc, cts.Token);
+                if (poll && !HasRemoteRequests(svc)) return 0;
+
+                using var self = Process.GetCurrentProcess();
+                svc.Store.StartRun(svc.RunId, Environment.ProcessId, self.StartTime.ToUniversalTime(), trigger);
+                sampler = Infrastructure.Stats.RunStatsSampler.Start(svc); // RAM/CPU kuzatuvi; tugaganda disk hajmlari bilan bazaga yoziladi
+                if (dataRoot is null) beat = new Infrastructure.Heartbeat.MachineBeat.WorkerBeat(svc); // botga "worker band: vazifa #N, bosqich"
+                svc.Log.Info($"Worker boshlandi ({trigger}), run {svc.RunId}. Bo'sh RAM {svc.Resources.AvailableRamGb():0.00}/{svc.Resources.TotalRamGb():0.0} GB.");
+                var runner = new JobRunner(svc.Pipeline());
+
+                await RefreshYouTubeAsync(svc, runner, cts.Token);
+                Housekeeping(svc, runner);
+                PublishCatalogs(svc);
+                if (args.Contains("--refresh")) { await RecordStatsAsync(svc, sampler); svc.Store.FinishRun(svc.RunId, "refresh", null, null); return 0; }
+
+                List<RunSummary> results;
+                if (poll) results = await RunPublishNowAsync(svc, runner, cts.Token);
+                else if (scheduled) results = await RunBatchAsync(svc, runner, cts.Token, respectWindow: trigger != "bot"); // jadval ish oynasiga bo'ysunadi, botdan "Hozir ishga tushirish" - yo'q
+                else results = new List<RunSummary> { await runner.RunOnceAsync(svc.RunId, cts.Token) };
+
+                var last = results.LastOrDefault(r => r.Outcome != RunOutcome.QueueEmpty) ?? results.LastOrDefault() ?? new RunSummary { Outcome = RunOutcome.QueueEmpty };
+                var worked = results.Where(r => r.Outcome != RunOutcome.QueueEmpty).ToList();
+                var outcome = worked.Count > 1 ? $"{worked.Count(r => r.Outcome == RunOutcome.Completed)}/{worked.Count} video tayyor" : last.Outcome.ToString();
+                var message = worked.Count > 1
+                    ? string.Join("; ", worked.Select(r => $"#{r.JobId}{(r.PublishNow ? " (hozir)" : "")}: {r.Outcome}{(r.Message is null ? "" : " - " + r.Message)}"))
+                    : last.Message;
+                await Infrastructure.Templates.JobTemplates.SyncAsync(svc, cts.Token); // tayyor videolar avtomatik shablon bo'ladi (nusxalanmaydi)
+                await RecordStatsAsync(svc, sampler);
+                svc.Store.FinishRun(svc.RunId, outcome, last.JobId, message);
+                svc.Log.Info($"Worker tugadi: {outcome}, vazifalar {(worked.Count == 0 ? "-" : string.Join(", ", worked.Select(r => "#" + r.JobId)))}, " +
+                             $"{results.Sum(r => r.Elapsed.TotalMinutes):0.0} daqiqa ish.");
+                return results.Count == 0 ? 0 : results.Max(r => ExitCode(r.Outcome));
             }
-
-            // Botdan kelgan shu kompyuterga buyruqlar (shablonni o'chirish, upload sessiyasini tozalash).
-            if (dataRoot is null && (poll || scheduled)) Infrastructure.Commands.RemoteCommands.Run(svc);
-
-            // Botda yuklangan shablonlar va «Mening ovozim» namunalari: ilova yopiq bo'lsa ham shu yerda (har 2 daqiqada) olinadi.
-            if (dataRoot is null && (poll || scheduled)) await RemoteAssetsAsync(svc, cts.Token);
-
-            // Botdan "Hozir ishga tushirish": yengil poll og'ir ishga o'tadi - jadvaldagi kabi mavzular soniga qarab videolar tayyorlanadi.
-            if (poll && dataRoot is null && svc.IsOnline && svc.Store.TakeRunRequest(Environment.MachineName))
-            {
-                poll = false; scheduled = true; trigger = "bot";
-                svc.Log.Info("Botdan 'Hozir ishga tushirish' so'rovi keldi - ish boshlanmoqda.");
-            }
-
-            // Masofaviy buyruq kutuvchi: so'rov bo'lmasa hech narsa yozmasdan chiqadi (har 2 daqiqada log/baza to'lmasligi uchun).
-            // Yengil: YouTube holati (Processing/Scheduled -> Published) har poll'da 1-2 ta kichik so'rov bilan yangilanadi, og'ir ish yo'q.
-            if (poll && dataRoot is null) await LightYouTubeRefreshAsync(svc, cts.Token);
-            if (poll && !HasRemoteRequests(svc)) return 0;
-
-            using var self = Process.GetCurrentProcess();
-            svc.Store.StartRun(svc.RunId, Environment.ProcessId, self.StartTime.ToUniversalTime(), trigger);
-            sampler = Infrastructure.Stats.RunStatsSampler.Start(svc); // RAM/CPU kuzatuvi; tugaganda disk hajmlari bilan bazaga yoziladi
-            if (dataRoot is null) beat = new Infrastructure.Heartbeat.MachineBeat.WorkerBeat(svc); // botga "worker band: vazifa #N, bosqich"
-            svc.Log.Info($"Worker boshlandi ({trigger}), run {svc.RunId}. Bo'sh RAM {svc.Resources.AvailableRamGb():0.00}/{svc.Resources.TotalRamGb():0.0} GB.");
-            var runner = new JobRunner(svc.Pipeline());
-
-            await RefreshYouTubeAsync(svc, runner, cts.Token);
-            Housekeeping(svc, runner);
-            PublishCatalogs(svc);
-            if (args.Contains("--refresh")) { await RecordStatsAsync(svc, sampler); svc.Store.FinishRun(svc.RunId, "refresh", null, null); return 0; }
-
-            List<RunSummary> results;
-            if (poll) results = await RunPublishNowAsync(svc, runner, cts.Token);
-            else if (scheduled) results = await RunBatchAsync(svc, runner, cts.Token, respectWindow: trigger != "bot"); // jadval ish oynasiga bo'ysunadi, botdan "Hozir ishga tushirish" - yo'q
-            else results = new List<RunSummary> { await runner.RunOnceAsync(svc.RunId, cts.Token) };
-
-            var last = results.LastOrDefault(r => r.Outcome != RunOutcome.QueueEmpty) ?? results.LastOrDefault() ?? new RunSummary { Outcome = RunOutcome.QueueEmpty };
-            var worked = results.Where(r => r.Outcome != RunOutcome.QueueEmpty).ToList();
-            var outcome = worked.Count > 1 ? $"{worked.Count(r => r.Outcome == RunOutcome.Completed)}/{worked.Count} video tayyor" : last.Outcome.ToString();
-            var message = worked.Count > 1
-                ? string.Join("; ", worked.Select(r => $"#{r.JobId}{(r.PublishNow ? " (hozir)" : "")}: {r.Outcome}{(r.Message is null ? "" : " - " + r.Message)}"))
-                : last.Message;
-            await Infrastructure.Templates.JobTemplates.SyncAsync(svc, cts.Token); // tayyor videolar avtomatik shablon bo'ladi (nusxalanmaydi)
-            await RecordStatsAsync(svc, sampler);
-            svc.Store.FinishRun(svc.RunId, outcome, last.JobId, message);
-            svc.Log.Info($"Worker tugadi: {outcome}, vazifalar {(worked.Count == 0 ? "-" : string.Join(", ", worked.Select(r => "#" + r.JobId)))}, " +
-                         $"{results.Sum(r => r.Elapsed.TotalMinutes):0.0} daqiqa ish.");
-            return results.Count == 0 ? 0 : results.Max(r => ExitCode(r.Outcome));
         }
         catch (OperationCanceledException) when (cts.IsCancellationRequested)
         {
@@ -169,10 +207,18 @@ public static class Program
         }
         catch (Exception e)
         {
-            svc.Log.Error("Kutilmagan xato: " + e);
+            // Tarmoq/baza uzilishi - "kutilmagan xato" emas: bitta tushunarli qator, to'liq stek esa faqat DEBUG'da.
+            var transient = ErrorText.IsTransient(e);
+            if (transient)
+            {
+                var msg = "Worker to'xtadi: " + ErrorText.Describe(e) + (dailyRetry ? " Qayta urinish vaqti tugadi - keyingi jadvalda davom etadi." : " Keyingi ishga tushishda davom etadi.");
+                if (poll) svc.Log.Warn(msg); else svc.Log.Error(msg);
+                svc.Log.Debug("Xato tafsiloti: " + e);
+            }
+            else svc.Log.Error("Kutilmagan xato: " + e);
             await RecordStatsAsync(svc, sampler);
-            try { svc.Store.FinishRun(svc.RunId, "crash", null, e.Message); } catch { }
-            return 4;
+            try { svc.Store.FinishRun(svc.RunId, "crash", null, ErrorText.Describe(e)); } catch { }
+            return transient ? 1 : 4;
         }
         finally
         {
@@ -266,6 +312,12 @@ public static class Program
         catch (Exception e) { svc.Log.Warn("Statistikani yozib bo'lmadi: " + e.Message); }
     }
 
+    /// <summary>Kunlik ish tarmoq xatosida shu vaqt ichida qayta uriniladi (Task Scheduler ish limiti 10 soat).</summary>
+    private static readonly TimeSpan DailyRetryWindow = TimeSpan.FromHours(4);
+
+    /// <summary>Qayta urinishlar oralig'i: 2, 5, 10, keyin har 15 daqiqa.</summary>
+    internal static TimeSpan RetryDelay(int attempt) => TimeSpan.FromMinutes(attempt switch { 1 => 2, 2 => 5, 3 => 10, _ => 15 });
+
     private static int ExitCode(RunOutcome o) => o switch
     {
         RunOutcome.QueueEmpty or RunOutcome.Completed or RunOutcome.StoppedBeforeUpload or RunOutcome.Cancelled => 0,
@@ -283,7 +335,11 @@ public static class Program
     private static async Task<List<RunSummary>> RunBatchAsync(AppServices svc, JobRunner runner, CancellationToken ct, bool respectWindow = false)
     {
         var results = await RunPublishNowAsync(svc, runner, ct);
-        if (!svc.HasGeminiKey()) return results; // mavzular muzlatilgan (RunPublishNowAsync logga yozgan)
+        // Kalit yo'q - mavzular muzlatilgan (RunPublishNowAsync logga yozgan). Tekshirib bo'lmagan bo'lsa (baza javob bermadi) bu
+        // "kalit yo'q" emas: xato yuqoriga uzatiladi va kunlik ish tarmoq tiklangach qayta uriniladi.
+        var (key, keyError) = svc.CheckGeminiKey();
+        if (key == AppServices.GeminiKeyState.Unknown) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(keyError!);
+        if (key == AppServices.GeminiKeyState.Missing) return results;
         var pending = svc.Store.CountPending(DateTimeOffset.UtcNow);
         svc.Log.Info($"Bazadan sinxronlandi ({svc.Store.Kind}): navbatda {pending} ta mavzu — {BatchPlanner.Describe(pending)}.");
         int made = 0;
@@ -368,7 +424,13 @@ public static class Program
                     list.AddRange(await runner.RunUploadRequestsAsync(svc.RunId, ct));
         }
         catch (Exception e) when (e is not OperationCanceledException) { svc.Log.Warn("Mehmon hisoblari yuklash so'rovlari bajarilmadi: " + e.Message); }
-        if (!svc.HasGeminiKey())
+        var (key, keyError) = svc.CheckGeminiKey();
+        if (key == AppServices.GeminiKeyState.Unknown)
+        {
+            svc.Log.Warn("Gemini kaliti borligini tekshirib bo'lmadi: " + ErrorText.Describe(keyError!) + " Mavzular bu safar ishlanmaydi, keyingi urinishda davom etadi.");
+            return list;
+        }
+        if (key == AppServices.GeminiKeyState.Missing)
         {
             svc.Log.Warn("Gemini kaliti yo'q - mavzular muzlatilgan: yangi video tayyorlanmaydi. Botda Sozlamalar → Gemini'ga kalit qo'shing.");
             return list;
