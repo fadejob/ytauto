@@ -532,7 +532,7 @@ public static class Program
                     var jobs = svc.Store.ListByStatus(JobStatus.Processing, JobStatus.Scheduled).Take(25).ToList();
                     foreach (var j in jobs)
                     {
-                        try { await runner().RefreshYouTubeStatusAsync(j, new JobLog(j.Id, svc.Paths.RecordDirFor(j.Id), svc.Store, svc.Log), budget.Token); runner().PurgeFinishedJob(j); }
+                        try { await runner().RefreshYouTubeStatusAsync(j, new JobLog(j.Id, Path.Combine(svc.Paths.RecordsDir, $"job-{j.Id}"), svc.Store, svc.Log), budget.Token); runner().PurgeFinishedJob(j); }
                         catch (Exception e) { svc.Log.Warn($"#{j.Id} YouTube holati yangilanmadi: {e.Message}"); }
                     }
                 }

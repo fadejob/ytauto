@@ -217,7 +217,10 @@ public sealed partial class JobRunner
         var rec = Path.Combine(_x.Paths.RecordsDir, $"job-{job.Id}");
         if (Directory.Exists(rec))
         {
-            try { PathGuard.SafeDeleteDirectory(_x.Paths.RecordsDir, rec); removed.Add($"records\\job-{job.Id}"); }
+            // Bo'sh papka (masalan YouTube holati tekshirilganda yaratilgan) jimgina o'chiriladi: "tozalandi" xabari faqat haqiqatan
+            // nimadir o'chirilganda yoziladi, aks holda har tekshiruvda (10 daqiqada) takrorlanardi.
+            var empty = !Directory.EnumerateFileSystemEntries(rec).Any();
+            try { PathGuard.SafeDeleteDirectory(_x.Paths.RecordsDir, rec); if (!empty) removed.Add($"records\\job-{job.Id}"); }
             catch (Exception e) { _x.RunLog.Warn($"#{job.Id}: {rec} o'chirilmadi: {e.Message}"); }
         }
         if (job.SubtitleArchivePath is not null || job.ThumbnailPath is not null)

@@ -50,7 +50,8 @@ public sealed class RollingFileLog
     public RollingFileLog(string path, long maxBytes = 5 * 1024 * 1024, int keep = 5)
     {
         _path = path; _maxBytes = maxBytes; _keep = keep;
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        // Papka birinchi yozuvda yaratiladi: log ochilib hech narsa yozilmasa (masalan tugagan vazifaning YouTube holati tekshiruvi)
+        // bo'sh records\job-N papkasi qolmaydi.
     }
 
     public string Path_ => _path;
@@ -63,7 +64,8 @@ public sealed class RollingFileLog
             try
             {
                 var fi = new FileInfo(_path);
-                if (fi.Exists && fi.Length > _maxBytes) Rotate();
+                if (!fi.Exists) Directory.CreateDirectory(fi.DirectoryName!);
+                else if (fi.Length > _maxBytes) Rotate();
                 File.AppendAllText(_path, line, Encoding.UTF8);
             }
             catch { /* log yozilmasa ham ish to'xtamaydi */ }
