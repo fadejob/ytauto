@@ -6,6 +6,7 @@ import type { AudienceIdea, AudienceInsights, AudienceState, AudienceVideo } fro
 import { youtubeAccessToken, youtubeCredentials } from "../youtube";
 import { generateSuggestions } from "./suggest";
 import { fetchChannel, fetchRecentIds, fetchThumbnail, fetchTopComments, fetchVideos, type VideoMeta } from "./youtube-data";
+import { describeError } from "../errors";
 
 /**
  * Auditoriya tahlili - FAQAT foydalanuvchi bosganda (avtomatik ishlamaydi). Oxirgi 50 video statistikasidan auditoriyaga eng
@@ -201,8 +202,8 @@ export async function runAudience(accountId: string, ch: string, opts: { guest?:
     try { await generateSuggestions(accountId, { guest: opts.guest, channelId: ch, audience: insights }); }
     catch (e) { console.error("[audience] g'oyalar:", e instanceof Error ? e.message : e); }
   } catch (e) {
-    const msg = e instanceof Error ? e.message : String(e);
-    console.error("[audience] tahlil xatosi:", msg);
+    const msg = describeError(e);
+    console.error("[audience] tahlil xatosi:", e);
     await withAccount(accountId, async () => {
       const cur = await readAudience(ch);
       await writeAudience(ch, { ...cur, status: "failed", error: msg.slice(0, 500), startedAt: null });

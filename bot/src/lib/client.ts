@@ -1,5 +1,7 @@
 "use client";
 
+import { describeHttpStatus } from "./errors";
+
 /** Telegram Mini App SDK (telegram-web-app.js) ning biz ishlatadigan qismi. */
 type TgWebApp = {
   initData: string;
@@ -109,14 +111,20 @@ export class ApiError extends Error {
 }
 
 export async function api<T>(path: string, body?: unknown): Promise<T> {
-  const res = await fetch(path, {
-    method: body === undefined ? "GET" : "POST",
-    headers: { "x-tg-init": tg()?.initData ?? "", ...(body === undefined ? {} : { "Content-Type": "application/json" }) },
-    body: body === undefined ? undefined : JSON.stringify(body),
-    cache: "no-store",
-  });
-  const data = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
-  if (!res.ok) throw new ApiError(data.error ?? `HTTP ${res.status}`, res.status, data.telegramId, data.code);
+  let res: Response;
+  try {
+    res = await fetch(path, {
+      method: body === undefined ? "GET" : "POST",
+      headers: { "x-tg-init": tg()?.initData ?? "", ...(body === undefined ? {} : { "Content-Type": "application/json" }) },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      cache: "no-store",
+    });
+  } catch {
+    // Brauzerning "Failed to fetch" / "Load failed" xabari o'rniga.
+    throw new ApiError("Serverga ulanib bo'lmadi: internet ulanishini tekshirib, qayta urinib ko'ring.", 0);
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(data.error ?? describeHttpStatus(res.status), res.status, data.telegramId, data.code);
   return data as T;
 }
 
@@ -132,7 +140,7 @@ export function putFile(url: string, file: File, onProgress: (p: number) => void
     const xhr = new XMLHttpRequest();
     xhr.open("PUT", url);
     xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(Math.round((e.loaded / e.total) * 100)); };
-    xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(`Yuklash xatosi (HTTP ${xhr.status}): ${xhr.responseText.slice(0, 160)}`)));
+    xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(`Fayl yuklanmadi: ${describeHttpStatus(xhr.status)}`)));
     xhr.onerror = () => reject(new Error("Tarmoq xatosi yuklash vaqtida."));
     const fd = new FormData();
     fd.append("cacheControl", "3600");

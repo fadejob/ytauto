@@ -3,6 +3,7 @@ import { isGuest, sql } from "./db";
 import { McpToolError } from "./demo-video";
 import { activeChannelId, CHANNEL_DESC_MAX, CHANNEL_TAGS_MAX, channelDefaults, findChannel, setChannelDefaults, youtubeAccessToken, youtubeCredentials, youtubeCanManage } from "./youtube";
 import { isoDuration } from "./channel/youtube-data";
+import { describeError } from "./errors";
 
 /**
  * Claude Code (MCP) orqali asosiy YouTube kanalidagi videolar: ro'yxat (kanal nomi va logotipi bilan), tahrirlash va o'chirish.
@@ -26,7 +27,7 @@ async function token(run: Run, manage: boolean): Promise<string> {
       fail("YouTube ruxsati faqat yuklash va o'qish uchun berilgan. Videoni tahrirlash/o'chirish uchun botda Sozlamalar → YouTube → kanalni qayta ulang (yangi ruxsat so'raladi).");
     return c!;
   });
-  try { return await youtubeAccessToken(creds); } catch (e) { return fail(e instanceof Error ? e.message : String(e)); }
+  try { return await youtubeAccessToken(creds); } catch (e) { return fail(describeError(e)); }
 }
 
 async function api<T>(tok: string, path: string, init: RequestInit = {}): Promise<T> {
