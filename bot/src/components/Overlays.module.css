@@ -1,0 +1,56 @@
+/* Video bezaklari: ro'yxat, jonli ko'rinish (16:9 va 9:16), burchak tanlash. */
+
+.wrap { display: grid; gap: 16px; min-width: 0; }
+.list { display: grid; gap: 12px; }
+.item { display: grid; grid-template-columns: 132px 1fr auto; gap: 12px; align-items: center; min-width: 0; }
+.meta { display: grid; gap: 2px; min-width: 0; }
+.meta b { font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.meta > span { font-size: 13px; color: var(--muted); }
+.meta > span.prompt { font-size: 12px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.acts { display: flex; gap: 2px; }
+.icon { width: 44px; height: 44px; border-radius: 999px; display: grid; place-items: center; color: var(--muted); }
+.icon:hover:not(:disabled) { color: var(--ink); }
+.icon.danger:hover:not(:disabled) { color: var(--bad); }
+.icon:disabled { opacity: 0.5; }
+
+/* Kadr: oq sahifa (Kit qoidasi), namuna kontent, pastki 22% subtitr joyi. */
+.frame { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #fff; border-radius: var(--r-sm); overflow: hidden; box-shadow: inset 0 0 0 1px var(--line); container-type: inline-size; }
+.frame.portrait { aspect-ratio: 9 / 16; }
+.content { position: absolute; inset: 9% 7% 26% 7%; display: grid; align-content: center; gap: 4%; }
+.c-right { right: 34%; }
+.c-left { left: 34%; }
+.portrait .content { inset: 12% 8% 28% 8%; }
+.portrait .c-top { top: 30%; }
+.portrait .c-bottom { bottom: 30%; }
+.portrait .c-right, .portrait .c-left { left: 8%; right: 8%; }
+.kicker { display: block; width: 26%; height: 5cqw; max-height: 10px; border-radius: 99px; background: #e8ecf3; }
+.title { display: block; width: 88%; height: 7cqw; max-height: 18px; border-radius: 4px; background: #1b2230; }
+.title2 { display: block; width: 62%; height: 7cqw; max-height: 18px; border-radius: 4px; background: #1b2230; }
+.pic { display: block; width: 100%; aspect-ratio: 16 / 7; border-radius: 6px; background: linear-gradient(135deg, #dfe7f5, #f2f5fa); }
+.caption { position: absolute; left: 0; right: 0; bottom: 0; height: 22%; display: grid; place-items: center; }
+.caption span { display: block; width: 52%; height: 32%; border-radius: 6px; background: rgba(15, 20, 30, 0.82); }
+.portrait .caption span { width: 78%; height: 18%; }
+.ov { position: absolute; height: auto; pointer-events: none; user-select: none; }
+
+.editor { display: grid; gap: 16px; }
+.previews { display: grid; grid-template-columns: 1fr 0.42fr; gap: 10px; align-items: start; }
+
+.drop { position: relative; display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 12px 14px; border-radius: var(--r-md); border: 1.5px dashed var(--line); background: var(--sunken); color: var(--ink); font-size: 14px; font-weight: 600; cursor: pointer; overflow-wrap: anywhere; }
+.drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.drop:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* 4 burchak: 2x2 to'r, har tugmada nuqta o'sha burchakda. */
+.corners { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.corners button { position: relative; min-height: 52px; padding: 8px 12px; border-radius: var(--r-sm); background: var(--sunken); color: var(--muted); font-size: 14px; font-weight: 600; text-align: center; }
+.corners button[aria-checked="true"] { background: var(--accent); color: var(--on-accent); font-weight: 700; }
+.dot { position: absolute; width: 8px; height: 8px; border-radius: 99px; background: currentColor; }
+.top-left .dot { top: 7px; left: 7px; }
+.top-right .dot { top: 7px; right: 7px; }
+.bottom-left .dot { bottom: 7px; left: 7px; }
+.bottom-right .dot { bottom: 7px; right: 7px; }
+
+.range { width: 100%; accent-color: var(--accent); min-height: 32px; }
+
+@media (max-width: 380px) {
+  .item { grid-template-columns: 104px 1fr auto; }
+}

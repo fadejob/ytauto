@@ -619,7 +619,11 @@ public sealed partial class JobRunner
             }
             if (frames.Count == 0) return;
             var tplPick = tplFrames.Count <= 6 ? tplFrames : Enumerable.Range(0, 6).Select(i => tplFrames[i * tplFrames.Count / 6]).ToList();
-            var review = await _x.Visuals.ReviewAgainstTemplateAsync(tplPick, frames, File.ReadAllText(guidePath), c.Log, c.Ct).ConfigureAwait(false);
+            // Video bezagi kanal egasining tanlovi: uslub tekshiruvi uni xato deb hisoblamasin.
+            var guide = File.ReadAllText(guidePath) + (c.Job.Overlay is { } ov
+                ? $"\n\nNOTE: the decoration image in the {ov.Position.Replace('-', ' ')} corner of every frame is added on purpose by the channel owner (seasonal overlay). It is not part of the template; do not count it as a style problem."
+                : "");
+            var review = await _x.Visuals.ReviewAgainstTemplateAsync(tplPick, frames, guide, c.Log, c.Ct).ConfigureAwait(false);
             r.Checked.Add("style_match");
             r.Metrics["style_score"] = review.Score;
             c.Log.Info($"Shablonga moslik: {review.Score:0.0}/10. {review.Summary}", "Validate");

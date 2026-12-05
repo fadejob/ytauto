@@ -37,6 +37,7 @@ function toNewTopic(t: Json, i: number): NewTopic {
     format: format(t.format),
     voice: str(t.voice, 200),
     music: str(t.music, 200),
+    overlay: typeof t.overlay === "string" ? t.overlay.trim().slice(0, 40) : undefined,
     tags: Array.isArray(t.tags) ? (t.tags as unknown[]).map(String) : undefined,
     geminiTags: typeof t.gemini_tags === "boolean" ? t.gemini_tags : undefined,
   };
@@ -61,7 +62,7 @@ function view(t: Topic) {
     publish_at: `${t.publishLocal.date} ${t.publishLocal.time}`, publish_at_utc: t.publishAt,
     title: t.title ?? t.manualTitle ?? undefined,
     script_source: t.hasAudio ? "manual+audio" : t.manualScript ? "manual" : "gemini",
-    template: t.template, format: FORMAT_NAMES[t.format] ?? String(t.format), voice: t.voice, music: t.music || "auto", tags: t.tags.length ? t.tags : t.geminiTags ? "gemini (written with the script)" : "auto",
+    template: t.template, format: FORMAT_NAMES[t.format] ?? String(t.format), voice: t.voice, music: t.music || "auto", overlay: t.overlay || "none", tags: t.tags.length ? t.tags : t.geminiTags ? "gemini (written with the script)" : "auto",
     youtube_url: t.youtubeUrl ?? undefined, error: t.error ?? undefined,
     can_edit: t.editable, can_delete: t.deletable,
   };
@@ -89,6 +90,8 @@ export async function topicOptions() {
       values: ["auto (omit) = next track of this channel in turn", "none = no music", "or one track id from tracks"],
       tracks: cat.music.tracks.map((t) => ({ id: t.id, title: t.title, artist: t.creator, genres: t.genres, duration_sec: t.durationSec })),
     },
+    // Video bezaklari: mavzuda overlay = id; foydalanuvchidan ishlatish-ishlatmaslikni so'rash kerak.
+    overlays: (cat.overlays ?? []).map((o) => ({ id: o.id, name: o.name, position: o.position, size: o.size, prompt: o.prompt })),
     defaults: { template: cat.defaults.template, voice: cat.defaults.voiceProfile, format: FORMAT_NAMES[cat.defaults.format] ?? "16:9" },
     max_topics_per_call: MCP_MAX_TOPICS,
     note: "templates and voices are this channel's own plus shared ones (other channels' are not allowed here). music.tracks are the only track ids allowed for this channel; pick the one whose mood/genre fits each topic, different topics may use different tracks. Omitted fields use the defaults. publish_at is local time in time_zone, format \"YYYY-MM-DD HH:mm\"; omitted = next free slot (every 2 days at default_publish_time).",
@@ -131,7 +134,7 @@ export async function updateTopics(args: Json) {
     const r = await applyAction({
       type: "update_topic", id,
       topic: u.topic !== undefined ? t.topic : undefined, notes: t.notes, title: t.title, script: t.script, publishAt: t.publishAt,
-      template: t.template, format: t.format, voice: t.voice, music: t.music, tags: t.tags, geminiTags: t.geminiTags,
+      template: t.template, format: t.format, voice: t.voice, music: t.music, overlay: t.overlay, tags: t.tags, geminiTags: t.geminiTags,
     });
     results.push({ id, ...r });
   }

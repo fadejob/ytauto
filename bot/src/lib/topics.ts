@@ -9,6 +9,7 @@ import { pendingTemplates } from "./templates";
 import { checkTopicMusic, musicCatalog, setTopicMusic, topicMusicMap } from "./music";
 import { attachAudio } from "./audio";
 import { attachCover } from "./cover";
+import { listOverlays, overlayIdOf, overlayJsonFor } from "./overlays";
 import { removeObjects } from "./storage";
 import { readBlocks } from "./channel/store";
 import { activeChannelId, customThumbnails } from "./youtube";
@@ -85,10 +86,10 @@ type Row = {
   cancel_requested: boolean; last_error_message: string | null; attention_reason: string | null;
   template_name: string; format: number; voice_profile: string; hook: string | null;
   manual_script: string | null; manual_title: string | null; manual_audio_path: string | null; manual_audio_url: string | null;
-  manual_cover_path: string | null; manual_cover_url: string | null; manual_tags: string | null; gemini_tags: boolean;
+  manual_cover_path: string | null; manual_cover_url: string | null; manual_tags: string | null; gemini_tags: boolean; overlay_json: string | null;
 };
 
-const cols = () => sql()`id::int AS id, topic, notes, title, status, publish_at_utc, youtube_video_id, video_archive_path, publish_now, upload_requested, claimed_by, cancel_requested, last_error_message, attention_reason, template_name, format, voice_profile, manual_script, manual_title, manual_audio_path, manual_audio_url, hook, manual_cover_path, manual_cover_url, manual_tags, gemini_tags`;
+const cols = () => sql()`id::int AS id, topic, notes, title, status, publish_at_utc, youtube_video_id, video_archive_path, publish_now, upload_requested, claimed_by, cancel_requested, last_error_message, attention_reason, template_name, format, voice_profile, manual_script, manual_title, manual_audio_path, manual_audio_url, hook, manual_cover_path, manual_cover_url, manual_tags, gemini_tags, overlay_json`;
 
 const TITLE_MAX = 100;
 const SCRIPT_MAX = 30000;
@@ -144,7 +145,7 @@ function toTopic(r: Row, tz: string): Topic {
     canUploadReady: !r.upload_requested && !r.publish_now && readyNotUploaded(r),
     uploadRequested: r.upload_requested && !r.youtube_video_id,
     template: r.template_name, format: r.format, voice: r.voice_profile,
-    manualScript: r.manual_script, manualTitle: r.manual_title, hasAudio: !!r.manual_audio_url, hook: r.hook, hasVideo: !!r.video_archive_path, coverUrl: r.manual_cover_url,
+    manualScript: r.manual_script, manualTitle: r.manual_title, hasAudio: !!r.manual_audio_url, hook: r.hook, hasVideo: !!r.video_archive_path, coverUrl: r.manual_cover_url, overlay: overlayIdOf(r.overlay_json),
     canRetry: !r.claimed_by && (r.status === Status.Failed || r.status === Status.NeedsAttention),
     canCancel: !(FINAL as readonly number[]).includes(r.status),
     canReschedule: made && !r.claimed_by && !r.cancel_requested && !(FINAL as readonly number[]).includes(r.status),
@@ -166,15 +167,17 @@ type CatalogJson = {
  */
 export async function getCatalog(): Promise<Catalog> {
   const cat = await rawCatalog();
-  const [sc, cfg] = await Promise.all([assetScope([...cat.templates.map((t) => t.name), ...cat.pendingTemplates.map((p) => p.name)]), getConfig()]);
-  if (!sc.channel) return { ...cat, assets: { channel: "", channels: sc.channels, templates: sc.templates, voices: sc.voices } };
+  const [sc, cfg, ov] = await Promise.all([assetScope([...cat.templates.map((t) => t.name), ...cat.pendingTemplates.map((p) => p.name)]), getConfig(),
+    listOverlays().catch(() => ({ items: [] }))]);
+  const overlays = ov.items;
+  if (!sc.channel) return { ...cat, overlays, assets: { channel: "", channels: sc.channels, templates: sc.templates, voices: sc.voices } };
   const templates = cat.templates.filter((t) => sc.allowed("template", t.name));
   const voiceProfiles = cat.voiceProfiles.filter((v) => sc.allowed("voice", v));
   // Standart: kanal (yoki umumiy) sozlamasi → kompyuter katalogi standarti, faqat shu kanalda ruxsat bo'lsa.
   const template = cfg.defaults.template || (sc.allowed("template", cat.defaults.template) ? cat.defaults.template : "");
   const voice = cfg.defaults.voiceProfile || (sc.allowed("voice", cat.defaults.voiceProfile) ? cat.defaults.voiceProfile : "");
   return {
-    ...cat, templates, voiceProfiles,
+    ...cat, templates, voiceProfiles, overlays,
     pendingTemplates: cat.pendingTemplates.filter((p) => sc.allowed("template", p.name)),
     defaults: { ...cat.defaults, template, voiceProfile: voice },
     assets: { channel: sc.channel, channels: sc.channels, templates: sc.templates, voices: sc.voices },
@@ -314,6 +317,8 @@ export async function applyAction(a: Action, opts: { maxTopics?: number } = {}):
           const lp = manualLengthProblem(items[i].script, tf.format);
           if (lp) return { ok: false, message: `"${t.topic}": ${lp}` };
         }
+        let overlayJson: string | null;
+        try { overlayJson = await overlayJsonFor(t.overlay); } catch (e) { return { ok: false, message: `"${t.topic}": ${e instanceof Error ? e.message : e}` }; }
         const now = new Date();
         rows.push({
           topic: t.topic.slice(0, 500), notes: (t.notes ?? "").slice(0, 4000),
@@ -325,6 +330,7 @@ export async function applyAction(a: Action, opts: { maxTopics?: number } = {}):
           manual_cover_path: items[i].coverPath ?? null, manual_cover_url: null as string | null,
           manual_tags: cleanTags(t.tags).length ? joinTags(cleanTags(t.tags)) : null,
           gemini_tags: !cleanTags(t.tags).length && !!t.geminiTags,
+          overlay_json: overlayJson,
         });
       }
       // Hamma tekshiruv o'tgach: yuklangan audio joyida ekani tekshiriladi va kompyuter uchun havola yoziladi.
@@ -385,6 +391,11 @@ export async function applyAction(a: Action, opts: { maxTopics?: number } = {}):
       const tags = a.tags !== undefined ? (cleanTags(a.tags).length ? joinTags(cleanTags(a.tags)) : null) : r.manual_tags;
       // «Gemini yozadi»: o'z teglari berilsa o'chadi (ular ustun).
       const geminiTags = !tags && (a.geminiTags !== undefined ? a.geminiTags : r.gemini_tags);
+      // Bezak: kompyuter mavzudan to'g'ridan-to'g'ri o'qiydi (snapshot emas) - o'zgarsa navbat qayta boshlanmaydi. "" - bezaksiz.
+      let overlayJson = r.overlay_json;
+      if (a.overlay !== undefined && a.overlay !== overlayIdOf(r.overlay_json)) {
+        try { overlayJson = await overlayJsonFor(a.overlay); } catch (e) { return { ok: false, message: `#${a.id}: ${e instanceof Error ? e.message : e}` }; }
+      }
       // Fon musiqasi vazifa snapshot'iga tushadi: o'zgarsa snapshot tozalanadi (shablon o'zgargandek).
       const oldMusic = (await topicMusicMap())[String(a.id)] ?? "";
       const newMusic = a.music !== undefined ? a.music.trim().toLowerCase() : oldMusic;
@@ -395,7 +406,7 @@ export async function applyAction(a: Action, opts: { maxTopics?: number } = {}):
       const n = await sql()`
         UPDATE ytauto.jobs SET topic = ${topic}, notes = ${notes}, language = 'en', template_name = ${tf.template}, format = ${tf.format}, voice_profile = ${tf.voice}, publish_at_utc = ${at}, updated_at_utc = now(),
           manual_script = ${script || null}, manual_title = ${title || null}, hook = ${hook},
-          manual_cover_path = ${coverPath}, manual_cover_url = ${coverUrl}, manual_tags = ${tags}, gemini_tags = ${geminiTags},
+          manual_cover_path = ${coverPath}, manual_cover_url = ${coverUrl}, manual_tags = ${tags}, gemini_tags = ${geminiTags}, overlay_json = ${overlayJson},
           settings_snapshot = CASE WHEN ${contentChanged} THEN NULL ELSE settings_snapshot END,
           title = CASE WHEN ${contentChanged} THEN NULL ELSE title END,
           status = CASE WHEN ${contentChanged} OR status = ${Status.NeedsAttention} THEN ${Status.Queued} ELSE status END,

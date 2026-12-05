@@ -77,6 +77,12 @@ public sealed class VideoJob
     /// (kanal standart teglari olinmaydi). ManualTags berilgan bo'lsa u ustun. Faqat bot yozadi.
     /// </summary>
     public bool GeminiTags { get; set; }
+    /// <summary>
+    /// Botda mavzuga tanlangan video bezagi (overlay) nusxasi: JSON {id, name, url, position, size, prompt}. Bo'sh - bezaksiz.
+    /// Faqat bot yozadi. Worker rasmni render oldidan o'z yo'lagi bilan qo'yadi, montajchi o'sha burchakni bo'sh qoldiradi.
+    /// </summary>
+    public string? OverlayJson { get; set; }
+    public YtAuto.Core.Text.JobOverlay? Overlay => IsDemo ? null : YtAuto.Core.Text.OverlayTrack.Parse(OverlayJson);
     public bool HasHook => !string.IsNullOrWhiteSpace(Hook) && !HasManualScript && !IsDemo;
 
     public bool HasManualScript => !string.IsNullOrWhiteSpace(ManualScript) && !string.IsNullOrWhiteSpace(ManualTitle);

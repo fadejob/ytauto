@@ -70,11 +70,11 @@ public sealed partial class JobRunner
         OutputSha(c, StageKind.Voice, "voice"), OutputSha(c, StageKind.Align, "vtt"),
         s.SubtitleText, c.S.Claude.MontagePrompt, c.Snapshot.TemplateVersion, c.Job.Format.ToString(), c.Job.QaFixCycles.ToString())
         + ChannelHashSuffix(c.S.ChannelContext.MontageBlock)
-        + (c.Job.IsDemo ? "" : $":len-v1-{VideoLength.For(c.Job.Format).MaxSec}") + HookHashSuffix(c)
+        + (c.Job.IsDemo ? "" : $":len-v1-{VideoLength.For(c.Job.Format).MaxSec}") + HookHashSuffix(c) + OverlayHashSuffix(c)
         + (c.Job.IsDemo ? ":demo-" + OutputSha(c, StageKind.Script, "demo_media") + "-" + OutputSha(c, StageKind.Script, "demo_scenes") : "");
 
     private string RenderInputHash(JobContext c) => Hashing.Sha256Text("render-v1",
-        StageValue(c, StageKind.Edit, "film_manifest"), c.S.OpenFilm.Fps.ToString(), c.S.OpenFilm.LoudnessLufs.ToString(), c.S.OpenFilm.BurnSubtitles.ToString(), c.Job.QaFixCycles.ToString());
+        StageValue(c, StageKind.Edit, "film_manifest"), c.S.OpenFilm.Fps.ToString(), c.S.OpenFilm.LoudnessLufs.ToString(), c.S.OpenFilm.BurnSubtitles.ToString(), c.Job.QaFixCycles.ToString()) + OverlayHashSuffix(c);
 
     private string ValidateInputHash(JobContext c) => Hashing.Sha256Text("validate-v1", OutputSha(c, StageKind.Render, "video"));
 
@@ -585,9 +585,11 @@ public sealed partial class JobRunner
         File.Copy(c.VoiceSrt, Path.Combine(c.EditDir, "subtitles.srt"), true);
         var stale = Path.Combine(c.EditDir, "script.json");
         if (File.Exists(stale)) File.Delete(stale);
+        // Video bezagi: worker render'da qo'yadi, Claude'ga - burchakni bo'sh qoldirish va foydalanuvchi prompti.
+        var overlayBrief = demo is null ? await OverlayBriefAsync(c).ConfigureAwait(false) : "";
         File.WriteAllText(Path.Combine(c.EditDir, "instructions.md"),
             EditorInstructions.Build(c, script, cues, duration, tpl, style.Frames, style.Guide.Length > 0, media.Media, style.Motion.Length > 0, media.Stock, music,
-                demo is null ? null : new DemoBrief(DemoSpecOf(c), demo), pace: media.Pace, kit: demo is null), new UTF8Encoding(false));
+                demo is null ? null : new DemoBrief(DemoSpecOf(c), demo), pace: media.Pace, kit: demo is null) + overlayBrief, new UTF8Encoding(false));
         File.Copy(Path.Combine(c.EditDir, "instructions.md"), Path.Combine(c.RecordDir, "instructions.md"), true);
 
         var shimDir = _x.Film.WriteShims(Path.Combine(_x.Paths.ToolsDir, "openfilm-shim"));
@@ -681,6 +683,8 @@ public sealed partial class JobRunner
     private async Task<StageOutputs> RenderStageAsync(JobContext c)
     {
         if (File.Exists(c.FinalMp4)) File.Delete(c.FinalMp4);
+        // Video bezagi: kontent ustida, subtitr ostida (subtitr yo'lagi undan keyin <body> boshiga qo'yiladi).
+        await WriteOverlayAsync(c).ConfigureAwait(false);
         // Dizaynli subtitr: film.html'ga o'z yo'lagi (so'zma-so'z yonadi); OpenFilm'ning oddiy subtitri o'chiriladi.
         var designed = c.S.OpenFilm.BurnSubtitles && c.S.Subtitles.Designed && WriteCaptions(c);
         var opts = new RenderOptions

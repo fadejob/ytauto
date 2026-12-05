@@ -2,6 +2,7 @@ import "server-only";
 import { createDemoVideo, DEMO_EFFECTS, McpToolError, MEDIA_LIMIT, publishVideo, requestMediaUpload, videoResult, videoResultLive, videoStatus, videoStatusLive } from "./demo-video";
 import { addTopics, deleteTopics, listTopicsTool, topicOptions, updateTopics } from "./mcp-topics";
 import { BOT_HANDLERS, BOT_TOOLS } from "./mcp-bot";
+import { OVERLAY_HANDLERS, OVERLAY_TOOLS } from "./mcp-overlays";
 import { channelLogs, videoCosts, videoLogs } from "./mcp-insights";
 import { deleteYouTubeVideo, getYouTubeDefaults, getYouTubeVideo, listYouTubeVideos, updateYouTubeDefaults, updateYouTubeVideo, youtubeChannel } from "./mcp-youtube";
 import { MCP_MAX_TOPICS } from "./topics";
@@ -28,7 +29,7 @@ Workflow:
 
 Topics (the regular video queue): each topic becomes one narrated video that YtAuto makes on the user's PC and publishes on its date.
 - get_topic_options first: time zone, templates, voices, formats, this channel's background music tracks (id, title, genres, duration) and defaults.
-- add_topics adds up to ${MCP_MAX_TOPICS} topics in one call. You supply every part of each topic yourself: topic (the subject), notes (angle, key points, facts, audience, what to avoid), and optionally publish_at, template, format, voice, music; or a finished title + script (exact narration) to skip Gemini. The call is all-or-nothing: if one topic is invalid nothing is added.
+- add_topics adds up to ${MCP_MAX_TOPICS} topics in one call. You supply every part of each topic yourself: topic (the subject), notes (angle, key points, facts, audience, what to avoid), and optionally publish_at, template, format, voice, music, overlay; or a finished title + script (exact narration) to skip Gemini. The call is all-or-nothing: if one topic is invalid nothing is added.
 - list_topics / update_topics / delete_topics manage the queue. Only topics whose video is not made yet can be edited or deleted. Delete only when the user asked.
 
 YouTube channel (main account only; the channel this connection is bound to — or, for the plain ytauto server without ?channel, the channel currently active in the YtAuto bot): get_youtube_channel (name, logo, banner, stats), list_youtube_videos, get_youtube_video, update_youtube_video (title, description, tags, category, privacy, scheduled time, made for kids), delete_youtube_video. Edit or delete only when the user explicitly asks; deleting is permanent, so confirm the exact video with the user first.
@@ -42,6 +43,7 @@ Everything the user can do by hand in the YtAuto bot is also available here:
 - Settings: get_settings / update_settings (patch), get_schedule / update_schedule (when the PC works), get_prompts / update_prompt (script and montage prompts).
 - Channel tab: get_channel_analysis, start_channel_analysis (style or audience; only when the user asks — it uses their Gemini quota), set_channel_context, idea_action (accept/dismiss the 5 ideas).
 - Library: get_music_library / music_action, get_templates_and_voices / assign_asset / delete_template.
+- Video decorations (overlays): list_overlays, request_overlay_upload → curl PUT → add_overlay, update_overlay, delete_overlay. A decoration is a transparent PNG/WebP that sits in one corner for the whole video; the editor keeps that corner free. Each topic chooses one with overlay (add_topics / update_topics; omitted or "" = no decoration).
 - Channels and PCs: list_channels / switch_channel, get_machines, get_worker_runs.
 Change or delete things only when the user asked; settings changes apply to new videos.`;
 
@@ -51,6 +53,7 @@ const s = (description: string, extra: Json = {}) => ({ type: "string", descript
 
 export const TOOLS = [
   ...BOT_TOOLS,
+  ...OVERLAY_TOOLS,
   {
     name: "request_media_upload",
     title: "Get upload links for screenshots and recordings",
@@ -171,6 +174,7 @@ export const TOOLS = [
           format: { type: "string", enum: ["16:9", "9:16", "1:1"], description: "16:9 regular, 9:16 Shorts, 1:1 square (omit = default)" },
           voice: s("Voice profile from get_topic_options (omit = default)"),
           music: s("Background music: omit = automatic (this channel's tracks in turn), \"none\" = no music, or one track id from get_topic_options music.tracks (only this channel's tracks are allowed; choose the one that fits the topic's mood)"),
+          overlay: s("Video decoration id from get_topic_options overlays (or list_overlays). Omit or \"\" = no decoration. Ask the user whether to use one when the channel has decorations"),
           tags: { type: "array", items: { type: "string" }, description: "Optional YouTube tags for this video (all together under 500 chars). Omit = automatic: the channel's default tags, or Gemini writes them. generate_tags can suggest them" },
           gemini_tags: { type: "boolean", description: "true = Gemini writes this video's relevant tags in the same step as the script, and only those are uploaded (the channel's default tags are ignored). Ignored when tags is given" },
           title: s("Optional finished YouTube title (max 100 chars, no < >). Must be given together with script", { maxLength: 100 }),
@@ -183,7 +187,7 @@ export const TOOLS = [
   {
     name: "update_topics",
     title: "Update video topics",
-    description: `Changes 1-${MCP_MAX_TOPICS} topics whose video is not made yet. Only the fields you send change. Changing content (topic, notes, template, format, voice, music, title/script) puts the topic back in the queue; changing only publish_at keeps it. Each update is applied separately; the result lists ok/failed per id.`,
+    description: `Changes 1-${MCP_MAX_TOPICS} topics whose video is not made yet. Only the fields you send change. Changing content (topic, notes, template, format, voice, music, overlay, title/script) puts the topic back in the queue; changing only publish_at keeps it. Each update is applied separately; the result lists ok/failed per id.`,
     inputSchema: obj({
       updates: {
         type: "array", minItems: 1, maxItems: MCP_MAX_TOPICS,
@@ -196,6 +200,7 @@ export const TOOLS = [
           format: { type: "string", enum: ["16:9", "9:16", "1:1"] },
           voice: s("Voice profile"),
           music: s("\"\" = automatic, \"none\" or a track id from get_topic_options music.tracks"),
+          overlay: s("Video decoration id from list_overlays, or \"\" = no decoration. Applies when the video is made"),
           tags: { type: "array", items: { type: "string" }, description: "This video's YouTube tags; [] = back to automatic. Changing only tags does not re-make the video" },
           gemini_tags: { type: "boolean", description: "true = Gemini writes the tags together with the script (channel default tags ignored); false = automatic. Takes effect only if the script is not written yet. Ignored when non-empty tags are given" },
           title: s("Manual title (with script); send \"\" for both title and script to let Gemini write again", { maxLength: 100 }),
@@ -344,6 +349,7 @@ const HANDLERS: Record<string, (a: Json, run: Run) => Promise<unknown>> = {
   get_channel_logs: db(channelLogs),
   get_video_logs: db(videoLogs),
   ...BOT_HANDLERS,
+  ...OVERLAY_HANDLERS,
 };
 
 type RpcRequest = { jsonrpc?: string; id?: string | number | null; method?: string; params?: Json };
