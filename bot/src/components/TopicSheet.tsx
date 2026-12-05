@@ -154,6 +154,10 @@ export default function TopicSheet({ sheet, catalog, channelTitle, close, run, c
   // Fon musiqasi: "" - avtomatik (kutubxonadan navbat bilan), "none" - musiqasiz, aks holda tanlangan trek.
   const lib = catalog.music ?? { enabled: false, tracks: [] };
   const [music, setMusic] = useState(edit?.music ?? "");
+  // Video bezagi (overlay): "" - bezaksiz. Yangi mavzuda kanalning eng yangi bezagi taklif qilinadi; foydalanuvchi aniq tanlaydi.
+  const overlays = catalog.overlays ?? [];
+  const [overlay, setOverlay] = useState(edit ? edit.overlay ?? "" : overlays[0]?.id ?? "");
+  const overlayItem = overlays.find((o) => o.id === overlay);
   const [rows, setRows] = useState<Row[]>(
     edit
       ? [{
@@ -218,13 +222,13 @@ export default function TopicSheet({ sheet, catalog, channelTitle, close, run, c
       const geminiOf = (r: Row) => r.tagMode === "gemini";
       const results = await run(edit
         ? [{
-            type: "update_topic", id: edit.id, topic: topicOf(filled[0]), notes: filled[0].notes, publishAt: at(filled[0]), template, format, voice, music, ...manual(filled[0]),
+            type: "update_topic", id: edit.id, topic: topicOf(filled[0]), notes: filled[0].notes, publishAt: at(filled[0]), template, format, voice, music, overlay, ...manual(filled[0]),
             coverPath: coverPaths[0] ?? (filled[0].coverRemoved ? "" : undefined), tags: tagsOf(filled[0]), geminiTags: geminiOf(filled[0]),
           }]
         : [{
             type: "create_topics",
             topics: filled.map((r, i) => ({
-              topic: topicOf(r), notes: r.source === "gemini" ? r.notes : "", publishAt: at(r), template, format, voice, music,
+              topic: topicOf(r), notes: r.source === "gemini" ? r.notes : "", publishAt: at(r), template, format, voice, music, overlay,
               ...(r.source === "gemini" ? {} : { script: r.script, title: r.title }), audioPath: audioPaths[i], coverPath: coverPaths[i], tags: tagsOf(r), geminiTags: geminiOf(r),
             })),
           }]);
@@ -385,6 +389,23 @@ export default function TopicSheet({ sheet, catalog, channelTitle, close, run, c
           </div>
         );
       })}
+
+      {/* video bezagi: har mavzuda ochiq so'raladi */}
+      {overlays.length > 0 || (edit?.overlay && !overlayItem) ? (
+        <Field label="Video bezagi"
+          hint={overlayItem ? `${overlayItem.position.startsWith("top") ? "Yuqori" : "Pastki"} ${overlayItem.position.endsWith("right") ? "o'ng" : "chap"} burchakda butun video davomida turadi; kontent unga xalaqit bermaydi.`
+            : overlay ? "Bu bezak o'chirilgan: video bezaksiz tayyorlanadi." : "Video bezaksiz tayyorlanadi. Bezaklar: Sozlamalar → Shablonlar va musiqa → Bezaklar."}>
+          <div className={st.overlayRow}>
+            <select className="inp" aria-label="Video bezagi" value={overlay} onChange={(e) => setOverlay(e.target.value)} disabled={isSaving}>
+              <option value="">Bezaksiz</option>
+              {overlays.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+              {overlay && !overlayItem ? <option value={overlay}>O&apos;chirilgan bezak</option> : null}
+            </select>
+            {/* eslint-disable-next-line @next/next/no-img-element -- Storage'dagi imzolangan havola */}
+            {overlayItem ? <img className={st.overlayThumb} src={overlayItem.url} alt="" /> : null}
+          </div>
+        </Field>
+      ) : null}
 
       {/* shablon, ovoz va musiqa */}
       <div className={st.moreWrap}>

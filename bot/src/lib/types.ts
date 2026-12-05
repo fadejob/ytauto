@@ -58,6 +58,8 @@ export type Topic = {
   hasVideo: boolean;
   /** Foydalanuvchi yuklagan muqova (ko'rish uchun havola); null - muqovani kompyuter o'zi yaratadi. */
   coverUrl: string | null;
+  /** Video bezagi (overlay) id: "" - bezaksiz. */
+  overlay: string;
 };
 
 /** Mavzu matni qayerdan keladi: Gemini yozadi / subtitr+title qo'lda / qo'lda + tayyor audio. */
@@ -148,7 +150,14 @@ export type Catalog = {
   known: boolean; // false — desktop ilova katalogni hali yubormagan (standart qiymatlar)
   /** Kanal bo'yicha shablon/ovoz: ro'yxatlar yuqorida allaqachon shu kanal (va umumiy) bo'yicha filtrlangan. */
   assets?: ChannelAssets;
+  /** Shu kanal video bezaklari (yangisi birinchi): mavzu oynasida tanlanadi. */
+  overlays?: OverlayItem[];
 };
+
+export type OverlayPosition = "top-left" | "top-right" | "bottom-left" | "bottom-right";
+/** Video bezagi (overlay): shaffof rasm, burchak, kattalik (kadr qisqa tomonining foizi) va montajchi uchun qisqa prompt. */
+export type OverlayItem = { id: string; name: string; url: string; position: OverlayPosition; size: number; prompt: string; createdAt: string };
+export type OverlayLibrary = { channel: string; items: OverlayItem[]; limits: { min: number; max: number; default: number; maxPerChannel: number; promptMax: number } };
 
 /**
  * Shablon va ovozlarning kanallarga biriktirilishi. channel - mavzular yaratiladigan kanal ('' - kanal ulanmagan);
@@ -277,12 +286,14 @@ export type NewTopic = {
   tags?: string[];
   /** true - teglarni ssenariy bilan birga Gemini yozadi, kanal standart teglari olinmaydi (tags berilsa e'tiborsiz). */
   geminiTags?: boolean;
+  /** Video bezagi: kanal bezaklaridan biri (id); "" yoki yo'q - bezaksiz. */
+  overlay?: string;
 };
 
 /** UI va AI bir xil amallardan foydalanadi; AI taklifi foydalanuvchi ruxsat bermaguncha bajarilmaydi. */
 export type Action =
   | { type: "create_topics"; topics: NewTopic[] }
-  | { type: "update_topic"; id: number; topic?: string; notes?: string; hook?: string; publishAt?: string; template?: string; format?: number; voice?: string; script?: string; title?: string; music?: string; coverPath?: string /* "" - muqovani olib tashlash */; tags?: string[] /* [] - avtomatikka qaytarish */; geminiTags?: boolean }
+  | { type: "update_topic"; id: number; topic?: string; notes?: string; hook?: string; publishAt?: string; template?: string; format?: number; voice?: string; script?: string; title?: string; music?: string; coverPath?: string /* "" - muqovani olib tashlash */; tags?: string[] /* [] - avtomatikka qaytarish */; geminiTags?: boolean; overlay?: string /* "" - bezaksiz */ }
   | { type: "delete_topic"; id: number }
   | { type: "publish_now"; id: number }
   | { type: "cancel_publish_now"; id: number }

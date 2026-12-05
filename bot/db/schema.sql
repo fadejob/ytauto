@@ -1,4 +1,4 @@
--- ytauto-schema-version: 12
+-- ytauto-schema-version: 13
 -- YtAuto online bazasi (Supabase PostgreSQL, "ytauto" sxemasi) - YAGONA manba. Bot (bot/src/lib/schema.ts) ham, desktop ilova
 -- (PostgresJobStore, egasi huquqi bilan ulanganda) ham shu faylni ishga tushiradi. Fayl idempotent: qayta ishga tushirish xavfsiz.
 -- Yuqoridagi versiya o'zgarmasa, fayl qayta bajarilmaydi (ytauto.schema_meta). O'zgartirganda versiyani oshiring.
@@ -387,6 +387,11 @@ $$;
 -- v10: video xarajat manbalari (desktop yozadi): Claude/Gemini tokenlari model bo'yicha, CPU/RAM sarfi, ish vaqti. Dollar summasini bot hisoblaydi.
 ALTER TABLE ytauto.jobs ADD COLUMN IF NOT EXISTS cost_json TEXT;
 
+-- v13: video bezagi (overlay) - foydalanuvchi yuklagan shaffof rasm videoning tanlangan burchagida butun video davomida turadi.
+-- Bezaklar kutubxonasi har kanalniki: shared_settings['overlays'] (JSON). overlay_json - shu mavzu uchun tanlangan bezak nusxasi
+-- ({id, name, url, position, size, prompt}); NULL - bezaksiz. Bezak tahrirlansa/o'chirilsa tayyorlanmagan mavzulardagi nusxa ham yangilanadi.
+ALTER TABLE ytauto.jobs ADD COLUMN IF NOT EXISTS overlay_json TEXT;
+
 -- ------------------------------------------------------------------ huquqlar
 REVOKE ALL ON FUNCTION ytauto.create_device_role(UUID, TEXT, TEXT, TEXT) FROM PUBLIC;
 REVOKE ALL ON FUNCTION ytauto.register_account(TEXT, TEXT, TEXT, TEXT) FROM PUBLIC;
@@ -409,4 +414,4 @@ GRANT SELECT ON ytauto.assets TO ytauto_device, ytauto_bot;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA ytauto TO ytauto_device, ytauto_bot;
 REVOKE ALL ON ytauto.accounts, ytauto.account_roles, ytauto.telegram_links, ytauto.login_attempts, ytauto.schema_meta, ytauto.mcp_tokens FROM ytauto_device, ytauto_bot;
 
-INSERT INTO ytauto.schema_meta(key, value) VALUES ('version', '12') ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value;
+INSERT INTO ytauto.schema_meta(key, value) VALUES ('version', '13') ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value;
