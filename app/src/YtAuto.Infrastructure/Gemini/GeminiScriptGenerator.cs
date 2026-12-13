@@ -125,7 +125,7 @@ public sealed class GeminiScriptGenerator : IScriptGenerator
     {
         var sb = new StringBuilder("\n\nYouTube description and tags for this channel:\n");
         sb.Append(writeDescription
-            ? "- The channel has NO default description: write youtube_description (2 short paragraphs summarising this video, no < or > characters).\n"
+            ? $"- The channel has NO default description: write youtube_description (2 short paragraphs summarising this video). Hard limits: at most {YtAuto.Core.Text.YouTubeText.DescriptionMaxChars} characters in total, and never use the < or > characters anywhere in it (write \"less than\" / \"more than\" or use other words instead) - YouTube rejects a description that breaks either rule.\n"
             : "- The channel has its own default description: do NOT write youtube_description.\n");
         sb.Append(writeTags
             ? $"- Tags: write exactly {DefaultPrompts.TagsPerVideo} tags for this specific video: the relevant search terms people actually use for this exact topic right now (1-3 words each, no # sign, most specific first, no generic channel words).\n"

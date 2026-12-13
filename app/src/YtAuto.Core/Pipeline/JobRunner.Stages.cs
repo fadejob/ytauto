@@ -5,6 +5,7 @@ using YtAuto.Core.Files;
 using YtAuto.Core.Media;
 using YtAuto.Core.Qa;
 using YtAuto.Core.Script;
+using YtAuto.Core.Text;
 
 namespace YtAuto.Core.Pipeline;
 
@@ -188,7 +189,7 @@ public sealed partial class JobRunner
                     Title = script.YouTubeTitle, Text = script.SubtitleText, Language = c.Job.Language, Model = c.S.Gemini.Model, Models = c.S.Gemini.Models,
                     WriteDescription = writeDesc, WriteTags = writeTags,
                 }, c.Log, c.Ct), c.S.Limits.MaxTransientRetries, (n, e) => c.Log.Warn($"Gemini (tavsif/tag) vaqtinchalik xato ({n}): {ErrorText.Describe(e)}", "Script"), c.Ct).ConfigureAwait(false);
-                script.YouTubeDescription = meta.Description.Replace("<", "‹").Replace(">", "›");
+                script.YouTubeDescription = YouTubeText.CleanDescription(meta.Description);
                 script.Tags = meta.Tags;
                 ScriptValidator.Canonicalize(script);
             }
@@ -238,8 +239,7 @@ public sealed partial class JobRunner
             sb.Append("\n\nManbalar / Sources:\n");
             foreach (var src in s.Sources.Take(10)) sb.Append("• ").Append(string.IsNullOrWhiteSpace(src.Title) ? src.Url : $"{src.Title}: {src.Url}").Append('\n');
         }
-        var d = sb.ToString().Replace("<", "‹").Replace(">", "›");
-        return d.Length > 4900 ? d[..4900] : d;
+        return YouTubeText.CleanDescription(sb.ToString());
     }
 
     // ---------------------------------------------------------------- C: VoiceStudio

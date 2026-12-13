@@ -76,6 +76,40 @@ public class UploadMetadataTests
         Assert.Equal("Taglar: Gemini yozgan (5 ta); tavsif: Gemini yozgan.", JobRunner.DescribeMetadataSources(5, true, "", ""));
     }
 
+    [Fact]
+    public void Description_AngleBracketsInCreditsAndDefault_AreReplaced()
+    {
+        var d = JobRunner.ComposeDescription("Gemini <b>", "Image credits:\n- photo by <Ann>", "Links -> here");
+        Assert.DoesNotContain("<", d);
+        Assert.DoesNotContain(">", d);
+        Assert.Contains("‹Ann›", d);
+        var g = JobRunner.ComposeDescription("a < b > c", "Music: <x>", "");
+        Assert.Equal("a ‹ b › c\n\nMusic: ‹x›", g);
+    }
+
+    [Fact]
+    public void Description_LimitIsUtf8Bytes_NotChars()
+    {
+        // 3000 ta "ʻ" = 3000 belgi, lekin 6000 bayt: YouTube buni rad etardi.
+        var d = JobRunner.ComposeDescription(new string('ʻ', 3000), "Image credits: x", "");
+        Assert.True(System.Text.Encoding.UTF8.GetByteCount(d) <= 5000);
+        Assert.EndsWith("Image credits: x", d);
+
+        var emoji = YtAuto.Core.Text.YouTubeText.CleanDescription(string.Concat(Enumerable.Repeat("😀", 2000)));
+        Assert.True(System.Text.Encoding.UTF8.GetByteCount(emoji) <= 5000);
+        Assert.False(char.IsHighSurrogate(emoji[^1])); // emoji o'rtasidan kesilmaydi
+    }
+
+    [Fact]
+    public void Description_FromGemini_IsCleanedInCanonicalize()
+    {
+        var s = new YtAuto.Core.Script.VideoScript { SubtitleText = "x", YouTubeTitle = "t", YouTubeDescription = "x > y\r\nz\u0007" + new string('a', 6000) };
+        YtAuto.Core.Script.ScriptValidator.Canonicalize(s);
+        Assert.StartsWith("x › y\nz", s.YouTubeDescription);
+        Assert.DoesNotContain('\u0007', s.YouTubeDescription);
+        Assert.True(System.Text.Encoding.UTF8.GetByteCount(s.YouTubeDescription) <= 5000);
+    }
+
     // ---------------------------------------------------------------- Gemini so'rovi
 
     [Fact]
@@ -93,6 +127,10 @@ public class UploadMetadataTests
         var p = YtAuto.Infrastructure.Gemini.GeminiScriptGenerator.MetadataInstruction(false, true);
         Assert.Contains("do NOT write youtube_description", p);
         Assert.Contains("write exactly 5 tags", p);
+
+        var withDesc = YtAuto.Infrastructure.Gemini.GeminiScriptGenerator.MetadataInstruction(true, false);
+        Assert.Contains("at most 5000 characters", withDesc);
+        Assert.Contains("never use the < or > characters", withDesc);
     }
 
     // ---------------------------------------------------------------- butun oqim

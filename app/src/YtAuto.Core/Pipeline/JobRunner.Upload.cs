@@ -2,6 +2,7 @@ using System.Text.Json;
 using YtAuto.Core.Domain;
 using YtAuto.Core.Files;
 using YtAuto.Core.Script;
+using YtAuto.Core.Text;
 
 namespace YtAuto.Core.Pipeline;
 
@@ -316,13 +317,13 @@ public sealed partial class JobRunner
     /// </summary>
     internal static string ComposeDescription(string? description, string credits, string? channelDefault)
     {
-        const int Max = 5000;
-        var tail = string.Join("\n\n", new[] { credits?.Trim(), channelDefault?.Trim() }.Where(s => !string.IsNullOrWhiteSpace(s)));
-        var main = string.IsNullOrWhiteSpace(channelDefault) ? description?.Trim() ?? "" : "";
-        if (tail.Length == 0) return Trunc(main, Max);
-        var room = Max - tail.Length - 2;
-        if (room <= 0) return Trunc(tail, Max);
-        main = Trunc(main, room);
+        // Har qism (Gemini matni, kreditlar, kanal standarti) tozalanadi: < > → ‹ ›, chegara 5000 BAYT (YouTube invalidDescription).
+        const int Max = YouTubeText.DescriptionMaxBytes;
+        var tail = YouTubeText.CleanDescription(string.Join("\n\n", new[] { credits?.Trim(), channelDefault?.Trim() }.Where(s => !string.IsNullOrWhiteSpace(s))), Max);
+        var main = string.IsNullOrWhiteSpace(channelDefault) ? description ?? "" : "";
+        if (tail.Length == 0) return YouTubeText.CleanDescription(main, Max);
+        var room = Max - YouTubeText.Utf8Bytes(tail) - 2;
+        main = room <= 0 ? "" : YouTubeText.CleanDescription(main, room);
         return main.Length == 0 ? tail : main + "\n\n" + tail;
     }
 }

@@ -136,7 +136,7 @@ public static class ScriptValidator
         s.SubtitleText = string.IsNullOrWhiteSpace(s.SubtitleText) ? (s.NarrationText ?? "").Trim() : s.SubtitleText.Trim();
         s.NarrationText = s.SubtitleText;
         s.YouTubeTitle = (s.YouTubeTitle ?? "").Trim();
-        s.YouTubeDescription = (s.YouTubeDescription ?? "").Trim();
+        s.YouTubeDescription = YtAuto.Core.Text.YouTubeText.CleanDescription(s.YouTubeDescription);
         s.Tags = CleanTags(s.Tags, Domain.DefaultPrompts.TagsPerVideo);
         s.Sources ??= new(); s.Scenes ??= new(); s.UnverifiedClaims ??= new(); s.OnScreenTexts ??= new();
     }
@@ -172,9 +172,7 @@ public static class ScriptValidator
         if (string.IsNullOrWhiteSpace(s.SubtitleText)) problems.Add("subtitle_text bo'sh.");
         if (string.IsNullOrWhiteSpace(s.YouTubeTitle)) problems.Add("youtube_title bo'sh.");
         else if (s.YouTubeTitle.Length > 100) problems.Add($"youtube_title juda uzun ({s.YouTubeTitle.Length} > 100 belgi).");
-        if (s.YouTubeDescription.Length > 4900) problems.Add("youtube_description 4900 belgidan uzun.");
         if (s.YouTubeTitle.Contains('<') || s.YouTubeTitle.Contains('>')) problems.Add("youtube_title ichida < yoki > belgisi bo'lmasligi kerak (YouTube rad etadi).");
-        if (s.YouTubeDescription.Contains('<') || s.YouTubeDescription.Contains('>')) problems.Add("youtube_description ichida < yoki > bo'lmasligi kerak.");
 
         foreach (Match m in StageDirection.Matches(s.SubtitleText))
             problems.Add($"Ovozga o'qilmasligi kerak bo'lgan texnik ko'rsatma/belgi bor: \"{Trim(m.Value)}\"");

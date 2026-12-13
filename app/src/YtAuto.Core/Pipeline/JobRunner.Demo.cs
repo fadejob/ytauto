@@ -6,6 +6,7 @@ using YtAuto.Core.Domain;
 using YtAuto.Core.Files;
 using YtAuto.Core.Media;
 using YtAuto.Core.Script;
+using YtAuto.Core.Text;
 
 namespace YtAuto.Core.Pipeline;
 
@@ -87,7 +88,7 @@ public sealed partial class JobRunner
             script = new VideoScript
             {
                 SubtitleText = DemoRules.JoinNarration(scenes), YouTubeTitle = draft.YouTubeTitle.Trim(),
-                YouTubeDescription = draft.YouTubeDescription.Replace("<", "‹").Replace(">", "›"), Tags = draft.Tags,
+                YouTubeDescription = YouTubeText.CleanDescription(draft.YouTubeDescription), Tags = draft.Tags,
                 Scenes = scenes.Select((s, i) => new SceneSpec { Index = i + 1, Narration = s.Narration, Visual = s.MediaId, OnScreenText = s.OnScreenText }).ToList(),
             };
             problems = DemoRules.ValidateScenes(scenes, ids);
